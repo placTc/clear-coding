@@ -1,0 +1,10 @@
+# Pipeline for this repo: unit tests and skill lint. No model, no tokens.
+checks:
+  image: python:3.13
+  stage: test
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+  script:
+    - python3 -m unittest discover -s testing/tests -v
+    - python3 plugins/clear-coding/scripts/skill_lint.py .

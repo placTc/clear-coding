@@ -1,14 +1,11 @@
-# brain
+# clear-coding
 
-This repo holds two things:
+A coding workflow for Claude Code, written so a small, fast model can follow it: idea → spec → plan → tests → code → review → finish. Each skill is a short list of numbered steps with a check after each one, and scripts do the work small models get wrong (dates, file names, validation, which tasks can run in parallel).
 
-1. **The shared knowledge base (KB)** in `kb/`: the system map, the glossary and global design decisions for all products.
-2. **Three Claude Code plugins** that agents use while they work:
-   - `brain`: read product context, update docs, write decisions, import old knowledge, check docs against code.
-   - `clear-coding`: a coding workflow (idea → spec → plan → tests → code → review) written so a small, fast model can follow it.
-   - `clear-coding-bar`: buttons for the `clear-coding` settings: a band above the prompt in the CLI and desktop app, and in the output of `/clear-coding-settings` everywhere (VS Code included).
+Two plugins:
 
-Each product keeps its own docs in its own repo (`docs/`). This repo keeps only what spans products.
+- `clear-coding`: the skills, the always-on rules (`core.md`), the hooks and `work.py`.
+- `clear-coding-bar`: buttons for the workflow settings: a band above the prompt in the CLI and desktop app, and in the output of `/clear-coding-settings` everywhere (VS Code included).
 
 **What each skill does and how they connect: [SKILLS.md](SKILLS.md).**
 
@@ -16,89 +13,83 @@ Each product keeps its own docs in its own repo (`docs/`). This repo keeps only 
 
 | Path | What it is |
 |---|---|
-| `kb/` | The shared KB. `kb/README.md` is the index. |
-| `kb/products/` | Copies of product docs. Never edit them here; they come from the product repos. |
-| `plugins/brain/` | KB plugin: skills, `scripts/brain.py`, templates, `reference/conventions.md` (all KB rules). |
-| `plugins/clear-coding/` | Coding plugin: skills, `core.md` (always-on rules), `scripts/work.py`, spec and plan templates. |
-| `plugins/clear-coding/reference/workflow.md` | How the coding skills hand work to each other. |
+| `.claude-plugin/marketplace.json` | The marketplace `clear-coding`: plugins `clear-coding` and `clear-coding-bar`. |
+| `plugins/clear-coding/skills/` | One folder per skill. |
+| `plugins/clear-coding/core.md` | Always-on rules, injected at session start and into every subagent. |
+| `plugins/clear-coding/hooks/` | `gate.py`: a person confirms spec approval, subagents get `core.md`, a Stop hook keeps a finished plan moving to the finishing menu. |
+| `plugins/clear-coding/scripts/` | `work.py` (spec and plan files, settings, checks), `skill_lint.py` (skill shape), `eval_run.py` (runs an eval against a model). |
+| `plugins/clear-coding/templates/` | Spec and plan templates. |
+| `plugins/clear-coding/reference/workflow.md` | How the skills hand work to each other. |
 | `plugins/clear-coding/reference/target-model.md` | The only model-specific file: which model we target and its known failure modes. |
-| `plugins/clear-coding-bar/` | Control bar plugin for the `clear-coding` settings: `hooks/register.tsx` and its tests. |
-| `ci/brain.gitlab-ci.yml` | CI jobs for product repos: doc lint on merge requests, scheduled drift check. |
-| `evals/` | One test scenario per skill, run with `eval_run.py`. |
-| `tests/` | Unit tests for the scripts. |
-| `brain.toml` | KB settings for this repo. |
+| `plugins/clear-coding-bar/` | The control bar: `hooks/register.tsx` and its tests in `tests/`. |
+| `testing/` | Unit tests, skill evals and their fixtures, and the real-world trial. See [testing/README.md](testing/README.md). |
+| `.claude/skills/testing/` | Maintainer skill: how to test this repo. |
 
-## Set up a product repo
+## Install
 
-1. Add the plugins. Commit this as `.claude/settings.json` in the product repo, so everyone gets them:
+In the repo where you want the workflow, commit this as `.claude/settings.json`, so everyone gets the plugins:
 
-   ```json
-   {
-     "extraKnownMarketplaces": {
-       "brain": { "source": { "source": "git", "url": "https://gitlab.example.com/your-group/brain.git" } }
-     },
-     "enabledPlugins": { "brain@brain": true, "clear-coding@brain": true, "clear-coding-bar@brain": true }
-   }
-   ```
-
-   Or from the command line, inside the product repo:
-
-   ```sh
-   claude plugin marketplace add https://gitlab.example.com/your-group/brain.git --scope project
-   claude plugin install brain@brain --scope project
-   claude plugin install clear-coding@brain --scope project
-   claude plugin install clear-coding-bar@brain --scope project
-   ```
-
-   The workflow settings (spec review mode and rounds, run the plan after approval) live in `work/settings.json` at the git root; see [SKILLS.md](SKILLS.md#settings).
-
-2. Copy `plugins/brain/templates/brain.toml` to the product repo's root. Set `product` and `kb_dir` (the path to your local checkout of this repo's `kb/` folder). Check it with `python3 <brain>/plugins/brain/scripts/brain.py where`.
-3. Add the text of `plugins/brain/templates/product-AGENTS.md` to the product repo's `AGENTS.md` (create it if needed). If the repo uses `CLAUDE.md`, put `@AGENTS.md` in it.
-4. Create the first docs: open Claude Code in the product repo and ask it to import what exists ("onboard this repo into the KB"). The `brain:onboard` skill stages everything in `docs/_import/` and asks you before it writes docs.
-5. Add the CI jobs (next section).
-
-## CI
-
-Include the KB jobs from the product repo's `.gitlab-ci.yml`:
-
-```yaml
-include:
-  - project: "your-group/brain"
-    ref: main
-    file: "/ci/brain.gitlab-ci.yml"
+```json
+{
+  "extraKnownMarketplaces": {
+    "clear-coding": { "source": { "source": "git", "url": "https://github.com/placTc/clear-coding.git" } }
+  },
+  "enabledPlugins": { "clear-coding@clear-coding": true, "clear-coding-bar@clear-coding": true }
+}
 ```
 
-- `brain-lint` runs on merge requests that change `docs/` or `brain.toml`. It uses no model.
-- `brain-drift-check` runs only in a pipeline schedule that sets `KB_DRIFT_CHECK=true`. It asks a model to compare each changed doc with the code. Green = no drift, orange warning (exit 3) = drift found (see the "KB drift report" artifact), red = the check itself failed.
-- Setup details (schedule, API key, job token, other model providers) are in the comments at the top of `ci/brain.gitlab-ci.yml`.
-
-This repo's own `.gitlab-ci.yml` runs the KB lint and the unit tests.
-
-To test the pipelines on a throwaway local GitLab (needs Docker with compose), commit your changes and run:
+Or from the command line, inside that repo:
 
 ```sh
-python3 ci/local-gitlab/run_test.py up     # GitLab + Docker runner on http://localhost:8929
-python3 ci/local-gitlab/run_test.py test   # pushes HEAD and runs every pipeline case
-python3 ci/local-gitlab/run_test.py down   # deletes it all
+claude plugin marketplace add https://github.com/placTc/clear-coding.git --scope project
+claude plugin install clear-coding@clear-coding --scope project
+claude plugin install clear-coding-bar@clear-coding --scope project
 ```
 
-The drift cases use `ci/local-gitlab/stub_agent.py` instead of a model, so no API key is needed.
+The GitHub repo is private. If your team mirrors it to GitLab, use the mirror's URL instead, for example `https://gitlab.example.com/your-group/clear-coding.git`. `clear-coding-bar` is optional.
+
+## Workflow settings
+
+Each repo keeps them in `work/settings.json` at its git root. A missing file or key means the default.
+
+| Key | Values | Default |
+|---|---|---|
+| `spec_review` | `parallel`, `sequential`, `off` | `parallel` |
+| `spec_review_rounds` | `1`, `2`, `3` | `2` |
+| `auto_execute` | `true`, `false` | `true` |
+
+What each one does: [SKILLS.md](SKILLS.md#settings). Change them with the control bar, with `/clear-coding-settings`, or with `python3 <plugin>/scripts/work.py settings set <key> <value>`.
+
+## The control bar
+
+`clear-coding-bar` shows the three settings as buttons in a band above the prompt (CLI and desktop app). `/clear-coding-settings` with no argument shows the same buttons in its output on every surface, VS Code included; with an argument it sets one value (`spec-review parallel|sequential|off`, `rounds 1|2|3`, `auto-run on|off`). It reads and writes the same `work/settings.json` as `work.py`, and never rewrites a file it cannot fully read.
+
+## Brain (optional)
+
+clear-coding works alone. If the [Brain](https://github.com/placTc/brain) plugin is installed and the repo has a `brain.toml`, some steps also open `brain:*` skills (product context first, doc updates before finishing, ADRs for lasting decisions); without it those steps are skipped.
 
 ## Use a different model
 
-The skills do not name a model. To run Claude Code with another provider that has an Anthropic-compatible API, set the environment variables listed in `plugins/clear-coding/reference/target-model.md`. When you switch models, run the evals on the new model first (see below) and update that file.
+The skills do not name a model. To run Claude Code with another provider that has an Anthropic-compatible API, set the environment variables listed in `plugins/clear-coding/reference/target-model.md`. When you switch models, run the evals on the new model first (`clear-coding:diagnosing-skills`, "Model swap") and update that file.
 
 ## Work on this repo
 
-- Rules for agents and people: `AGENTS.md`.
+- Rules for agents and people: [AGENTS.md](AGENTS.md).
 - Change a skill: follow `plugins/clear-coding/skills/writing-skills/SKILL.md`.
-- Lint all skills: `python3 plugins/clear-coding/scripts/skill_lint.py`
-- Unit tests: `python3 -m unittest discover -s tests -v`
-- Lint the KB: `python3 plugins/brain/scripts/brain.py index && python3 plugins/brain/scripts/brain.py lint`
+- Test a change: `.claude/skills/testing/SKILL.md`. The quick checks:
+
+  ```sh
+  python3 -m unittest discover -s testing/tests -v
+  python3 plugins/clear-coding/scripts/skill_lint.py .
+  claude plugin test plugins/clear-coding-bar
+  ```
+
 - Run one skill's eval against a model:
 
   ```sh
-  python3 plugins/clear-coding/scripts/eval_run.py evals/clear-coding/test-driven-development.md --model <model> --out /tmp/eval-tdd
+  python3 plugins/clear-coding/scripts/eval_run.py testing/evals/clear-coding/test-driven-development.md --model <model> --out /tmp/eval-tdd
   ```
 
   It builds a sandbox, runs the scenario headlessly and saves `summary.json`, `transcript.jsonl` and `diff.txt`. Then check each "Pass criteria" line in the eval against those files. `clear-coding:diagnosing-skills` explains how to find why a skill was not followed. Results vary between runs: judge a model on at least 3 runs.
+
+- CI (`.gitlab-ci.yml`) runs the unit tests and the skill lint on merge requests and on the default branch.

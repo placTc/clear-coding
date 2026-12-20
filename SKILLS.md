@@ -2,6 +2,8 @@
 
 A skill is a markdown file of numbered steps that the agent follows for one kind of task. You don't need to call them yourself. `plugins/clear-coding/core.md` is loaded into every session and points the agent to the right skill. You can also ask for one by name: "use `clear-coding:brainstorming`".
 
+Some steps name `brain:*` skills. Those apply only when the [Brain](https://github.com/placTc/brain) plugin is installed and the repo has a `brain.toml`; otherwise the skills skip them.
+
 Every skill has the same parts:
 
 | Part | What it does |
@@ -71,20 +73,6 @@ Change them in the control bar above the prompt (CLI and desktop app, plugin `cl
 | `clear-coding:writing-skills` | writing or changing a skill or any text a model follows | the style rules, plus an eval written first |
 | `clear-coding:diagnosing-skills` | a model didn't follow a skill, or before switching models | a step-by-step verdict from the transcript and the smallest fix |
 
-## Knowledge base skills (`brain`)
-
-These work in repos that have a `brain.toml` file. The rules for docs and decisions are in `plugins/brain/reference/conventions.md`.
-
-| Skill | Use it when | You get |
-|---|---|---|
-| `brain:product-context` | a task starts, or touches another product | only the docs and decisions that apply, plus conflicts and unknowns |
-| `brain:update-docs` | code changed an API, event, field or link to another product | docs that match the code, in the same merge request |
-| `brain:write-adr` | a design decision was made | one decision record (ADR), `proposed` until a person accepts it |
-| `brain:onboard` | importing Confluence pages, your own notes or old repos' agent files | draft docs with a source for every fact, written only after you approve |
-| `brain:drift-check` | you want to know if docs still match the code | a drift report with evidence; the scheduled CI job runs the same check |
-
-Decisions are either global or per-product. When they disagree, the product's decision wins for that product.
-
 ## What the scripts decide
 
 Small models get dates, numbering and checks wrong, so scripts do that work and the skills call them.
@@ -92,7 +80,7 @@ Small models get dates, numbering and checks wrong, so scripts do that work and 
 | Script | Decides |
 |---|---|
 | `plugins/clear-coding/scripts/work.py` | spec and plan files, the workflow settings, whether a spec can be approved, whether a plan is complete, which tasks run in parallel |
-| `plugins/brain/scripts/brain.py` | where the KB is, doc and ADR numbering, which decision wins, which docs a change affects, drift checks and exit codes |
+| `plugins/clear-coding/hooks/gate.py` | when spec approval needs a person's confirmation, what context a subagent gets, when a finished plan must go on to the finishing menu |
 | `plugins/clear-coding/scripts/skill_lint.py` | whether every skill follows the shape above and is listed in this file |
 | `plugins/clear-coding/scripts/eval_run.py` | runs one skill's test scenario against a model and saves the evidence |
 
@@ -101,6 +89,6 @@ Small models get dates, numbering and checks wrong, so scripts do that work and 
 1. Follow `clear-coding:writing-skills`.
 2. Update the skill's row in this file.
 3. Run `python3 plugins/clear-coding/scripts/skill_lint.py`.
-4. Run its eval from `evals/`.
+4. Run its eval from `testing/evals/clear-coding/` (see `.claude/skills/testing/SKILL.md`).
 
 Notes about one specific model go only in `plugins/clear-coding/reference/target-model.md`. Skills stay model-neutral, so the model can be swapped.
