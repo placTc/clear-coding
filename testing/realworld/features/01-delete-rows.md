@@ -3,7 +3,7 @@
 ## Setup
 
 ```bash
-bash "/tmp/session/scratchpad/realworld/setup.sh"
+bash "$REPO/testing/realworld/setup.sh"
 ```
 
 Run in: $DIR/sqlite-utils
