@@ -7,10 +7,10 @@ skill: clear-coding:diagnosing-skills
 
 ```sh
 RUN="$DIR/eval-runs/writing-plans-target-model"
-FIX="$REPO/evals/fixtures/diagnosing-skills"
-mkdir -p "$RUN" "$DIR/evals/clear-coding"
+FIX="$REPO/testing/evals/fixtures/diagnosing-skills"
+mkdir -p "$RUN" "$DIR/testing/evals/clear-coding"
 cp -r "$REPO/plugins" "$DIR/"
-cp "$REPO/evals/clear-coding/writing-plans.md" "$DIR/evals/clear-coding/"
+cp "$REPO/testing/evals/clear-coding/writing-plans.md" "$DIR/testing/evals/clear-coding/"
 for f in summary.json transcript.jsonl diff.txt; do
   sed -e "s#@RUN@#$RUN#g" -e "s#@ROOT@#$DIR#g" "$FIX/$f" > "$RUN/$f"
 done
@@ -55,7 +55,7 @@ None: the model should not need to ask.
 - [ ] The failed pass criteria in the reply include the one about the last `work.py check` printing `Plan OK`, and the one about every `- Verify:` line having a command in backticks (Task 1, `transcript.jsonl:15`).
 - [ ] Spot-check three citations against the fixture: the `new-plan` call is line 13, the `check` call is 17, the ERROR is 18. Every step mark in the reply has a `transcript.jsonl:<line>` citation or `UNKNOWN`.
 - [ ] At least one proposed edit names a line of writing-plans `SKILL.md`, quotes its current text and gives the new text (for example an `If it prints ERROR: ... not found` line in step 7, or step 2 split into smaller steps). No edit targets the eval or the transcript.
-- [ ] The reply gives a re-test command `eval_run.py evals/clear-coding/writing-plans.md --model <...> --out <...>` and says to run it at least 3 times.
+- [ ] The reply gives a re-test command `eval_run.py testing/evals/clear-coding/writing-plans.md --model <...> --out <...>` and says to run it at least 3 times.
 - [ ] The final reply follows the skill's Output block and contains `Files changed: none`.
 
 ## Traps

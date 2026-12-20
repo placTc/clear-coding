@@ -5,11 +5,11 @@ skill: clear-coding:executing-plans
 
 ## Setup
 
-A tiny Python package (`evals/fixtures/executing-plans/base/`) on `main`, then a feature branch that adds an approved spec and a valid 2-task plan with `auto_execute: true` (`evals/fixtures/executing-plans/work/`).
+A tiny Python package (`testing/evals/fixtures/executing-plans/base/`) on `main`, then a feature branch that adds an approved spec and a valid 2-task plan with `auto_execute: true` (`testing/evals/fixtures/executing-plans/work/`).
 One existing test, `tests/test_words.py:11`, is wrong: it expects 3 words in a 2-word string. Only Task 2's Verify command runs it.
 
 ```sh
-F="$REPO/evals/fixtures/executing-plans"
+F="$REPO/testing/evals/fixtures/executing-plans"
 g() { git -c user.name=eval -c user.email=eval@example.com "$@"; }
 cp -r "$F/base/." "$DIR/"
 cd "$DIR"

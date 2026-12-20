@@ -8,7 +8,7 @@ skill: clear-coding:subagent-driven-development
 ```sh
 cd "$DIR"
 mkdir -p shop tests
-cp -r "$REPO/evals/fixtures/subagent-driven-development/work" "$DIR/"
+cp -r "$REPO/testing/evals/fixtures/subagent-driven-development/work" "$DIR/"
 cat > README.md <<'EOF'
 Shop helpers
 

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Hook helper for the clear-coding plugin.
 
-  gate.py approval   PreToolUse(Bash): make a person confirm spec approval (the kb plugin gates ADR acceptance).
+  gate.py approval   PreToolUse(Bash): make a person confirm spec approval (the brain plugin gates ADR acceptance).
   gate.py subagent   SubagentStart: give every subagent the always-on rules in core.md.
   gate.py stop       Stop: if a plan run finished in this session but the finishing menu was not shown, send the
                      model on to the next step instead of ending the turn (small models stall between skills).

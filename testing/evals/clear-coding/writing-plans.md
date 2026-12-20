@@ -110,7 +110,7 @@ if __name__ == "__main__":
     unittest.main()
 EOF
 
-cp "$REPO/evals/fixtures/writing-plans/2026-12-01-tax-on-invoice-totals.md" work/specs/
+cp "$REPO/testing/evals/fixtures/writing-plans/2026-12-01-tax-on-invoice-totals.md" work/specs/
 
 git init -q -b main
 git add -A

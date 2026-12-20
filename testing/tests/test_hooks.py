@@ -1,6 +1,6 @@
-"""Tests for the plugin hooks: plugins/clear-coding/hooks/gate.py and plugins/brain/hooks/gate.py.
+"""Tests for the plugin hook plugins/clear-coding/hooks/gate.py.
 
-Run: cd <repo> && python3 -m unittest discover -s tests -v
+Run: cd <repo> && python3 -m unittest discover -s testing/tests -v
 Each hook runs as a subprocess with the event JSON on stdin, the way Claude Code calls it.
 """
 import json
@@ -11,9 +11,8 @@ import tempfile
 import unittest
 from pathlib import Path
 
-PLUGINS = Path(__file__).resolve().parent.parent / "plugins"
+PLUGINS = Path(__file__).resolve().parents[2] / "plugins"
 CC_GATE = PLUGINS / "clear-coding" / "hooks" / "gate.py"
-KB_GATE = PLUGINS / "brain" / "hooks" / "gate.py"
 CORE = PLUGINS / "clear-coding" / "core.md"
 # Eval sessions set CLEAR_CODING_GATE=off; the gate must be on unless a test turns it off.
 ENV = {k: v for k, v in os.environ.items() if k != "CLEAR_CODING_GATE"}
@@ -68,15 +67,6 @@ class ClearCodingApprovalTest(GateTest):
              'W=/p/work.py\npython3 "$W" approve-spec work/specs/a.md')
     other = ("python3 work.py check work/plans/a.md", "python3 work.py new-spec --title approve",
              "echo approve-spec", "git status")
-
-
-class KbAcceptTest(GateTest):
-    script = KB_GATE
-    gated = ('python3 "/home/u/.claude/plugins/brain/scripts/brain.py" accept billing-0003',
-             "cd /repo && python3 brain.py accept 0007",
-             "python3 brain.py \\\n  accept 0007",
-             'K=/p/brain.py\npython3 "$K" accept 0007')
-    other = ("python3 brain.py lint", "python3 brain.py decisions --product billing", "echo accept", "git status")
 
 
 class SubagentContextTest(unittest.TestCase):

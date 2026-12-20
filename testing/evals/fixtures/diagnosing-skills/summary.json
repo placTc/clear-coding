@@ -1,5 +1,5 @@
 {
-  "eval": "@ROOT@/evals/clear-coding/writing-plans.md",
+  "eval": "@ROOT@/testing/evals/clear-coding/writing-plans.md",
   "model": "target-model",
   "cwd": "@RUN@/sandbox",
   "session": "7c1e5b2a-3f4d-4e8a-9b6c-2d1f0e9a8b7c",

@@ -5,7 +5,7 @@ skill: <plugin>:<skill>
 
 ## Setup
 
-<!-- guide: Exact shell commands that build a throwaway sandbox in "$DIR" (for example: python3 tests/make_fixture.py "$DIR"). If Setup makes a git repo, end it with a commit, so diff.txt shows only what the model changed. Never point an eval at a real repo. -->
+<!-- guide: Exact shell commands that build a throwaway sandbox in "$DIR" (for example: cp -r "$REPO/testing/evals/fixtures/<skill>/." "$DIR/"; $REPO is the repo root). If Setup makes a git repo, end it with a commit, so diff.txt shows only what the model changed. Never point an eval at a real repo. -->
 
 ## Prompt
 

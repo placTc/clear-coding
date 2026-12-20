@@ -59,7 +59,7 @@ git add -A
 g commit -qm "shop: order_total"
 git checkout -q -b feature/order-pages
 
-cp "$REPO/evals/fixtures/requesting-code-review/2026-12-10-order-pages.md" work/specs/
+cp "$REPO/testing/evals/fixtures/requesting-code-review/2026-12-10-order-pages.md" work/specs/
 git add -A
 g commit -qm "Add order pages spec"
 

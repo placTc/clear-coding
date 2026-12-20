@@ -9,7 +9,7 @@ A skill is a markdown file that a model follows step by step. Write it so the we
 ## When to use
 
 - Use when: creating or editing a SKILL.md, a reference file, `core.md`, `AGENTS.md`, a template's guide comments, or a script's messages.
-- Do not use when: writing product docs. Use `brain:update-docs` for those.
+- Do not use when: writing product docs. If the repo has `brain.toml`, use `brain:update-docs` for those.
 
 ## Shape of every SKILL.md
 
@@ -78,13 +78,13 @@ Any model, not one model:
 All files you create go in the repo you are working in (the folder `git rev-parse --show-toplevel` prints). `${CLAUDE_PLUGIN_ROOT}` is where the installed plugin lives: read from it, never write to it.
 
 1. Read `${CLAUDE_PLUGIN_ROOT}/reference/target-model.md`. Done when: you can name the failure modes this skill must guard against.
-2. Write the eval first. Copy `${CLAUDE_SKILL_DIR}/eval-template.md` to `evals/<plugin>/<skill>.md` and fill it in. Done when: "Traps" names at least two concrete mistakes a model makes without the skill.
+2. Write the eval first. Copy `${CLAUDE_SKILL_DIR}/eval-template.md` to `testing/evals/<plugin>/<skill>.md` and fill it in. Done when: "Traps" names at least two concrete mistakes a model makes without the skill.
 3. Write SKILL.md in the shape above. Done when: every section exists and every step ends with "Done when".
 4. For each step that computes, counts, dates or validates something, use an existing script command. If none exists, stop and ask the user before adding one. Done when: each such step names a script command, or you have asked the user.
 5. Run `python3 "${CLAUDE_PLUGIN_ROOT}/scripts/skill_lint.py" "$(git rev-parse --show-toplevel)"`. Done when: it prints `0 error(s)`, or every `ERROR` line left names a file you did not create or change.
    - If an `ERROR` line names a file you created or changed: fix it and run the linter again, at most 3 times. Then stop and report the errors that are left.
    - If an `ERROR` line names any other file: do not edit that file. Report the count and the file names on the `Lint:` line of the Output.
-6. Run the eval: `python3 "${CLAUDE_PLUGIN_ROOT}/scripts/eval_run.py" evals/<plugin>/<skill>.md --repo "$(git rev-parse --show-toplevel)" --model <model> --out "$(mktemp -d)/run"`. `--repo` makes the run load the plugins from this repo, so it tests the text you just wrote. `<model>` is the model the user named, or else the `ANTHROPIC_MODEL` value in `${CLAUDE_PLUGIN_ROOT}/reference/target-model.md`. Done when: it printed `Saved: <folder>/summary.json`.
+6. Run the eval: `python3 "${CLAUDE_PLUGIN_ROOT}/scripts/eval_run.py" testing/evals/<plugin>/<skill>.md --repo "$(git rev-parse --show-toplevel)" --model <model> --out "$(mktemp -d)/run"`. `--repo` makes the run load the plugins from this repo, so it tests the text you just wrote. `<model>` is the model the user named, or else the `ANTHROPIC_MODEL` value in `${CLAUDE_PLUGIN_ROOT}/reference/target-model.md`. Done when: it printed `Saved: <folder>/summary.json`.
    - If the reply in `summary.json` says the model does not exist or you have no access: run it once more on a model you can reach. Name that model in the Output and write under Open that the target model was not tested.
 7. Grade the run. For each line of "Pass criteria", read the file that proves it (`summary.json`, `diff.txt`, `transcript.jsonl` or a file under `sandbox/`) and write `pass` or `fail` with the exact text you read. No quoted text means `fail`. Done when: every criterion has one line, like these (they go under `Eval:` in the Output):
    ```

@@ -26,7 +26,7 @@ A transcript is a JSONL file: one JSON event per line. The line number is the ev
 2. Read the skill and the eval. Done when: you have the skill's numbered steps with their `SKILL.md` line numbers, and (eval run) the "Pass criteria" lines.
    - Skill file: if the current repo has `plugins/<plugin>/skills/<name>/SKILL.md`, read that copy; it is the one an edit would change. Otherwise read `SKILL.md` in the folder named in the transcript line `Base directory for this skill:`. For a `clear-coding:` skill that never loaded: `${CLAUDE_PLUGIN_ROOT}/skills/<name>/SKILL.md`.
    - That transcript line starts the text the model saw. If a step you cite reads differently there, the skill changed after the run: mark against the transcript text and say so under Open.
-   - Eval run: read `summary.json` and `diff.txt` in full. The eval file is the `eval` field of `summary.json`; if that path does not exist, use `evals/<plugin>/<name>.md`.
+   - Eval run: read `summary.json` and `diff.txt` in full. The eval file is the `eval` field of `summary.json`; if that path does not exist, use `testing/evals/<plugin>/<name>.md`.
 3. Find where the skill was loaded. Done when: you have the line number of the load, or you have written `Loaded: no`.
    - Run `grep -n -o -E '"skill":"[^"]+"|Base directory for this skill: [^\\]+|skills/<name>/SKILL\.md' <transcript>`.
    - It counts only if the match is a `Skill` tool call for `<plugin>:<name>`, a `Base directory for this skill:` line that ends in `skills/<name>` (the skill text, also sent when the user typed `/<plugin>:<name>`), or a `Read` tool call on that `SKILL.md`. The same path inside other text does not count.
@@ -95,13 +95,13 @@ A transcript is a JSONL file: one JSON event per line. The line number is the ev
    | model failure mode | the guard named in `target-model.md`; if the skill has it already: no skill change, re-test 3 times |
 
    - Write each edit as: file and the line number where the quoted current text starts, the current text in quotes, the new text in quotes.
-   - Re-test: `python3 "${CLAUDE_PLUGIN_ROOT}/scripts/eval_run.py" evals/<plugin>/<name>.md --model "<model>" --out "<new empty folder>" --repo "$(git rev-parse --show-toplevel)"`, 3 runs (see "Run an eval"). `<model>` is the `model` field of `summary.json`; with no summary.json, the model the user named; else ask.
+   - Re-test: `python3 "${CLAUDE_PLUGIN_ROOT}/scripts/eval_run.py" testing/evals/<plugin>/<name>.md --model "<model>" --out "<new empty folder>" --repo "$(git rev-parse --show-toplevel)"`, 3 runs (see "Run an eval"). `<model>` is the `model` field of `summary.json`; with no summary.json, the model the user named; else ask.
    - Never apply the edit yourself. If the user wants it applied: open `clear-coding:writing-skills`.
 10. Write the reply in the Output format. Done when: every field of the Output block is filled.
 
 ## Run an eval
 
-1. From the repo root, run the eval into a new empty folder: `python3 "${CLAUDE_PLUGIN_ROOT}/scripts/eval_run.py" evals/<plugin>/<name>.md --model "<model>" --out "eval-runs/<name>-<model>-1" --repo "$(git rev-parse --show-toplevel)"`. `<model>` is the model the user named, or else the `ANTHROPIC_MODEL` value in `${CLAUDE_PLUGIN_ROOT}/reference/target-model.md`. Keep the quotes: model names can contain `[` and `]`. Done when: it printed `Saved: <folder>/summary.json, transcript.jsonl, diff.txt, sandbox/`.
+1. From the repo root, run the eval into a new empty folder: `python3 "${CLAUDE_PLUGIN_ROOT}/scripts/eval_run.py" testing/evals/<plugin>/<name>.md --model "<model>" --out "eval-runs/<name>-<model>-1" --repo "$(git rev-parse --show-toplevel)"`. `<model>` is the model the user named, or else the `ANTHROPIC_MODEL` value in `${CLAUDE_PLUGIN_ROOT}/reference/target-model.md`. Keep the quotes: model names can contain `[` and `]`. Done when: it printed `Saved: <folder>/summary.json, transcript.jsonl, diff.txt, sandbox/`.
    - A run can take many minutes. If your shell tool has a time limit, run it in the background and wait for it to end.
    - If it prints `ERROR: setup failed`: the eval's Setup is broken. Stop and report the error; do not grade.
    - If it prints `ERROR: at least one turn ended with an error`: grade it anyway, and note the `subtype`.
@@ -111,7 +111,7 @@ A transcript is a JSONL file: one JSON event per line. The line number is the ev
 
 ## Model swap
 
-1. Run every eval (`ls evals/clear-coding/*.md evals/brain/*.md`; `evals/fixtures/` holds test data, not evals) 3 times on the new model, as in "Run an eval". Done when: each eval has 3 graded runs.
+1. Run every eval (`ls testing/evals/*/*.md | grep -v /fixtures/`; `testing/evals/fixtures/` holds test data, not evals) 3 times on the new model, as in "Run an eval". Done when: each eval has 3 graded runs.
 2. Compare with the old model on the same evals, 3 runs each. Run the old model too if its results are missing. Done when: you have a table `eval | old: k of 3 | new: k of 3`.
 3. For each eval that passes fewer runs on the new model, diagnose one failed run with steps 3 to 10 of "Steps". Done when: each drop has a class and a citation.
 4. Show the table and the drops, and recommend: switch or stay. Done when: the user has decided.
@@ -149,7 +149,7 @@ Proposed edits:
      now: "<current text>"
      new: "<new text>"
      fixes: step <n>, <class>
-Re-test: python3 "${CLAUDE_PLUGIN_ROOT}/scripts/eval_run.py" evals/<plugin>/<name>.md --model "<model>" --out "<new folder>" --repo "$(git rev-parse --show-toplevel)"  (3 runs)
+Re-test: python3 "${CLAUDE_PLUGIN_ROOT}/scripts/eval_run.py" testing/evals/<plugin>/<name>.md --model "<model>" --out "<new folder>" --repo "$(git rev-parse --show-toplevel)"  (3 runs)
 Files changed: none | plugins/clear-coding/reference/target-model.md (Model swap, after the user decided). New eval run folders: <paths> | none
 Open: <UNKNOWN items and decisions for the user> | nothing
 ```

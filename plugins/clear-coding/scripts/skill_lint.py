@@ -13,7 +13,7 @@ MAX_SKILL_LINES = 200
 MAX_REF_LINES = 300
 MAX_CORE_CHARS = 6000
 EXTERNAL_PLUGINS = {"brain", "clear-coding"}
-EVAL_DIRS = ("testing/evals", "evals")
+EVAL_DIR = "testing/evals"
 CJK = re.compile(r"[぀-ヿ㐀-䶿一-鿿가-힯]")
 
 
@@ -63,8 +63,8 @@ def lint(repo):
         lines = text.count("\n") + 1
         if lines > MAX_SKILL_LINES:
             errors.append(f"{rel}: {lines} lines; keep SKILL.md under {MAX_SKILL_LINES} and move detail to a reference file.")
-        if not any((repo / d / plugin / f"{name}.md").exists() for d in EVAL_DIRS):
-            errors.append(f"{rel}: no eval scenario at {EVAL_DIRS[0]}/{plugin}/{name}.md.")
+        if not (repo / EVAL_DIR / plugin / f"{name}.md").exists():
+            errors.append(f"{rel}: no eval scenario at {EVAL_DIR}/{plugin}/{name}.md.")
         for ref_plugin, ref_name in ref.findall(text):
             if ref_plugin in local and (ref_plugin, ref_name) not in skills:
                 errors.append(f"{rel}: refers to skill '{ref_plugin}:{ref_name}', which does not exist.")

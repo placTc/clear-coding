@@ -1,6 +1,6 @@
 """Tests for plugins/clear-coding/scripts/work.py.
 
-Run: cd <repo> && python3 -m unittest discover -s tests -v
+Run: cd <repo> && python3 -m unittest discover -s testing/tests -v
 Each test gets a fresh temp git repo with an approved spec (R1, R2) and runs work.py as a subprocess
 from inside it, the way skills call it. stderr is merged into stdout, as the model sees it.
 """
@@ -14,7 +14,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-WORK_PY = Path(__file__).resolve().parent.parent / "plugins" / "clear-coding" / "scripts" / "work.py"
+WORK_PY = Path(__file__).resolve().parents[2] / "plugins" / "clear-coding" / "scripts" / "work.py"
 TODAY = dt.date.today().isoformat()
 SPEC_REL = "work/specs/2026-01-01-demo.md"
 DEFAULTS = '{"auto_execute": true, "spec_review": "parallel", "spec_review_rounds": 2}'
