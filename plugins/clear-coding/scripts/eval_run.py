@@ -1,17 +1,21 @@
 #!/usr/bin/env python3
 """eval_run.py - run one eval scenario headlessly against a model and save the evidence.
 
-Usage: python3 eval_run.py <evals/plugin/skill.md> --model <model> [--out DIR] [--repo ROOT] [--max-turns N]
+Usage: python3 eval_run.py <testing/evals/<plugin>/<skill>.md> --model <model> [--out DIR] [--repo ROOT]
+                           [--plugin-dir PLUGIN ...] [--max-turns N]
        python3 eval_run.py --out DIR --reply "<message>"   (send one more user message to a saved run)
 
-1. Builds a throwaway sandbox from the eval's "## Setup" commands ($DIR = sandbox, $REPO = repo root).
+1. Builds a throwaway sandbox from the eval's "## Setup" commands ($DIR = sandbox, $REPO = --repo), run from --repo.
    A line "Run in: <path>" in Setup sets the model's working directory (default $DIR).
-2. Runs `claude -p` with both plugins of this repo loaded, sends "## Prompt", then each "## User replies"
-   line as the next turn of the same session.
+2. Runs `claude -p` with every plugin of --repo loaded (each plugins/*/ folder with .claude-plugin/plugin.json)
+   plus each --plugin-dir, sends "## Prompt", then each "## User replies" line as the next turn of the same session.
+   --repo defaults to the repo that holds this script; point it at another repo (or a frozen copy of one) to test
+   that repo's plugins with this one tool.
 3. Saves transcript.jsonl, diff.txt and summary.json in --out, and prints the summary.
 
 With --reply, a person or a driver agent plays the user: read the last reply in summary.json, then send the
-next message. Use it when the replies cannot be scripted in advance.
+next message. The reply loads the repo and plugins saved in summary.json; --repo or --plugin-dir replace them.
+Use it when the replies cannot be scripted in advance.
 
 Grading against "## Pass criteria" is done afterwards by a person or a grader agent, using the saved files.
 The approval gate is switched off (CLEAR_CODING_GATE=off) because nobody can click "confirm" in a headless run;
@@ -30,6 +34,7 @@ DENY = ["Bash(sudo *)", "Bash(kill *)", "Bash(pkill *)", "Bash(systemctl *)", "B
         "Bash(claude-notify *)", "Bash(curl *)", "Bash(wget *)", "WebFetch", "WebSearch"]
 LEAK = re.compile(r"｜DSML｜|<invoke |<parameter name=|<\|tool_calls")
 CJK = re.compile(r"[぀-ヿ㐀-䶿一-鿿]")
+HOME_REPO = Path(__file__).resolve().parents[3]
 
 
 def die(msg):
@@ -66,11 +71,24 @@ def replies(text):
     return [re.sub(r"^\s*(?:\d+[.)]|[-*])\s*", "", l).strip() for l in text.splitlines() if l.strip()]
 
 
+def plugin_dirs(repo, extra):
+    """Every plugins/*/ folder of repo that has .claude-plugin/plugin.json, then each extra folder."""
+    for d in extra:
+        if not (Path(d) / ".claude-plugin" / "plugin.json").is_file():
+            die(f"--plugin-dir {d} has no .claude-plugin/plugin.json. Give the plugin's own folder (the one that holds .claude-plugin/).")
+    found = sorted(p for p in (repo / "plugins").glob("*") if (p / ".claude-plugin" / "plugin.json").is_file())
+    dirs = [str(p) for p in found] + [str(Path(d).resolve()) for d in extra]
+    if not dirs:
+        die(f"no plugin found: {repo}/plugins/*/.claude-plugin/plugin.json does not exist. "
+            "Pass --repo <root of a repo with a plugins/ folder> or --plugin-dir <plugin folder>.")
+    return dirs
+
+
 def run_turn(args, cwd, prompt, session, transcript, env):
     cmd = ["claude", "-p", prompt, "--model", args.model, "--output-format", "stream-json", "--verbose",
            "--max-turns", str(args.max_turns), "--permission-mode", "acceptEdits",
            "--setting-sources", "project,local",
-           "--plugin-dir", str(args.repo / "plugins" / "brain"), "--plugin-dir", str(args.repo / "plugins" / "clear-coding"),
+           *[arg for d in args.plugin_dirs for arg in ("--plugin-dir", d)],
            "--allowedTools", "Bash", "Read", "Edit", "Write", "Glob", "Grep", "Skill", "Task", "TodoWrite",
            "--disallowedTools", *DENY]
     if session:
@@ -150,6 +168,10 @@ def continue_run(args):
     if not summary.get("session"):
         die("the saved run has no session id to resume. Start a new run instead.")
     args.model = args.model or summary["model"]
+    keep = not (args.repo or args.plugin_dir) and summary.get("plugin_dirs")
+    args.repo = Path(args.repo or summary.get("repo") or HOME_REPO).resolve()
+    args.plugin_dirs = summary["plugin_dirs"] if keep else plugin_dirs(args.repo, args.plugin_dir)
+    summary["repo"], summary["plugin_dirs"] = str(args.repo), args.plugin_dirs
     env = os.environ | {"DIR": str(out / "sandbox"), "REPO": str(args.repo), "CLEAR_CODING_GATE": "off"}
     session, result = run_turn(args, Path(summary["cwd"]), args.reply, summary["session"], out / "transcript.jsonl", env)
     summary["session"] = session or summary["session"]
@@ -163,17 +185,17 @@ def main():
     ap.add_argument("--model")
     ap.add_argument("--reply", help="send this message as the next user turn of the run saved in --out")
     ap.add_argument("--out", default="")
-    ap.add_argument("--repo", default=str(Path(__file__).resolve().parents[3]))
+    ap.add_argument("--repo", help="repo whose plugins/*/ are loaded and whose root is $REPO (default: this script's repo)")
+    ap.add_argument("--plugin-dir", action="append", default=[], help="one more plugin folder to load; repeatable")
     ap.add_argument("--max-turns", type=int, default=60)
     ap.add_argument("--timeout", type=int, default=1800, help="seconds per turn")
     args = ap.parse_args()
-    args.repo = Path(args.repo).resolve()
     if args.reply is not None:
         if not args.out:
             die("--reply needs --out <folder of the saved run>.")
         return continue_run(args)
     if not args.eval or not args.model:
-        die("give the eval file and --model, e.g. eval_run.py evals/clear-coding/x.md --model small-model")
+        die("give the eval file and --model, e.g. eval_run.py testing/evals/clear-coding/x.md --model small-model")
     eval_path = Path(args.eval).resolve()
     if not eval_path.is_file():
         die(f"{args.eval} not found.")
@@ -181,6 +203,8 @@ def main():
     for name in ("setup", "prompt"):
         if not strip_comments(spec.get(name, "")):
             die(f"the eval has no '## {name.title()}' content.")
+    args.repo = Path(args.repo or HOME_REPO).resolve()
+    args.plugin_dirs = plugin_dirs(args.repo, args.plugin_dir)
     out = Path(args.out or f"eval-runs/{eval_path.stem}-{args.model}").resolve()
     if out.exists() and any(out.iterdir()):
         die(f"{out} is not empty. Choose another --out.")
@@ -204,7 +228,8 @@ def main():
         turns.append(turn_record(message, result))
         if result.get("is_error") or not session:
             break
-    summary = {"eval": str(eval_path), "model": args.model, "cwd": str(cwd), "session": session, "turns": turns}
+    summary = {"eval": str(eval_path), "model": args.model, "repo": str(args.repo), "plugin_dirs": args.plugin_dirs,
+               "cwd": str(cwd), "session": session, "turns": turns}
     return save(out, summary)
 
 

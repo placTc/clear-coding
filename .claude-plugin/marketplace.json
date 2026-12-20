@@ -1,12 +1,7 @@
 {
-  "name": "brain",
+  "name": "clear-coding",
   "owner": { "name": "Your team" },
   "plugins": [
-    {
-      "name": "brain",
-      "source": "./plugins/brain",
-      "description": "Shared knowledge base: read product context, update docs, write ADRs, onboard sources, check drift."
-    },
     {
       "name": "clear-coding",
       "source": "./plugins/clear-coding",
