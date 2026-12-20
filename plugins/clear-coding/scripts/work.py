@@ -1,0 +1,494 @@
+#!/usr/bin/env python3
+"""work.py - deterministic helpers for specs and plans.
+
+Specs live in work/specs/, plans in work/plans/ (relative to the git root).
+The script owns everything a model could get wrong: dates, file names, the
+spec-approval gate, plan validation, and which tasks can run in parallel.
+
+Settings live in work/settings.json (missing file or key = default):
+  spec_review         parallel | sequential | off  (default parallel): how agents review a spec draft
+  spec_review_rounds  1 | 2 | 3                    (default 2): max review rounds
+  auto_execute        true | false                 (default true): "approve" runs the plan once written
+"work.py settings" prints them as one JSON line; "work.py settings set <key> <value>" changes one.
+
+"work.py check-spec <spec>" runs approve-spec's checks without changing the file (run it after a review).
+
+Exit codes: 0 ok, 1 error (read the message: it says what to fix), 2 wrong arguments.
+Every failure ends with the line "EXIT CODE: <n>".
+Python 3.11+, standard library only.
+"""
+import argparse
+import datetime as dt
+import json
+import re
+import subprocess
+import sys
+import traceback
+from pathlib import Path
+
+TEMPLATES = Path(__file__).resolve().parent.parent / "templates"
+TASK_STATUSES = ("todo", "doing", "done", "blocked")
+PLAN_STATUSES = ("active", "done", "abandoned")
+FIELD = re.compile(r"^- (Status|Depends on|Files|Requirement|Tests|Steps|Verify):[ \t]*(.*)$")
+LIST_FIELDS = ("Tests", "Steps")  # fields whose content is the indented lines below them
+TASK_HEAD = re.compile(r"^### Task (\d+):[ \t]*(.*)$", re.M)
+REQ = re.compile(r"(?m)^\s*(?:[-*]\s*)?\**R(\d+)\b")  # a requirement is defined where its R-number starts a line
+SETTINGS_FILE = "work/settings.json"
+SETTINGS = {  # key: (default, allowed values, allowed values as the user writes them)
+    "auto_execute": (True, (True, False), "true or false"),
+    "spec_review": ("parallel", ("parallel", "sequential", "off"), "parallel, sequential or off"),
+    "spec_review_rounds": (2, (1, 2, 3), "1, 2 or 3"),
+}
+ALLOWED = "Allowed keys and values: " + "; ".join(f"{key}: {spec[2]}" for key, spec in SETTINGS.items())
+
+
+def die(msg):
+    print(f"ERROR: {msg}", file=sys.stderr)
+    sys.exit(1)
+
+
+def root():
+    p = subprocess.run(["git", "rev-parse", "--show-toplevel"], capture_output=True, text=True)
+    return Path(p.stdout.strip()) if p.returncode == 0 else Path.cwd()
+
+
+def slugify(title):
+    return re.sub(r"[^a-z0-9]+", "-", title.lower()).strip("-")[:50].strip("-") or "work"
+
+
+def split_header(text):
+    if not text.startswith("---\n") or (end := text.find("\n---\n", 3)) == -1:
+        return None, text
+    meta = {}
+    for line in text[4:end].splitlines():
+        key, sep, val = line.partition(":")
+        if sep:
+            meta[key.strip()] = val.split(" #", 1)[0].strip()
+    return meta, text[end + 5:]
+
+
+def set_header(path, key, value):
+    text = path.read_text(encoding="utf-8")
+    end = text.find("\n---\n", 3)
+    head, n = re.subn(rf"(?m)^{re.escape(key)}:.*$", f"{key}: {value}", text[:end], count=1)
+    path.write_text((head if n else text[:end] + f"\n{key}: {value}") + text[end:], encoding="utf-8")
+
+
+def new_file(kind, title, extra):
+    folder = root() / "work" / f"{kind}s"
+    path = folder / f"{dt.date.today().isoformat()}-{slugify(title)}.md"
+    if path.exists():
+        die(f"{path} already exists. Edit it, or choose a different title.")
+    text = (TEMPLATES / f"{kind}.md").read_text(encoding="utf-8")
+    for key, value in {"title": title, "date": dt.date.today().isoformat(), **extra}.items():
+        text = text.replace("{{" + key + "}}", value)
+    folder.mkdir(parents=True, exist_ok=True)
+    path.write_text(text, encoding="utf-8")
+    return path
+
+
+def section(body, name):
+    m = re.search(rf"(?ms)^## {re.escape(name)}\s*$(.*?)(?=^## |\Z)", body)
+    return m.group(1).strip() if m else None
+
+
+# ---------------------------------------------------------------- specs
+
+def cmd_new_spec(args):
+    path = new_file("spec", args.title.strip() or die("--title is empty."), {})
+    print(f"Created {path}\nFill every '<!-- guide: ... -->' section, then follow clear-coding:writing-specs (review, check-spec) before you show it to the user.")
+
+
+def spec_problems(path):
+    meta, body = split_header(path.read_text(encoding="utf-8"))
+    if meta is None:
+        return ["the file has no header block (--- ... ---)."]
+    problems = []
+    if "<!-- guide:" in body or "{{" in body:
+        problems.append("template text is left. Replace every '<!-- guide: ... -->' and {{...}} with real content.")
+    for name in ("Goal", "Requirements", "Out of scope", "Design", "Decisions", "Open questions", "Acceptance checks"):
+        if not section(body, name):
+            problems.append(f"section '## {name}' is missing or empty.")
+    if "1" not in REQ.findall(section(body, "Requirements") or ""):
+        problems.append("requirements must be numbered R1, R2, ...")
+    questions = section(body, "Open questions") or ""
+    if questions and questions.rstrip(".").strip().lower() not in ("none", "- none"):
+        problems.append("'Open questions' is not 'None.'. Resolve every question with the user first.")
+    return problems
+
+
+def approvable_spec(arg):
+    """The spec's path, or die with every reason it cannot be approved yet. Never changes the file."""
+    path = Path(arg).resolve()
+    if not path.is_file():
+        die(f"{arg} not found.")
+    problems = spec_problems(path)
+    if problems:
+        die("the spec cannot be approved yet:\n  - " + "\n  - ".join(problems))
+    return path
+
+
+def cmd_check_spec(args):
+    print(f"Spec OK: {approvable_spec(args.spec)}")
+
+
+def cmd_approve_spec(args):
+    path = approvable_spec(args.spec)
+    set_header(path, "status", "approved")
+    print(f"{path}: status = approved. Next: create the plan with new-plan --spec {args.spec}")
+
+
+# ---------------------------------------------------------------- settings
+
+def cli_text(value):
+    return json.dumps(value).strip('"')
+
+
+def bad_setting(key, value):
+    """Why `value` is not allowed for `key`, or None. Type is checked exactly: in Python True == 1."""
+    default, allowed, words = SETTINGS[key]
+    if type(value) is not type(default) or value not in allowed:
+        return (f"'{key}' cannot be {json.dumps(value)}; allowed: {words}. "
+                f"Fix: run: work.py settings set {key} {cli_text(default)}")
+    return None
+
+
+def load_settings(replacing=None):
+    """(effective settings, the file's own dict or None if there is no file). Dies if the file is invalid,
+    except for the value of `replacing`, which 'settings set' is about to overwrite."""
+    path = root() / SETTINGS_FILE
+    settings = {key: spec[0] for key, spec in SETTINGS.items()}
+    if not path.is_file():
+        return settings, None
+    fix = (f"{ALLOWED}. Fix: correct {SETTINGS_FILE} by hand, or delete it (defaults apply) "
+           "and run: work.py settings set spec_review parallel")
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+    except ValueError as e:
+        die(f"{SETTINGS_FILE} is not valid JSON ({e}). {fix}")
+    if not isinstance(data, dict):
+        die(f"{SETTINGS_FILE} must be a JSON object {{...}}, not {json.dumps(data)}. {fix}")
+    problems = [f"unknown key '{key}'. {ALLOWED}. Fix: delete '{key}' from {SETTINGS_FILE}."
+                for key in data if key not in SETTINGS]
+    problems += [p for key, value in data.items() if key in SETTINGS and key != replacing
+                 and (p := bad_setting(key, value))]
+    if problems:
+        die(f"{SETTINGS_FILE} is invalid (it was not changed):\n  - " + "\n  - ".join(problems))
+    return {**settings, **data}, data
+
+
+def cmd_settings(args):
+    if args.action != "set":
+        settings, data = load_settings()
+        print(json.dumps(settings, sort_keys=True))
+        print(f"source: {SETTINGS_FILE}" if data is not None else f"source: defaults (no {SETTINGS_FILE})")
+        return 0
+    key, raw = args.key, args.value
+    if key not in SETTINGS:
+        die(f"unknown setting '{key}'. {ALLOWED}. Example: work.py settings set spec_review parallel")
+    if key == "auto_execute":
+        value = {"true": True, "on": True, "yes": True, "false": False, "off": False, "no": False}.get(raw.lower(), raw)
+    else:
+        value = {str(a): a for a in SETTINGS[key][1]}.get(raw, raw)
+    if problem := bad_setting(key, value):
+        die(problem)
+    settings, _ = load_settings(replacing=key)  # dies before writing if the existing file is invalid
+    settings[key] = value
+    path = root() / SETTINGS_FILE
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(settings, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+    print(json.dumps(settings, sort_keys=True))
+    return 0
+
+
+# ---------------------------------------------------------------- plans
+
+class Task:
+    def __init__(self, num, title, fields, lists):
+        self.num, self.title, self.fields, self.lists = num, title.strip(), fields, lists
+
+    @property
+    def steps(self):
+        return self.lists.get("Steps", [])
+
+    @property
+    def tests(self):
+        inline = self.fields.get("Tests", "").strip()
+        return ([inline] if inline else []) + self.lists.get("Tests", [])
+
+    @property
+    def status(self):
+        return self.fields.get("Status", "").strip().lower()
+
+    @property
+    def deps(self):
+        raw = self.fields.get("Depends on", "").strip().lower()
+        return [] if raw in ("", "none", "-") else [d.strip().removeprefix("task").strip() for d in raw.split(",")]
+
+    @property
+    def files(self):
+        return [f.strip().strip("`") for f in self.fields.get("Files", "").split(",") if f.strip()]
+
+
+def plan_file(arg):
+    path = Path(arg).resolve()
+    if not path.is_file():
+        die(f"{arg} not found. Pass the path of the plan file, e.g. work/plans/<date>-<slug>.md (see: ls work/plans).")
+    return path
+
+
+def parse_plan(path):
+    meta, body = split_header(path.read_text(encoding="utf-8"))
+    if meta is None:
+        die(f"{path} has no header block (--- ... ---). Create plans with: work.py new-plan --spec <spec>")
+    heads = list(TASK_HEAD.finditer(body))
+    tasks = []
+    for i, h in enumerate(heads):
+        chunk = body[h.end():heads[i + 1].start() if i + 1 < len(heads) else len(body)]
+        fields, lists, current = {}, {}, None
+        for line in chunk.splitlines():
+            m = FIELD.match(line)
+            if m:
+                fields[m.group(1)] = m.group(2)
+                current = m.group(1) if m.group(1) in LIST_FIELDS else None
+            elif current and line.strip():
+                lists.setdefault(current, []).append(line.strip().lstrip("-*0123456789. ").strip())
+        tasks.append(Task(h.group(1), h.group(2), fields, lists))
+    return meta, body, tasks
+
+
+def overlap(a, b):
+    """Two file lists touch the same path (a path ending in / covers everything under it)."""
+    for x in a:
+        for y in b:
+            if x == y or (x.endswith("/") and y.startswith(x)) or (y.endswith("/") and x.startswith(y)):
+                return True
+    return False
+
+
+def plan_problems(path):
+    meta, body, tasks = parse_plan(path)
+    problems = []
+    if meta.get("status") not in PLAN_STATUSES:
+        problems.append(f"header 'status' must be one of {', '.join(PLAN_STATUSES)}.")
+    if meta.get("auto_execute") not in ("true", "false"):
+        problems.append("header 'auto_execute' must be true or false.")
+    spec, reqs = root() / meta.get("spec", ""), None
+    if not meta.get("spec") or not spec.is_file():
+        problems.append(f"header 'spec' must point to the approved spec file (got '{meta.get('spec', '')}').")
+    else:
+        spec_meta, spec_body = split_header(spec.read_text(encoding="utf-8"))
+        if (spec_meta or {}).get("status") != "approved":
+            problems.append("the spec is not approved. The user must approve the spec before a plan exists.")
+        reqs = {int(n) for n in REQ.findall(section(spec_body, "Requirements") or "")}
+    covered = set()
+    if "{{" in body or "<!-- guide:" in body:
+        problems.append("template text is left. Replace every '<!-- guide: ... -->' and {{...}}.")
+    if not tasks:
+        problems.append("no tasks. Add '### Task 1: <title>' blocks.")
+    nums = [t.num for t in tasks]
+    if nums != [str(i) for i in range(1, len(tasks) + 1)]:
+        problems.append(f"tasks must be numbered 1, 2, 3 ... in order (found {', '.join(nums)}).")
+    for t in tasks:
+        where = f"Task {t.num}"
+        if not t.title:
+            problems.append(f"{where}: title is empty.")
+        if t.status not in TASK_STATUSES:
+            problems.append(f"{where}: '- Status:' must be one of {', '.join(TASK_STATUSES)}.")
+        for d in t.deps:
+            if d == t.num or d not in nums:
+                problems.append(f"{where}: 'Depends on' has '{d}', which is not another task number. Use 'none' or e.g. '1, 3'.")
+        if not t.files:
+            problems.append(f"{where}: '- Files:' lists no files. List every file the task creates or edits.")
+        if not t.steps:
+            problems.append(f"{where}: '- Steps:' has no numbered steps under it.")
+        tests = t.tests
+        if not tests:
+            problems.append(f"{where}: '- Tests:' is empty. List the planned tests, or write 'none: <reason>' "
+                            "if the task changes no behaviour.")
+        elif not (len(tests) == 1 and re.match(r"(?i)none:\s*\S", tests[0])):
+            for line in tests:
+                if not re.search(r"\bR\d+\b", line) or "fails if" not in line.lower():
+                    problems.append(f"{where}: test '{line[:60]}' must say which requirement it proves (R1...) "
+                                    "and 'fails if <how the code could break>'. Drop tests that cannot say both.")
+        if "`" not in t.fields.get("Verify", ""):
+            problems.append(f"{where}: '- Verify:' needs an exact command in backticks.")
+        named = {int(n) for n in re.findall(r"\bR(\d+)\b", t.fields.get("Requirement", ""))}
+        covered |= named
+        if reqs is not None and (unknown := sorted(named - reqs)):
+            problems.append(f"{where}: '- Requirement:' names {', '.join(f'R{n}' for n in unknown)}, which the spec "
+                            f"does not define (the spec has {', '.join(f'R{n}' for n in sorted(reqs)) or 'none'}). "
+                            "Use only R-numbers from the spec's '## Requirements'.")
+    for n in sorted((reqs or set()) - covered):
+        problems.append(f"R{n} is not covered by any task. Add R{n} to the '- Requirement:' line of the task "
+                        "that implements it, or add a task for it.")
+    if not problems:
+        try:  # check the whole graph, as if nothing were done yet, so cycles through finished tasks are caught too
+            waves([Task(t.num, t.title, {**t.fields, "Status": "todo"}, t.lists) for t in tasks])
+        except ValueError as e:
+            problems.append(str(e))
+    return meta, tasks, problems
+
+
+def waves(tasks):
+    """Group unfinished tasks into waves: dependencies first, never two tasks on the same file in one wave."""
+    by_num = {t.num: t for t in tasks}
+    finished = {t.num for t in tasks if t.status == "done"}
+    pending = [t for t in tasks if t.status != "done"]
+    out, blocked = [], [t for t in pending if t.status == "blocked"]
+    pending = [t for t in pending if t.status != "blocked"]
+    while pending:
+        ready = [t for t in pending if all(d in finished for d in t.deps)]
+        if not ready:
+            stuck = ", ".join(t.num for t in pending)
+            if blocked or any(by_num[d].status == "blocked" for t in pending for d in t.deps if d in by_num):
+                break
+            raise ValueError(f"dependency cycle between tasks {stuck}. Fix their 'Depends on' lines.")
+        wave, used = [], []
+        for t in ready:
+            if not overlap(t.files, used):
+                wave.append(t)
+                used += t.files
+        out.append(wave)
+        finished.update(t.num for t in wave)
+        pending = [t for t in pending if t not in wave]
+    return out, blocked
+
+
+def waves_or_die(tasks):
+    try:
+        return waves(tasks)
+    except ValueError as e:
+        die(str(e))
+
+
+def cmd_new_plan(args):
+    spec = Path(args.spec).resolve()
+    if not spec.is_file():
+        die(f"{args.spec} not found.")
+    meta, _ = split_header(spec.read_text(encoding="utf-8"))
+    if (meta or {}).get("status") != "approved":
+        die("the spec is not approved. Show it to the user and wait for an explicit approval, then run approve-spec.")
+    if args.plan_only:
+        auto, source = False, "from --plan-only"
+    else:  # read before new_file, so a broken settings file leaves no plan behind
+        settings, data = load_settings()
+        auto = settings["auto_execute"]
+        source = f"from {SETTINGS_FILE}" if "auto_execute" in (data or {}) else f"default, not set in {SETTINGS_FILE}"
+    rel = spec.relative_to(root()).as_posix()
+    path = new_file("plan", meta.get("title", spec.stem), {"spec": rel, "auto_execute": cli_text(auto)})
+    print(f"Created {path} (auto_execute: {cli_text(auto)}).\n"
+          f"auto_execute: {cli_text(auto)} ({source})\n"
+          f"Fill it, then run: work.py check {path.relative_to(root()).as_posix()}")
+
+
+def cmd_check(args):
+    _, tasks, problems = plan_problems(plan_file(args.plan))
+    if problems:
+        print("Plan has problems. Fix each one, then run check again:")
+        for p in problems:
+            print(f"  - {p}")
+        return 1
+    print(f"Plan OK: {len(tasks)} task(s).")
+    return cmd_waves(args)
+
+
+def cmd_waves(args):
+    meta, _, tasks = parse_plan(plan_file(args.plan))
+    plan, blocked = waves_or_die(tasks)
+    done = sum(t.status == "done" for t in tasks)
+    print(f"Progress: {done}/{len(tasks)} done. auto_execute: {meta.get('auto_execute')}")
+    for i, wave in enumerate(plan, 1):
+        label = "run these in parallel" if len(wave) > 1 else "single task"
+        print(f"Wave {i} ({label}): " + ", ".join(f"Task {t.num} ({t.title})" for t in wave))
+    for t in blocked:
+        print(f"BLOCKED: Task {t.num} ({t.title}). A person must unblock it; tasks that depend on it wait.")
+    if not plan and not blocked:
+        print("All tasks are done. Next: verification-before-completion, then requesting-code-review, then finishing-a-development-branch.")
+    return 0
+
+
+def cmd_next(args):
+    meta, _, tasks = parse_plan(plan_file(args.plan))
+    if meta.get("auto_execute") == "false" and not args.force:
+        print(f"auto_execute is false (plan only, or auto-run is off in {SETTINGS_FILE}). Do not start tasks. Ask the user before executing.")
+        return 0
+    doing = [t for t in tasks if t.status == "doing"]
+    if doing:
+        print("Finish or reset these first (status 'doing'): " + ", ".join(f"Task {t.num}" for t in doing))
+        return 0
+    plan, blocked = waves_or_die(tasks)
+    if not plan:
+        return cmd_waves(args)
+    print("Start now (in parallel if more than one):")
+    for t in plan[0]:
+        print(f"- Task {t.num}: {t.title}  [files: {', '.join(t.files)}]")
+    return 0
+
+
+def cmd_set(args):
+    path = plan_file(args.plan)
+    if args.status not in TASK_STATUSES:
+        die(f"status must be one of {', '.join(TASK_STATUSES)}.")
+    text = path.read_text(encoding="utf-8")
+    m = re.search(rf"(?ms)^### Task {re.escape(args.task)}:.*?(?=^### Task |\Z)", text)
+    if not m:
+        die(f"no 'Task {args.task}' in {args.plan}.")
+    block, n = re.subn(r"(?m)^- Status:.*$", f"- Status: {args.status}", m.group(0), count=1)
+    if not n:
+        die(f"Task {args.task} has no '- Status:' line.")
+    path.write_text(text[:m.start()] + block + text[m.end():], encoding="utf-8")
+    print(f"Task {args.task}: status = {args.status}")
+    _, _, tasks = parse_plan(path)
+    if all(t.status == "done" for t in tasks):
+        set_header(path, "status", "done")
+        print("All tasks done: plan status = done.")
+    return 0
+
+
+def main(argv=None):
+    ap = argparse.ArgumentParser(prog="work.py", description=__doc__.split("\n\n")[0])
+    sub = ap.add_subparsers(dest="cmd", required=True)
+    s = sub.add_parser("new-spec", help="create work/specs/<date>-<title>.md from the template")
+    s.add_argument("--title", required=True)
+    s = sub.add_parser("check-spec", help="run approve-spec's checks without changing the spec (after a review)")
+    s.add_argument("spec")
+    s = sub.add_parser("approve-spec", help="mark a spec approved (only after the user explicitly approves it)")
+    s.add_argument("spec")
+    s = settings = sub.add_parser("settings", help=f"print the settings ({SETTINGS_FILE}, else defaults) as one JSON "
+                                  "line; 'settings set <key> <value>' changes one")
+    s.add_argument("action", nargs="?", choices=["set"], help="change one setting")
+    s.add_argument("key", nargs="?", help=", ".join(SETTINGS))
+    s.add_argument("value", nargs="?", help=ALLOWED)
+    s = sub.add_parser("new-plan", help="create a plan for an approved spec")
+    s.add_argument("--spec", required=True)
+    s.add_argument("--plan-only", action="store_true",
+                   help="the user opted out of automatic execution (else auto_execute comes from settings)")
+    for name, text in (("check", "validate a plan and show its waves"), ("waves", "show which tasks run in parallel"),
+                       ("next", "show the tasks to start now")):
+        s = sub.add_parser(name, help=text)
+        s.add_argument("plan")
+        if name == "next":
+            s.add_argument("--force", action="store_true", help="the user said to execute even though auto_execute is false")
+    s = sub.add_parser("set", help="set a task's status")
+    s.add_argument("plan")
+    s.add_argument("task")
+    s.add_argument("status", choices=TASK_STATUSES)
+    args = ap.parse_args(argv)
+    if args.cmd == "settings" and (args.action is None) != (args.value is None):
+        settings.error("'settings set' needs a key and a value, e.g.: work.py settings set spec_review parallel")
+    return globals()["cmd_" + args.cmd.replace("-", "_")](args) or 0
+
+
+if __name__ == "__main__":
+    try:
+        code = main()
+    except SystemExit as e:  # die() and argparse errors
+        code = e.code or 0
+    except Exception:
+        traceback.print_exc()
+        code = 1
+    if code:
+        sys.stdout.flush()  # keep the EXIT CODE line last when stdout and stderr share one pipe
+        print(f"EXIT CODE: {code}", file=sys.stderr)
+    sys.exit(code)

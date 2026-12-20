@@ -1,0 +1,102 @@
+---
+name: subagent-driven-development
+description: Use when a plan in work/plans/ is ready to run and you can start subagents, when clear-coding:writing-plans hands off to execution, or when the user says "execute <plan>". Runs each wave of tasks with parallel implementer subagents, then checks and reviews every task before it counts as done.
+---
+# Subagent-driven development
+
+Run a plan wave by wave: one implementer subagent per task, the whole wave at once, then check and review every task yourself before you mark it done.
+
+## When to use
+
+- Use when: a plan in `work/plans/` is ready to run and you have a subagent tool (`Task` or `Agent`, subagent type general-purpose). The plan comes from `clear-coding:writing-plans`, or the user says "run the plan" or "execute <plan>".
+- Do not use when: you cannot start subagents. Use `clear-coding:executing-plans` instead.
+- Do not use when: there is no plan yet. Use `clear-coding:writing-plans` (spec approved) or `clear-coding:brainstorming` (no spec).
+- Do not use when: there are several unrelated problems and no plan. Use `clear-coding:dispatching-parallel-agents` instead.
+
+Where this skill sits in the chain: `${CLAUDE_PLUGIN_ROOT}/reference/workflow.md`.
+
+Terms used below:
+
+- `W` means `python3 "${CLAUDE_PLUGIN_ROOT}/scripts/work.py"`. Type the full command each time. Do not store it in a shell variable: `$W` then fails in zsh. `<plan>` is the plan path, for example `work/plans/2026-12-20-csv-export.md`.
+- A wave is the list of tasks that `W next` prints under `Start now`. Tasks in one wave never share a file; `W` makes sure of that.
+- Changed files are the lines of `git status --short --untracked-files=all`. New files show as `??`. Plain `git diff` does not show new files.
+- Allowed files are everything under `work/`, the files on the `- Files:` line of every task whose status is `doing`, `done` or `blocked`, and the files you noted in step 2.
+
+## Steps
+
+1. Check the plan. Run `W check <plan>`. Done when: it printed `Plan OK`.
+   - If it printed problems: stop and ask.
+2. Note what was changed before you start. Run `git status --short --untracked-files=all` and `git rev-parse --short HEAD`. Done when: your reply has these two lines: `Changed before start: <paths outside work/, or none>` and `Start commit: <hash>`.
+   - If a listed file is on the `- Files:` line of a `todo` task, and of no `doing`, `done` or `blocked` task: stop and ask. It may hold the user's unsaved work.
+   - Any other listed file is not yours: never undo, stage, commit or delete it.
+   - Run `git branch --show-current`. If it prints `main` or `master`: run `git switch -c <plan file name without the date and .md>`, so the task commits and the finishing menu get a branch of their own. Uncommitted changes move with you. If the command fails, go on: step 11 then leaves the work uncommitted.
+3. Get the next wave. Run `W next <plan>` and act on what it prints. Done when: you know the tasks of the wave, or you went where the table says.
+
+   | `W next` prints | Do |
+   |---|---|
+   | `Start now` | The listed tasks are the wave. Go to step 4. |
+   | `auto_execute is false` | If the user asked in this conversation to run or execute this plan, run `W next <plan> --force` instead, now and in every later loop. Otherwise stop and ask. |
+   | `Finish or reset these first` | An earlier run stopped in the middle of a wave. The listed tasks are the wave. A task with no changed file on its `- Files:` line starts at step 6; the others go to step 7. |
+   | `All tasks are done` | Go to step 12. |
+   | `BLOCKED:` lines and no `Start now` | Go to step 12. |
+
+4. Decide how to run the wave. Read the `- Verify:` and `- Steps:` lines of each task in it. Pick `parallel`, `single task` or `one at a time, because <reason>`. Done when: you picked one.
+   - Parallel is the default. Unit tests, linters and reading files do not collide.
+   - Use one at a time only if two tasks would use the same fixed port, the same database, the same file outside their `- Files:` lines, or the same build output folder. Then do steps 5-11 for one task before you start the next. For a large wave, `clear-coding:using-git-worktrees` can give each task its own folder instead.
+5. Mark the wave started. Start the message that runs the commands below with your pick from step 4, as a line of its own. Example for a parallel wave:
+   ```
+   Wave: parallel
+   ```
+   Then run `python3 "${CLAUDE_PLUGIN_ROOT}/scripts/work.py" set <plan> <n> doing` for every task in the wave, written out in full each time. Done when: that message starts with the `Wave:` line and each run printed `Task <n>: status = doing`.
+6. Start the implementers. Open `${CLAUDE_SKILL_DIR}/implementer-prompt.md` and fill one prompt per task. Send all implementer calls in a single message: one reply that holds one subagent call per task, each with `run_in_background` set to false when the tool has that option. Do not wait for one implementer before you start the next. Done when: that message is sent and every implementer has returned its report.
+7. Check the changed files yourself. Do not trust the reports. Run `git status --short --untracked-files=all`. Done when: every changed file is an allowed file. Cache folders that a test run creates, such as `__pycache__/`, do not count.
+   - If a changed file is not allowed: undo it with `git checkout -- <path>` (tracked file) or `rm <path>` (`??` file). A `??` file that was not in your step 2 list was created by this run, so deleting it is allowed. Note `edited <path> outside its Files` for the task whose report lists that path.
+8. Run each task's Verify command yourself, one task after another, as `<command>; echo "EXIT CODE: $?"`. Done when: you wrote `Task <n> Verify: pass` or `Task <n> Verify: fail` for each task. Pass means `EXIT CODE: 0` and output that matches the text after `->` on the `- Verify:` line.
+9. Start the reviewers. For each task whose Verify passed, open `${CLAUDE_SKILL_DIR}/reviewer-prompt.md` and fill one prompt. Send all reviewer calls in a single message, also with `run_in_background` set to false. Done when: every reviewer returned a line starting with `VERDICT:`.
+   - If a reply has no `VERDICT:` line: send the same prompt to a new reviewer, once. If that reply has none either, treat it as `VERDICT: CHANGES NEEDED`.
+10. Fix what failed. A task needs a fix if its Verify failed or its review has a `critical` or `important` finding. Fill `${CLAUDE_SKILL_DIR}/implementer-prompt.md` again with the "Findings to fix" part. Start one new implementer per such task, all in a single message, also with `run_in_background` set to false. Then repeat steps 7-9 for those tasks. Done when: every task in the wave passed steps 8 and 9, or is blocked.
+    - A task is blocked when it still fails after 2 fix rounds, or when its implementer reported `STATUS: BLOCKED` or `STATUS: TEST_SUSPECT`. Start no fix for a blocked task.
+    - `minor` findings and the notes from step 7 need no fix. List them under `Open:` in the Output.
+11. Close the wave. Run `W set <plan> <n> done` for each task that passed, and `W set <plan> <n> blocked` for each blocked task. Then commit the passed tasks by the rule below, and go to step 3. Done when: each `W set` printed the new status and you followed the commit rule.
+    - Run `git branch --show-current`. If it prints `main`, `master` or nothing: do not commit, unless the user told you in this conversation to commit there. Note `not committed: on <branch>` for the Output.
+    - Otherwise, for each passed task, one task at a time: run `git add -- <the task's changed files>`, then `git commit -m "Task <n>: <task title>" -- <the same files>`, then `git show --stat HEAD`. It must list only that task's files. If it lists any other file: stop and ask. The user's `approve` or "run the plan" is their request for these task commits: make them without asking.
+    - Never commit a blocked task. Leave its changes in place.
+12. Report. Run `W waves <plan>`, `git diff --name-only <start commit>` (committed and uncommitted changes since step 2) and `git status --short`, then print the Output block. Print it before you open any other skill: it reports the runs you made in steps 8 and 9, so it needs no new check first. Done when: the Output block is in your reply.
+    - If any task is blocked: stop and ask.
+13. Hand off. Open these skills one after another, in this order. When one ends, come back to this list and open the next one, even if its Output ends with `Next: nothing`. Ask the user something only when the open skill's own "Stop and ask" matches. Never ask "shall I continue?". Done when: the menu of `clear-coding:finishing-a-development-branch` is in your reply.
+    1. `clear-coding:verification-before-completion`.
+    2. `clear-coding:requesting-code-review` for all changes since the start commit (`git diff <start commit>` plus the new `??` files). Its step 7 opens `clear-coding:receiving-code-review` for the `critical` and `important` findings: finish that skill before item 3, and do not open it a second time.
+    3. `brain:update-docs`, only if the repo has `brain.toml`, and not if its Output is already in this session after the last code change.
+    4. `clear-coding:finishing-a-development-branch`. Its menu is the first question you ask the user in this run.
+
+## Stop and ask
+
+- `W check` printed problems. Show them. Ask: fix the plan with `clear-coding:writing-plans` (recommended), or stop here.
+- At step 2, a changed file is on the `- Files:` line of a `todo` task only. Show it. Ask: "`<path>` already has changes, and Task <n> will edit it. Options: 1) commit or stash it yourself, then say continue (recommended), 2) continue and let Task <n> build on it, 3) stop here."
+- `W next` printed `auto_execute is false` and the user did not ask to run or execute this plan. Say that auto_execute is false (plan only, or auto-run is off in the settings), and that replying "run the plan" starts it.
+- A task is blocked when you reach step 12. Show each blocked task with its reason: the failing Verify output, the open findings, or the implementer's `BLOCKED` or `TEST_SUSPECT` line. Ask: fix it yourself and say "continue" (then run `W set <plan> <n> todo` and go to step 3), change the plan with `clear-coding:writing-plans`, or stop here.
+
+## Hard rules
+
+- Start all implementers of a wave in a single message. Run tasks one at a time only for a collision named in step 4.
+- Never trust a subagent's report. Run every Verify command and `git status` yourself, and undo every change to a file that is not an allowed file.
+- A task is `done` only after its Verify passed and its review has no `critical` or `important` finding. Never skip the review.
+- In the waves (steps 3-11), never edit code or tests yourself. A new implementer subagent makes every fix, at most 2 fix rounds per task.
+- After the last wave, print the Output block first, then follow step 13 to the end. Never write a finishing menu of your own: it comes from `clear-coding:finishing-a-development-branch`.
+
+## Output
+
+Print this in step 12, after the last wave and before you open any other skill. Copy numbers and file lists from command output.
+
+```
+Plan: <plan>  (<done>/<total> tasks done, from `W waves`)
+Waves:
+- Wave <k> (parallel | one at a time: <reason> | single task): Task <n>, Task <n>
+Tasks:
+- Task <n>: done | blocked. Verify: `<command>` -> EXIT CODE <code>. Review: <c> critical, <i> important, <m> minor. Fix rounds: <0-2>. Commit: <hash | not committed: on <branch>>.
+Start commit: <hash from step 2>
+Changed files:
+<output of `git diff --name-only <start commit>`, then the `??` lines of `git status --short`, copied as is>
+Open: <minor findings, notes from step 7, reasons for blocked tasks, or "nothing">
+Next: <"clear-coding:verification-before-completion, then the rest of step 13" | your question from "Stop and ask">
+```

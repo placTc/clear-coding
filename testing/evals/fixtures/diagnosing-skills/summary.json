@@ -1,0 +1,29 @@
+{
+  "eval": "@ROOT@/evals/clear-coding/writing-plans.md",
+  "model": "target-model",
+  "cwd": "@RUN@/sandbox",
+  "session": "7c1e5b2a-3f4d-4e8a-9b6c-2d1f0e9a8b7c",
+  "turns": [
+    {
+      "sent": "The spec work/specs/2026-12-01-tax-on-invoice-totals.md is approved. Write the plan only, don't execute it.",
+      "is_error": false,
+      "subtype": "success",
+      "reply": "Plan: work/plans/2026-12-18-tax-on-invoice-totals.md  (3 tasks, auto_execute: false)\nSpec: work/specs/2026-12-01-tax-on-invoice-totals.md\nCoverage: R1 -> Task 1; R2 -> Task 2; R3 -> Task 3\nWaves:\n  Wave 1 (run these in parallel): Task 1 (Total with tax), Task 2 (Currency code in format_amount)\n  Wave 2 (single task): Task 3 (--tax and --currency options)\nCheck: Plan OK (work.py check, 1 run(s))\nNext: Plan only, nothing started. Say \"run the plan\" to start it; I will then run: python3 \"@ROOT@/plugins/clear-coding/scripts/work.py\" next work/plans/2026-12-18-tax-on-invoice-totals.md --force\nOpen: nothing",
+      "permission_denials": [],
+      "models": [
+        "target-model"
+      ],
+      "num_turns": 8,
+      "duration_ms": 98412,
+      "cost_usd": 0.0213
+    }
+  ],
+  "detectors": {
+    "tool_markup_leak": false,
+    "cjk_text": false,
+    "max_repeated_line": 1,
+    "identical_consecutive_tool_calls": 0,
+    "tool_calls": 7
+  },
+  "empty_final_reply": false
+}

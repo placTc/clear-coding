@@ -1,0 +1,21 @@
+{
+  "name": "brain",
+  "owner": { "name": "Your team" },
+  "plugins": [
+    {
+      "name": "brain",
+      "source": "./plugins/brain",
+      "description": "Shared knowledge base: read product context, update docs, write ADRs, onboard sources, check drift."
+    },
+    {
+      "name": "clear-coding",
+      "source": "./plugins/clear-coding",
+      "description": "Coding workflow skills written for smaller models: clear steps, explicit decisions, short answers."
+    },
+    {
+      "name": "clear-coding-bar",
+      "source": "./plugins/clear-coding-bar",
+      "description": "Control bar for clear-coding settings (spec review mode and rounds, run plans after approval): a band above the prompt in the CLI and desktop app; /clear-coding-settings shows the same buttons on every surface, VS Code included."
+    }
+  ]
+}
