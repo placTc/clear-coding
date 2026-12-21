@@ -555,12 +555,12 @@ def brain_bin():
     for entry in os.environ.get("PATH", "").split(os.pathsep):
         if not entry:  # an empty entry means the current folder
             continue
-        d = Path(entry).resolve()
-        if d.name != "bin":
-            continue
         try:
+            d = Path(entry).resolve()
+            if d.name != "bin":
+                continue
             name = json.loads((d.parent / ".claude-plugin" / "plugin.json").read_text()).get("name")
-        except (OSError, ValueError, AttributeError):
+        except (OSError, ValueError, AttributeError, RuntimeError):  # RuntimeError: symlink loop before 3.13
             continue
         if name == "brain" and (d / "brain").is_file():
             return d / "brain"
@@ -573,10 +573,10 @@ def brain_state():
     if not bin_:
         return "off", None, ""
     try:
-        r = subprocess.run([str(bin_), "enabled"], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, timeout=75)
+        r = subprocess.run([str(bin_), "enabled"], capture_output=True, text=True, timeout=75)
     except (OSError, subprocess.TimeoutExpired) as e:
         return "unavailable", bin_, f"`brain enabled` did not run ({type(e).__name__}). Fix: run `{bin_} enabled` by hand"
-    out = r.stdout.strip()
+    out = r.stdout.strip() or r.stderr.strip()  # Brain's reason is its stdout line; stderr is noise unless alone
     if r.returncode == 0:
         return "on", bin_, ""
     if r.returncode == 1 and not out:
@@ -599,7 +599,7 @@ def cmd_brain(args):
         print("\n".join(brain_state_lines(state, bin_, reason)))
         return 0
     sys.stdout.flush()
-    return subprocess.run([str(bin_), "publish"] + (["--check"] if args.check else [])).returncode
+    os.execv(str(bin_), [str(bin_), "publish", *(["--check"] if args.check else [])])
 
 
 def main(argv=None):

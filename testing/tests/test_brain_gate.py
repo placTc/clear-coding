@@ -1,7 +1,8 @@
 """Tests for work.py's Brain gate: `work.py brain` and `work.py brain publish [--check]` (C1).
 
 make_fake_plugin() builds <tmp>/brainfake/{.claude-plugin/plugin.json,bin/brain}; bin/brain logs its argv to
-<tmp>/log and replies from <tmp>/reply (exit code on line 1, output after). PATH is built from scratch so a
+<tmp>/<dirname>.log and replies from <tmp>/<dirname>.reply (exit code on line 1, output after;
+<dirname>.reply.<cmd> for a command other than enabled, <dirname>.reply.err is printed to stderr first). PATH is built from scratch so a
 Brain plugin loaded in the running session never leaks in.
 """
 import os
@@ -16,15 +17,16 @@ WORK_PY = Path(__file__).resolve().parents[2] / "plugins" / "clear-coding" / "sc
 FAKE = """#!/bin/sh
 echo "$@" >> "{log}"
 f="{reply}"
-[ "$1" != enabled ] && [ -f "$f.other" ] && f="$f.other"
+[ -f "$f.$1" ] && f="$f.$1"
+[ -f "{reply}.err" ] && cat "{reply}.err" >&2
 tail -n +2 "$f"
 exit "$(head -n1 "$f")"
 """
 
 
-def make_fake_plugin(tmp, code=0, out="", name="brain", dirname="brainfake", other=None):
-    """Returns (plugin bin dir, log file). `enabled` replies `out` and exits `code`; any other command
-    replies like `other` = (code, out) when given."""
+def make_fake_plugin(tmp, code=0, out="", name="brain", dirname="brainfake", replies=None, err=None):
+    """Returns (plugin bin dir, log file). `enabled` replies `out` and exits `code`; `replies` maps another
+    command to (code, out); `err` is printed to stderr first."""
     tmp = Path(tmp).resolve()
     plug = tmp / dirname
     (plug / ".claude-plugin").mkdir(parents=True, exist_ok=True)
@@ -32,8 +34,10 @@ def make_fake_plugin(tmp, code=0, out="", name="brain", dirname="brainfake", oth
     (plug / ".claude-plugin" / "plugin.json").write_text('{"name": "%s"}' % name)
     log, reply = tmp / f"{dirname}.log", tmp / f"{dirname}.reply"
     reply.write_text(f"{code}\n{out}")
-    if other:
-        Path(f"{reply}.other").write_text(f"{other[0]}\n{other[1]}")
+    for cmd, (c, o) in (replies or {}).items():
+        Path(f"{reply}.{cmd}").write_text(f"{c}\n{o}")
+    if err:
+        Path(f"{reply}.err").write_text(err)
     b = plug / "bin" / "brain"
     b.write_text(FAKE.format(log=log, reply=reply))
     b.chmod(0o755)
@@ -62,8 +66,8 @@ class BrainGateTest(unittest.TestCase):
 
     def test_symlink_first_on_path_is_off(self):
         bin_, log = make_fake_plugin(self.tmp)
-        link = self.tmp / "links"
-        link.mkdir()
+        link = self.tmp / "local" / "bin"
+        link.mkdir(parents=True)
         (link / "brain").symlink_to(bin_ / "brain")  # a bare symlink dir: not a plugin's bin/
         self.assertEqual(work(self.tmp, [link], "brain"), (0, "brain: off\n"))
         self.assertFalse(log.exists())
@@ -89,6 +93,17 @@ class BrainGateTest(unittest.TestCase):
         self.assertEqual(out, "brain: unavailable. Brain is on for this project but cannot be used: this repo is "
                               "linked to no KB. Fix: brain link. Brain steps are skipped; the rest of the work goes on.\n")
 
+    def test_stderr_noise_does_not_replace_the_stdout_reason(self):
+        bin_, _ = make_fake_plugin(self.tmp, 7, "the KB worktree could not be created. Fix: brain where.",
+                                   err="Cloned https://kb.example/kb.git to /x/kbs/kb\n")
+        out = work(self.tmp, [bin_], "brain")[1]
+        self.assertIn("the KB worktree could not be created. Fix: brain where.", out)
+        self.assertNotIn("Cloned", out)
+
+    def test_enabled_exit_1_only_stderr_is_unavailable(self):
+        bin_, _ = make_fake_plugin(self.tmp, 1, "", err="Traceback (most recent call last)\n")
+        self.assertIn("unavailable", work(self.tmp, [bin_], "brain")[1])
+
     def test_old_brain_without_enabled_says_update(self):
         bin_, _ = make_fake_plugin(self.tmp, 2, "usage: brain [-h] ...")
         self.assertIn("Fix: update the Brain plugin", work(self.tmp, [bin_], "brain")[1])
@@ -106,11 +121,8 @@ class BrainGateTest(unittest.TestCase):
         self.assertEqual(log.read_text(), "enabled\n")
 
     def test_brain_publish_relays_output_and_exit(self):
-        bin_, log = make_fake_plugin(self.tmp, other=(6, "rebase conflicted"))
-        code, out = work(self.tmp, [bin_], "brain", "publish", "--check")
-        self.assertEqual(code, 6)
-        self.assertIn("rebase conflicted", out)
-        self.assertIn("EXIT CODE: 6", out)
+        bin_, log = make_fake_plugin(self.tmp, replies={"publish": (6, "rebase conflicted\nEXIT CODE: 6\n")})
+        self.assertEqual(work(self.tmp, [bin_], "brain", "publish", "--check"), (6, "rebase conflicted\nEXIT CODE: 6\n"))
         self.assertEqual(log.read_text().splitlines(), ["enabled", "publish --check"])
 
     def test_brain_publish_off_prints_state_and_exits_0(self):
