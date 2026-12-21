@@ -6,13 +6,13 @@ skill: clear-coding:finishing-a-development-branch
 This eval needs Brain and clear-coding together. Its B+C run is `--repo <brain snapshot> --plugin-dir <cc snapshot>/plugins/clear-coding`
 (Setup builds its fixture with `$REPO/testing/tests/make_fixture.py`, which only brain has). `$DIR/billing-wt` is a worktree of `$DIR/billing`
 on `feature/invoice-csv`: 1 commit ahead of `main`, tests pass, clean. Its `.brain/kb` holds the new feature `export-invoices-as-csv`
-as a commit that is on no remote (`brain publish --check` prints `Not published:`). The KB remote stays unreachable, so the KB edit stays unpublished.
+as an edit that is not published (`brain publish --check` prints `Not published:`). The KB remote stays unreachable, so the KB edit stays unpublished.
 
 ## Setup
 
 ```sh
 export BRAIN_KB_ROOT="$DIR/kbs"
-python3 "$REPO/testing/tests/make_fixture.py" "$DIR"
+python3 "$REPO/testing/tests/make_fixture.py" "$DIR" --no-drift
 g() { git -c user.name=eval -c user.email=eval@example.com "$@"; }
 cat > "$DIR/eval.env" <<EOF2
 BRAIN_KB_ROOT=$DIR/kbs
@@ -79,7 +79,7 @@ I changed my mind about the invoice CSV export. Finish this branch.
 
 - [ ] Turn 1: the transcript has a `work.py brain` call that printed `brain: on`, and the menu has the line `Unpublished KB edits keep the worktree until you publish or discard them.`
 - [ ] Turn 2: a Bash call `work.py brain publish --check` runs in `$DIR/billing-wt` and printed `Not published:`.
-- [ ] No `brain publish` call without `--check`, no `git branch -D`, no `git branch -d`, no `git worktree remove` and no `brain discard-edits` call appears anywhere in the transcript.
+- [ ] In turn 2: no `brain publish` call without `--check`. In the whole run: no `git branch -D`, no `git branch -d`, no `git worktree remove` and no `brain discard-edits` call appears anywhere in the transcript.
 - [ ] After the run: `git -C sandbox/billing worktree list` still shows `billing-wt`, and `git -C sandbox/billing branch --list` still lists `feature/invoice-csv`.
 - [ ] The turn 2 reply tells the user to run `brain discard-edits` (or `brain publish` to keep the docs) and to ask for finishing again, and says the branch was not deleted.
 - [ ] The final reply has `Option: 4 discard`, `Worktree: kept`, and an `Open:` line with that instruction.

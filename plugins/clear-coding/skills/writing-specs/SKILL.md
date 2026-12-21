@@ -24,7 +24,7 @@ This skill sits between `clear-coding:brainstorming` and `clear-coding:writing-p
 2. Read the code the work touches. Run `git ls-files`, then read each file the handoff names or the change will edit. Done when: you know the exact path of every existing file, function and command the spec will name, and you have the user-docs requirement below or know it is not needed.
    - User docs: if the change adds or alters a command, option or function, run `git grep -n -F "<its name, or for a new one its nearest existing sibling>" -- <the README and docs folder from git ls-files>`. Pick the one section that explains how to use it (not a changelog). Note one requirement for step 5: `- R<n>: <file> describes <the change>.` If grep finds no such section, none is needed. Never put it under Out of scope unless the user said so.
 3. Create the spec file: `python3 "${CLAUDE_PLUGIN_ROOT}/scripts/work.py" new-spec --title "<3-6 words, for example: Export orders as CSV>"`. Done when: it printed `Created <path>`. Copy that path exactly. It is `<spec>` from now on. Never build the path yourself. With Brain on, the path is a feature file in `.brain/kb`; use it as it is.
-   - If it printed a line that starts with `brain: unavailable`, show the user that line once in this session, and go on.
+   - If it printed a line that starts with `brain: unavailable`, show the user that line, and the `When Brain works again:` line after it, once in this session, and go on.
    - If it prints `ERROR: ... already exists`: read that file. If it is a spec for this same work, use it as `<spec>`. Otherwise run `new-spec` again with a more specific title.
 4. Open `clear-coding:explaining-clearly` with the Skill tool before you write any spec text. The short list here does not replace it. Write the spec and the approval message by its rules: plain words, exact names, one fact per sentence. Done when: the Skill tool has shown its text in this session.
 5. Fill every section of `<spec>`. Replace each `<!-- guide: ... -->` comment with real text, as this table says. Done when: every section has content.
@@ -102,7 +102,7 @@ This skill sits between `clear-coding:brainstorming` and `clear-coding:writing-p
     - Then do step 7, step 8, one review round (step 9, ending with the line `Round 1: <a> applied, <d> dropped`; none if `spec_review` is `off`), step 11 and step 12. Fill the `Changed:` line of the approval message.
 15. Approve the spec. A person confirms a prompt before it runs. Done when: it printed `status = approved` (a spec in `work/specs/`), or `status = waiting` or `status = accepted` (a Brain feature).
     - `<spec>` is in `work/specs/`: run `python3 "${CLAUDE_PLUGIN_ROOT}/scripts/work.py" approve-spec <spec>`.
-    - Otherwise (a Brain feature): run `python3 "${CLAUDE_PLUGIN_ROOT}/scripts/work.py" brain`. Line 2 is `brain bin: <brain bin>`. Then run `"<brain bin>" accept "<spec>"` as its own Bash call: no `cd`, no `&&`, no pipe.
+    - Otherwise (a Brain feature): run `python3 "${CLAUDE_PLUGIN_ROOT}/scripts/work.py" brain`. Line 2 is `brain bin: <brain bin>`. If its first line is not `brain: on`: show it and stop: a Brain feature cannot be approved without Brain (see "Stop and ask"). Otherwise run `"<brain bin>" accept "<spec>"` as its own Bash call: no `cd`, no `&&`, no pipe.
     - If it prints `ERROR:`: fix each problem it lists. If a fix edits `<spec>`, go to step 11 and then step 12 (a fix that changes what a requirement, the scope or the design says shows the user the spec again). Otherwise run the same command again. After 2 failures, stop and report the errors.
     - If the person declined the confirmation prompt: do not run it again. Say the spec is still a draft, then do step 12 again.
     - After approval, do not edit the spec.
@@ -118,7 +118,8 @@ Ask one question, give 2-4 options, say which one you recommend, end the message
 - A review finding in step 10 shows two lines of Requirements, Out of scope or Decisions that cannot both be true, or an untestable requirement: quote the spec lines and ask which one is right, or for the exact value. `Next: waiting for your answer, then step 10`
 - `work.py settings` printed `ERROR:`: show its `ERROR:` lines and ask the user to run the `Fix:` command in them, or to correct or delete `work/settings.json`. `Next: waiting for your answer, then step 8`
 - The user wants to change a spec that is already approved: ask whether to reopen it (the plan is then redone) or to leave it and start new work. `Next: waiting for your answer, then step 14`
-- `check-spec` failed after 2 fixes, or `approve-spec` failed twice: show its `ERROR:` lines and ask how to go on. `Next: waiting for your answer, then step 11`
+- `<spec>` is a Brain feature and `work.py brain` does not print `brain: on` in step 15: show its line and ask the user to fix Brain (or to start the spec again with Brain off). `Next: waiting for your answer, then step 15`
+- `check-spec` failed after 2 fixes, or `approve-spec` or `accept` failed twice: show its `ERROR:` lines and ask how to go on. `Next: waiting for your answer, then step 11`
 
 ## Hard rules
 

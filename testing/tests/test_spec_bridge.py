@@ -248,9 +248,10 @@ class BrainSpecTest(WorkTest):
 
     def test_status_failure_names_error_line_not_pull_line(self):
         self.brain()
-        (self.bin / "brain").write_text('#!/bin/sh\n[ "$1" = enabled ] && exit 0\necho "KB may be behind: x" >&2\necho "ERROR: No feature at x" >&2\nexit 1\n')
+        (self.bin / "brain").write_text('#!/bin/sh\n[ "$1" = enabled ] && exit 0\necho "KB may be behind: x" >&2\necho "ERROR: No feature at x. If it was written in another worktree, run brain publish there." >&2\nexit 1\n')
         self.feature()
-        self.fails("brain status failed: No feature at x", "new-plan", "--spec", FEATURE_REL)
+        out = self.fails("brain status failed: No feature at x", "new-plan", "--spec", FEATURE_REL)
+        self.assertNotIn("there.. Fix", out)
 
     def test_exit_code_line_once_when_brain_fails(self):
         self.brain(replies={"new-feature": (1, "ERROR: x\nEXIT CODE: 1\n")})

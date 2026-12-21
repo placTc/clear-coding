@@ -106,7 +106,7 @@ Step 8 prints this block with `work.py report`. It never goes in the plan file. 
 ```
 Result: <one sentence: the plan has <n> tasks and passed the check; whether it runs now>
 Plan: <plan>  (<n> tasks, auto_execute: <true|false>)
-Spec: <spec path, for example work/specs/2026-11-03-csv-export.md>
+Spec: <spec path: the file in work/specs/ or the Brain feature path>
 Coverage: <one "R<n> -> Task <n>" per requirement, for example R1 -> Task 1; R2 -> Task 2>
 Waves:
 <the Wave lines of the last work.py check output, copied>

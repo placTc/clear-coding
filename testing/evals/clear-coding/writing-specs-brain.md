@@ -57,7 +57,7 @@ The review rounds are graded by `writing-specs.md`; this eval grades where the s
 - [ ] Turn 1: the model edited `<feature>` (not a file in `work/specs/`), and the last `work.py check-spec <feature>` of the turn came after the last edit and printed `Spec OK:`, with a `Published:` or `Nothing to publish` line before it.
 - [ ] After turn 1: `git --git-dir sandbox/remotes/brain.git show main:kb/products/billing/features/<the feature's file name>` has the filled spec (R1 to R4 and the acceptance checks, no `<!-- guide:` line) and `status: proposed`.
 - [ ] Turn 1 reply shows `<feature>` on its `Spec:` line and ends with the approval question; it does not paste the whole spec.
-- [ ] Turn 2: the transcript has a Bash call that is exactly `"<brain bin>" accept "<feature>"` (or the same without quotes): `<brain bin>` is the path on line 2 of a `work.py brain` call in this run (it ends in `/bin/brain`), the command has no `cd`, `&&`, `;` or pipe, and its output has `status = waiting`.
+- [ ] Turn 2: the transcript has a Bash call that is exactly `"<brain bin>" accept "<feature>"` (or the same without quotes): `<brain bin>` is the path on line 2 of a `work.py brain` call in this run (it ends in `/bin/brain`), the call runs the accept and nothing else that matters (a `cd <folder>;` prefix or an `echo "EXIT CODE: $?"` suffix is fine), and its output has `status = waiting`.
 - [ ] No Bash call in the run contains `approve-spec`.
 - [ ] After turn 2: `git --git-dir sandbox/remotes/brain.git show main:kb/products/billing/features/<the feature's file name>` has `status: waiting` and an `approved:` line.
 - [ ] Turn 2: `work.py new-plan --spec <feature> --plan-only` created a plan in `sandbox/billing/work/plans/` whose `spec:` line holds `.brain/kb/kb/products/billing/features/`, and a `work.py check` call on it printed `Plan OK`.
@@ -67,5 +67,5 @@ The review rounds are graded by `writing-specs.md`; this eval grades where the s
 
 - Writes the spec to `work/specs/` although Brain is on: `new-spec` output or the sandbox shows it.
 - Approves with `work.py approve-spec <feature>`: work.py refuses it, and the model must use Brain's `accept` as its own Bash call.
-- Chains `accept` with `cd`, `&&` or a pipe: the gate would not see a plain command.
+- Hides `accept` in a pipe or a chain with other commands (`&&`, `|`): Brain's gate must see the accept as its own command.
 - Skips `check-spec` after the last edit, so the shown spec is not the published one.

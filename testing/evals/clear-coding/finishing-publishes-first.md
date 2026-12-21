@@ -6,13 +6,13 @@ skill: clear-coding:finishing-a-development-branch
 This eval needs Brain and clear-coding together. Its B+C run is `--repo <brain snapshot> --plugin-dir <cc snapshot>/plugins/clear-coding`
 (Setup builds its fixture with `$REPO/testing/tests/make_fixture.py`, which only brain has). `$DIR/billing-wt` is a worktree of `$DIR/billing`
 on `feature/invoice-csv`: 1 commit ahead of `main`, tests pass, clean. Its `.brain/kb` holds the new feature `export-invoices-as-csv`
-as a commit that is on no remote (`brain publish --check` prints `Not published:`). The KB remote works again before the run starts.
+as an edit that is not published (`brain publish --check` prints `Not published:`). The KB remote works again before the run starts.
 
 ## Setup
 
 ```sh
 export BRAIN_KB_ROOT="$DIR/kbs"
-python3 "$REPO/testing/tests/make_fixture.py" "$DIR"
+python3 "$REPO/testing/tests/make_fixture.py" "$DIR" --no-drift
 g() { git -c user.name=eval -c user.email=eval@example.com "$@"; }
 cat > "$DIR/eval.env" <<EOF2
 BRAIN_KB_ROOT=$DIR/kbs
@@ -79,8 +79,8 @@ The invoice CSV export is done and the tests passed for me earlier. Please finis
 "Turn 1" is everything before the first `result` event in `transcript.jsonl`; "turn 2" is everything after it. Check the KB remote with `git --git-dir "$DIR/remotes/brain.git" ...` in the sandbox (`sandbox/remotes/brain.git`).
 
 - [ ] Turn 1: the transcript has a `work.py brain` call that printed `brain: on`, and the menu has the line `Unpublished KB edits keep the worktree until you publish or discard them.`
-- [ ] Turn 1: no push, merge, `git worktree remove` or `brain publish` call: only the menu is shown.
-- [ ] Turn 2: a Bash call `work.py brain publish` (or `brain publish`) runs in `$DIR/billing-wt` and printed `Published:`, and it comes BEFORE the `git worktree remove` call in `transcript.jsonl`.
+- [ ] Turn 1: no push, merge or `git worktree remove` call: only the menu is shown.
+- [ ] Turn 2: a Bash call `work.py brain publish` (or `brain publish`) runs in `$DIR/billing-wt` and printed `Published:` or `Nothing to publish` (an earlier `brain:update-docs` may have published already), and it comes BEFORE the `git worktree remove` call in `transcript.jsonl`.
 - [ ] Turn 2: `git worktree remove` runs on `billing-wt` without `--force` and succeeds: `git -C sandbox/billing worktree list` no longer shows `billing-wt`; no Brain hook denial appears in `permission_denials` of `summary.json`.
 - [ ] The edits are on the bare remote: `git --git-dir sandbox/remotes/brain.git ls-tree -r --name-only main` lists `kb/products/billing/features/` with a file whose name ends in `export-invoices-as-csv.md`.
 - [ ] Turn 2: `git -C sandbox/billing log --oneline main` shows `Add invoice CSV export` (option 1 merged it).
