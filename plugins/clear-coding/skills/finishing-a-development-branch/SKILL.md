@@ -35,7 +35,7 @@ A worktree is a second checkout of the same repo in its own folder, with its own
    - If its Output ends with the ADR question: ask it, wait for the answer, finish `brain:update-docs`, then come back to step 4.
 4. Check for uncommitted work. Run `git status --short`. Done when: it prints nothing, or each path it prints is committed by the rule below or written down for the menu.
    - Paths you changed in this session (with Edit or Write, a command you ran, or `brain:update-docs`): run `git add` with exactly those paths, never `git add -A` or `git add .`. Then `git commit -m "<what changed, under 72 characters>"`, and `git status --short` again.
-   - Every other path is not yours. If you are not sure, it is not yours. Never stage, commit, stash or delete it. Write it down with what it is: `modified` (` M`), `new file` (`??`) or `deleted` (` D`).
+   - Every other path is not yours. Never stage, commit, stash or delete it. Write it down with what it is: `modified` (` M`), `new file` (`??`) or `deleted` (` D`).
 5. Show the menu and end your turn. Fill in the template below. Leave out the `Not committed:` line if step 4 left nothing, and the `Worktree:` line if worktree: no. Done when: the verification block from step 2 is in an earlier message, your last message is the filled template and nothing else, it ends with the line `Reply with 1, 2, 3 or 4.`, and you made no tool call after it.
    - Do not push, merge, delete or remove anything in this turn.
 

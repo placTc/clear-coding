@@ -39,7 +39,7 @@ A subagent is a helper model you start with a tool call. It sees only the brief 
    - Shared state means the same database, global variable, config value, environment variable, cache, temp file or port.
    - Same root cause suspected means: the "calls" lines share a function, or the tracebacks end in the same function, or the wrong values look alike.
    - Any "yes" in a row makes the verdict "same group".
-   - If a cell is unsure: read more code. If it is still unsure, write "yes".
+   - Write "no" only when the step 2 list or a `grep -n` you ran shows it. Otherwise write "yes".
 4. Form groups. Problems with the verdict "same group" share a group, and groups join: P1 with P2 and P2 with P3 make one group of three. Every other problem is a group of its own. Done when: each problem is in exactly one group, and no source file belongs to two groups.
    - If there is only one group: do not dispatch. Fix it yourself with `clear-coding:systematic-debugging`, then do steps 8 and 10.
 5. Write one brief per group from the template below. Allowed files are that group's source files from step 2. Done when: every field is filled, no `<...>` placeholder is left (write the real absolute path, not `<repo>`), and no file is in the Allowed files of two briefs.
@@ -106,7 +106,7 @@ NOTES: <for TEST_SUSPECT or NEEDS_FILE: path:line and the reason; otherwise none
 
 ## Hard rules
 
-- Write the step 3 table in your reply before the first subagent call. Never treat two problems as independent unless that table says so. When unsure, they share a group.
+- Write the step 3 table in your reply before the first subagent call. Never treat two problems as independent unless that table says so. A cell with no evidence for "no" is "yes".
 - Send all briefs of a round in one message. Never dispatch them one by one.
 - Never believe a subagent's "fixed" or "tests pass". Run the check yourself and quote its output.
 - Never change an existing test, fixture or CI config to make it pass. Report `TEST_SUSPECT: <path:line> <reason>`.

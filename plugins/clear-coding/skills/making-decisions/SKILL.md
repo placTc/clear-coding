@@ -55,7 +55,7 @@ Choose between options with a fixed list of checks, then state the result in thr
 
    - If every classified option is two-way: you decide. Use the Decision block in step 6.
    - If any classified option is one-way: the user decides. Use the options table in step 6.
-   - If you are not sure which door it is: treat it as one-way.
+   - If it matches no example in either row: treat it as one-way.
 
 6. Present the result in the format shown in "Output". Done when: the reply has the Decision block (you decide), or the options table, one "I recommend X because Y." line and one question (the user decides). The whole reply is under 150 words, with no headings and no background lecture.
    - Write only the lines of the template. No lead-in before it, and no notes, offers or extra questions after it.

@@ -47,7 +47,7 @@ A review comment is a claim about the code, not an order. It can be wrong. The c
    | It is true, but the fix changes a public API or a data format, or needs a choice only the user can make | `question` |
    | Two comments ask for opposite things | `question` |
 
-   - An item depends on a `question` item if it changes the same function, or if the answer could change its fix. If you are not sure, it depends. Its action is `waits for #<n>`.
+   - An item depends on a `question` item if it changes the same function, or if the answer could change its fix. Unless you can cite `path:line`s that show the two change different functions, it depends. Its action is `waits for #<n>`.
 5. Fix the `fix` items one at a time, in number order. Skip items that wait. For each item: change only what the comment asks for; if it is about behaviour, add a test that fails without the fix (`clear-coding:test-driven-development`); then run the test command. Done when: every `fix` item that does not wait has a test run after its change, and that run passes, apart from the failures noted in step 2.
    - If the run fails: find the cause with `clear-coding:systematic-debugging`. After 2 failed attempts, undo your edits for this item, set its action to `blocked: <failing test line>`, and go on.
    - Do not commit, push or post to the merge request unless the user or the skill that opened this one asks you to.
