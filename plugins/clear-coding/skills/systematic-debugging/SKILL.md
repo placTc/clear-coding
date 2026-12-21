@@ -69,7 +69,7 @@ Each line a "Done when" asks for (`Failing before:`, `Command:`, `Expected:`, `O
 11. Add a guard where bad data came in, only if it is cheap. Open `${CLAUDE_SKILL_DIR}/defense-in-depth.md` and follow its table. Done when: you wrote `Guard: <path:line> - <check>` or `Guard: not needed - <reason>`, and if you added a guard, the step 10 runs passed again after it.
 12. Clean up and verify. Run `git grep -n --untracked DEBUG-TRACE` (it must print nothing). Then open `clear-coding:verification-before-completion` with the Skill tool and follow it; it sends you back here with its `Checks run` lines. Done when: those `Checks run` lines are in your message, from runs after your last edit.
 13. Report. Use the first row that matches. Done when: that row is done, with results copied from your step 10 and step 12 runs.
-    - Another skill sent you here (for example `clear-coding:executing-plans`): run `git status --short`, write the Output block yourself, and go back to the step that sent you, right after the block.
+    - Another skill sent you here (for example `clear-coding:executing-plans`): run `git status --short`, write the Output block yourself, and go back to the step that sent you, right after the block. Never run `work.py report` here: only the skill that the user or the skill table started prints a report.
     - Otherwise: run `python3 "${CLAUDE_PLUGIN_ROOT}/scripts/work.py" report systematic-debugging`. Your reply is the lines it printed between its first and last lines (the two `==` lines), with every `<...>` filled in, and nothing before or after them. It starts with `Result:`, no `<...>` is left, and the report command is the last command you run.
 
 ## Stop and ask

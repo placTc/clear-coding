@@ -54,7 +54,10 @@ A review comment is a claim about the code, not an order. It can be wrong. The c
 6. Write the reason for each `disagree` item: the technical reason in one sentence, plus the evidence. Done when: each `disagree` row has both, and a person could check it without asking you.
    - Good: `Kept. load_config is called at app/main.py:12 and app/worker.py:40 (grep -rn "load_config" .).`
    - Bad: `You're absolutely right that this looks unused, but ...`
-7. Print the report. Run `python3 "${CLAUDE_PLUGIN_ROOT}/scripts/work.py" report receiving-code-review` and write the lines it printed between its first and last lines (the two `==` lines) as your message, with every `<...>` filled in, and nothing before or after them. Under "Questions", write one question for each `question` item, with 2-4 options and the one you recommend. Done when: the filled report is in your reply and no `<...>` is left.
+7. Print the report. Use the first row that matches.
+   - `clear-coding:requesting-code-review` opened this skill: do what it did in its step 7. If it ran the report command, run yours (the last row). If it wrote its block itself, write yours yourself.
+   - You opened this skill while following a step of another skill that has a next step (for example `clear-coding:executing-plans`): write the Output block yourself. Never run `work.py report` here: only the skill that the user or the skill table started prints a report.
+   - Otherwise: run `python3 "${CLAUDE_PLUGIN_ROOT}/scripts/work.py" report receiving-code-review` and write the lines it printed between its first and last lines (the two `==` lines) as your message, with every `<...>` filled in, and nothing before or after them. Under "Questions", write one question for each `question` item, with 2-4 options and the one you recommend. Done when: the filled report is in your reply and no `<...>` is left.
    - If there are questions: its `Next:` line is `waiting for your answer, then step 8`. End your turn.
    - If there are none and another skill opened this one: go back to that skill's next step in this same reply. If that skill is `clear-coding:requesting-code-review`, it has no step left: go back to the skill that opened it, at its next step. If no skill opened it, this Output block is your final reply.
 8. Handle answers and pushback: a later message from the user, or a reviewer's reply the user passes on. One message can have several parts, for example an answer to #3 and "are you sure?" about #2. Find the row for each part in the table below and do what each row says. Then run steps 3-7 again for every item whose verdict changed or that no longer waits. Done when: the Output block is sent again with every row up to date.
@@ -89,7 +92,7 @@ End each question message with the `Next:` line of its row, and end your turn.
 
 ## Output
 
-Step 7 prints this block with `work.py report` at the end of every turn of this skill, also when the turn ends with a question. Copy "Tests" from your last run.
+Step 7 prints this block with `work.py report` at the end of every turn of this skill, also when the turn ends with a question. If a step of another skill that has a next step opened this skill, you write it yourself in step 7. Copy "Tests" from your last run.
 
 ```
 Result: <one sentence: how many items you fixed, disagreed with or asked about, and whether the tests pass>

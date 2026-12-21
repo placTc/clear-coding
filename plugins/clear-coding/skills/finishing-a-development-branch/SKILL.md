@@ -28,6 +28,7 @@ A worktree is a second checkout of the same repo in its own folder, with its own
    - `git worktree list`: the path on its first line is `<main path>`, the main checkout. With worktree: no, it is the same as `<top>`.
 2. Run the full test suite through `clear-coding:verification-before-completion`. First open it with the Skill tool, even if you already know the test command. Then follow it to run every test of the project, not only the tests of the last task. Run them even if the user says they passed earlier. Done when: you opened that skill with the Skill tool in this turn, and you have the exact command, its exit code and its summary line (for example `Ran 12 tests in 0.03s` and `OK`).
    - That skill says where to find the test command, and to ask if no file names one.
+   - That skill hands back at its step 7 and prints no report. Its result goes on the menu's `Tests:` line; the menu message holds no other block.
    - If any test fails, or the command cannot run: show no menu. Go to step 12 with `Option: none: tests failed`, the failing test names on the `Tests:` line, and `clear-coding:systematic-debugging` offered on the `Open:` line.
 3. Make sure the docs are updated. Done when: there is no `brain.toml`, or `brain:update-docs` showed its Output block in this session after the last code change.
    - Run `ls brain.toml "<top>/brain.toml"`. If both say `No such file`: skip this step (a non-zero exit code is expected then).
