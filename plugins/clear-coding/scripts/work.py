@@ -573,7 +573,7 @@ def brain_state():
     if not bin_:
         return "off", None, ""
     try:
-        r = subprocess.run([str(bin_), "enabled"], capture_output=True, text=True, timeout=75)
+        r = subprocess.run([str(bin_), "enabled"], capture_output=True, text=True, errors="replace", timeout=75)
     except (OSError, subprocess.TimeoutExpired) as e:
         return "unavailable", bin_, f"`brain enabled` did not run ({type(e).__name__}). Fix: run `{bin_} enabled` by hand"
     out = r.stdout.strip() or r.stderr.strip()  # Brain's reason is its stdout line; stderr is noise unless alone

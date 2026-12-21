@@ -128,6 +128,30 @@ class BrainGateTest(unittest.TestCase):
     def test_brain_publish_off_prints_state_and_exits_0(self):
         self.assertEqual(work(self.tmp, [], "brain", "publish"), (0, "brain: off\n"))
 
+    def test_non_utf8_reason_still_exit_0(self):
+        bin_, _ = make_fake_plugin(self.tmp, 7)
+        (self.tmp / "brainfake.reply").write_bytes(b"7\nclone failed: \xff. Fix: x.\n")
+        code, out = work(self.tmp, [bin_], "brain")
+        self.assertEqual(code, 0)
+        self.assertTrue(out.startswith("brain: unavailable."))
+
+    def test_symlinked_path_dir_is_on(self):
+        bin_, _ = make_fake_plugin(self.tmp)
+        (self.tmp / "lnk").symlink_to(bin_)
+        self.assertEqual(work(self.tmp, [self.tmp / "lnk"], "brain"), (0, f"brain: on\nbrain bin: {bin_ / 'brain'}\n"))
+
+    def test_brain_publish_without_check_relays(self):
+        bin_, log = make_fake_plugin(self.tmp, replies={"publish": (0, "Published: x\n")})
+        self.assertEqual(work(self.tmp, [bin_], "brain", "publish"), (0, "Published: x\n"))
+        self.assertEqual(log.read_text().splitlines(), ["enabled", "publish"])
+
+    def test_brain_publish_unavailable_prints_state_and_exits_0(self):
+        bin_, log = make_fake_plugin(self.tmp, 7, "this repo is linked to no KB. Fix: brain link.")
+        code, out = work(self.tmp, [bin_], "brain", "publish")
+        self.assertEqual(code, 0)
+        self.assertTrue(out.startswith("brain: unavailable."))
+        self.assertEqual(log.read_text().splitlines(), ["enabled"])
+
     def test_state_always_exit_0(self):
         for code in (0, 1, 2, 7, 9):
             bin_, _ = make_fake_plugin(self.tmp, code, "x")
