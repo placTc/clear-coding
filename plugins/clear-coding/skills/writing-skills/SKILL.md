@@ -47,7 +47,7 @@ Structure:
 1. One skill, one job. If the steps split into two different jobs, write two skills.
 2. The description starts with "Use when", lists situations, and says nothing about how. Under 400 characters.
 3. Number the steps. Each step is one action, starts with a verb, and ends with "Done when: <check>".
-4. Write decisions as a table or as "If X: do Y." lines. Every branch ends in an action.
+4. Write decisions as a table or as "If X: do Y." lines. Every branch ends in an action. Start each branch on something the model can see in a file or a command's output, never on a judgement of cause or blame such as "because of your change" or "unrelated": weak models settle those toward less work.
 5. Name the exact command, file, field or skill. Never write "as appropriate", "the usual way" or "etc.".
 6. Every loop has a limit (normally 2 attempts), then a stop-and-report.
 7. Put "Hard rules" and "Output" last. Models follow rules placed right before the output template more reliably.
