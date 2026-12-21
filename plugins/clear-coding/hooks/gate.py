@@ -126,6 +126,7 @@ def report_check(entries, plugin=None):
 def form_problems(skeleton, reply):
     """Why `reply` is not `skeleton` (a list of lines) filled in; [] when it is."""
     text = re.sub(r"^\s*```[^\n]*\n", "", str(reply or "")).lstrip()
+    text, skeleton = re.sub(r"[ \t]+", " ", text), [re.sub(r"[ \t]+", " ", l) for l in skeleton]  # `KB repo:  x` is fine
     problems = []
     first = skeleton[0].split("<")[0].strip() if skeleton else ""
     if first and not text.startswith(first):
@@ -143,6 +144,12 @@ def form_problems(skeleton, reply):
     left = sorted({s for s in SLOT.findall("\n".join(skeleton)) if s in text})
     if left:
         problems.append("these slots are not filled in: " + " ".join(left))
+    last = [l for l in skeleton if l.strip()][-1:]
+    prefix = last[0].split("<")[0].strip() if last else ""
+    tail = [l for l in text.splitlines() if l.strip() and l.strip() != "```"][-1:]
+    if len(prefix) >= 3 and tail and not tail[0].strip().startswith(prefix):  # a shorter prefix would match by chance
+        problems.append(f"nothing may follow the line '{last[0]}': delete every line after it "
+                        "(what the user must know goes on the 'Notes:' line)")
     return problems
 
 

@@ -190,6 +190,12 @@ class ReportFormTest(unittest.TestCase):
         self.assertIn("<step | nothing>", reason)
         self.assert_form_block(self.run_stop(report(), last="**Result:** ok\n" + FILLED[FILLED.index("\n") + 1:]))
 
+    def test_nothing_may_follow_the_last_line_and_spaces_are_collapsed(self):
+        reason = self.assert_form_block(self.run_stop(report(), last=FILLED + "\n\nNotes on this run:\n- x"))
+        self.assertIn("nothing may follow the line 'Next: <step | nothing>'", reason)
+        self.assertEqual(self.run_stop(report(), last="Result:  The discount works.\n" + FILLED.split("\n", 1)[1]), "")
+        self.assertEqual(self.run_stop(report(), last="```\n" + FILLED + "\n```"), "")
+
     def test_no_marker_or_another_plugins_marker_is_not_checked(self):
         self.assertEqual(self.run_stop([user("hi"), say("Hello.")], last="Hello."), "")
         self.assertEqual(self.run_stop(report(plugin="brain"), last="Done."), "")
