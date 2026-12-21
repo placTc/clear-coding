@@ -55,12 +55,12 @@ A claim is anything you are about to say is true: "tests pass", "the bug is fixe
    - Lines starting `??` are untracked files. `git diff` does not show them: open them.
    - Look for leftovers in the changed lines: debug output (`print(`, `console.log`, `debugger`, `breakpoint()`, `pdb`), commented-out code, temporary files, changes no claim needs. For each one, run `grep -nF '<a short plain piece of it>' <path>` and note `<path>:<line> <what it is>` with the line number grep printed.
    - If a leftover is a line you added in this session: remove it, then go back to step 4, once. Never edit anyone else's lines here.
-6. Sort every failed check and every leftover with this table. Done when: each one is either being fixed or written down for "Not done / open".
+6. Sort every failed check and every leftover with this table. Use the first row that matches. Done when: each one is either being fixed or written down for "Not done / open".
 
    | Case | Do this |
    |---|---|
+   | A repo check (docs generator, formatter) fails, and a file from step 1 names the command that rewrites what it checks (for example `cog -r <files>`, a formatter without `--check`) | Do this whatever caused the failure, even if it looks older than your change: run that command, then `git diff --stat`. If it changed only that check's own output, keep it and start this skill again at step 1: it is part of your change, so do not ask, even for a file on no task's `Files` line or one a spec or plan says not to edit. If it changed anything else, undo it with `git checkout -- <those files>` and write the check under "Not done / open". |
    | It is in code you changed in this session, and your task is to make that code work | Open `clear-coding:systematic-debugging`, fix the root cause, then start this skill again at step 1. At most 2 rounds. Then report it as failing. |
-   | A repo check (docs generator, formatter) fails because of your change, and a file from step 1 names the command that rewrites what it checks (for example `cog -r <files>`, a formatter without `--check`) | Run that command, then `git diff --stat`. If it changed only that check's own output, keep it and start this skill again at step 1: it is part of your change, so do not ask, even for a file on no task's `Files` line or one a spec or plan says not to edit. If it changed anything else, undo it with `git checkout -- <those files>` and write the check under "Not done / open". |
    | Anything else: the user's own changes, a file you did not touch, or the user only asked you to check | Do not fix it. Write it under "Not done / open" with its copied failure line. Say whether its file is in `git status --short`. |
 
 7. Write the report from steps 4 and 5 only. Copy, do not paraphrase. Done when: the Output block is in your reply, its changed-files lines equal the `git status --short` output, and every check line has an `EXIT CODE` from step 4.
@@ -84,7 +84,7 @@ Ask one question, say what you checked, and wait.
 - Never claim from memory, from an earlier run or from a subagent's report. The user saying it works is not proof either. If the user tells you to skip a check, skip it and list it as `not run (user asked)`.
 - Never narrow or change a check to get a pass. "Tests pass" always means the full suite; one test file or a filter runs only as an extra check for one fix. No skip markers, no edited tests.
 - Copy file lists from `git status --short` and results from command output. Never paraphrase, round or summarise them.
-- If anything failed or is not proven, say so first, plainly. Never hide it under "unrelated".
+- If anything failed or is not proven, say so first, plainly. Never call a failure unrelated, pre-existing, or also failing on main or the base commit: report it as failing with its output line. A copy of the base commit often still runs your installed code, so it proves nothing.
 
 ## Output
 
