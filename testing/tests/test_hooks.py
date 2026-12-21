@@ -197,6 +197,10 @@ class ReportFormTest(unittest.TestCase):
         self.assertEqual(self.run_stop(lines, last=question), "")
         same_turn = [user("go")] + report() + [use("t5", "Bash", {"command": "ls"}), result("t5", "a.py")]
         self.assertEqual(self.run_stop(same_turn, last=question), "")
+        pasted = user([{"type": "text", "text": "and this screenshot?"}, {"type": "image", "source": {}}])
+        self.assertEqual(self.run_stop(report() + [pasted], last=question), "")
+        skill_text = {"type": "user", "isMeta": True, "message": {"content": [{"type": "text", "text": "Base directory"}]}}
+        self.assert_form_block(self.run_stop(report() + [skill_text], last=question))
 
     def test_a_tool_call_after_the_report_means_the_run_went_on(self):
         lines = report() + [use("t6", "Skill", {"skill": "clear-coding:finishing-a-development-branch"})]

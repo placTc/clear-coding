@@ -91,8 +91,11 @@ def report_check(entries, plugin=None):
         message = entry.get("message")
         content = message.get("content") if isinstance(message, dict) else None
         if entry.get("type") == "user":
-            if isinstance(content, str) and not entry.get("isMeta") and not content.startswith(HOOK_FEEDBACK):
-                due = None  # a real user message: a report before it belongs to an earlier turn
+            parts = content if isinstance(content, list) else []
+            if (isinstance(content, str) or parts) and not entry.get("isMeta") and not entry.get("isSynthetic") \
+                    and not any(isinstance(x, dict) and x.get("type") == "tool_result" for x in parts) \
+                    and not texts(content).startswith(HOOK_FEEDBACK):
+                due = None  # a real user message (text, or text with an image): a report before it is an earlier turn's
             elif due and FORM in texts(content):
                 due["blocked"] = True
         for part in content if isinstance(content, list) else []:
