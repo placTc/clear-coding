@@ -13,6 +13,10 @@ Settings live in work/settings.json (missing file or key = default):
 
 "work.py check-spec <spec>" runs approve-spec's checks without changing the file (run it after a review).
 
+"work.py report <skill> [--plan <plan>] [--start <commit>]" prints a marker line, then the first fenced block under
+"## Output" in skills/<skill>/SKILL.md with the slots of SLOTS (below) filled from git, the plan and skill_lint.py.
+The model's reply is those lines with every other <...> filled in; hooks/gate.py checks that at Stop.
+
 Exit codes: 0 ok, 1 error (read the message: it says what to fix), 2 wrong arguments.
 Every failure ends with the line "EXIT CODE: <n>".
 Python 3.11+, standard library only.
@@ -26,7 +30,8 @@ import sys
 import traceback
 from pathlib import Path
 
-TEMPLATES = Path(__file__).resolve().parent.parent / "templates"
+PLUGIN_ROOT = Path(__file__).resolve().parent.parent
+TEMPLATES = PLUGIN_ROOT / "templates"
 TASK_STATUSES = ("todo", "doing", "done", "blocked")
 PLAN_STATUSES = ("active", "done", "abandoned")
 FIELD = re.compile(r"^- (Status|Depends on|Files|Requirement|Tests|Steps|Verify):[ \t]*(.*)$")
@@ -446,6 +451,98 @@ def cmd_set(args):
     return 0
 
 
+# ---------------------------------------------------------------- report
+
+MARKER = "== clear-coding report {}: your reply is exactly the lines below, with every <...> filled in =="
+SLOTS = {  # slot -> what fills it; a template uses these exact slots for what a script can know
+    "<git status --short>": "the lines of `git status --short`, or 'clean'",
+    "<git branch --show-current>": "the current branch",
+    "<git diff --stat>": "the last line of `git diff --stat`, or 'no changes'",
+    "<start commit>": "--start, as a short hash",
+    "<changed since start commit>": "`git diff --name-only <start commit>`, then the ?? lines of `git status --short`",
+    "<plan>": "--plan, relative to the git root",
+    "<plan progress>": "'<done>/<total> tasks done' from the plan file",
+    "<skill_lint.py>": "the summary line of skill_lint.py on the git root, then its ERROR lines",
+}
+
+
+def git(*args):
+    p = subprocess.run(["git", *args], capture_output=True, text=True)
+    return p.stdout.rstrip("\n").splitlines() if p.returncode == 0 else None
+
+
+def output_block(skill):
+    """The lines of the first fenced block under '## Output' (outside any fence) in the skill's SKILL.md."""
+    path = PLUGIN_ROOT / "skills" / skill / "SKILL.md"
+    if not path.is_file():
+        names = sorted(p.parent.name for p in (PLUGIN_ROOT / "skills").glob("*/SKILL.md"))
+        die(f"no skill '{skill}' in {PLUGIN_ROOT / 'skills'}. Use one of: {', '.join(names)}. "
+            "Example: work.py report test-driven-development")
+    fence, in_output, block = False, False, None
+    for line in path.read_text(encoding="utf-8").splitlines():
+        if line.lstrip().startswith("```"):
+            if in_output and not fence:
+                block = []
+            elif block is not None:
+                return [l.replace("${CLAUDE_PLUGIN_ROOT}", str(PLUGIN_ROOT)) for l in block]
+            fence = not fence
+        elif block is not None:
+            block.append(line)
+        elif not fence and line.startswith("## "):
+            in_output = line.strip() == "## Output"
+    die(f"{path} has no fenced block under '## Output'. Write the reply template there in a ``` block.")
+
+
+def slot_value(slot, args):
+    """The lines that fill `slot`, or None to leave it for the model."""
+    if slot == "<git status --short>":
+        return None if (lines := git("status", "--short")) is None else lines or ["clean"]
+    if slot == "<git branch --show-current>":
+        return git("branch", "--show-current") or None
+    if slot == "<git diff --stat>":
+        return None if (lines := git("diff", "--stat")) is None else lines[-1:] or ["no changes"]
+    if slot == "<start commit>" and args.start:
+        return [args.start]
+    if slot == "<changed since start commit>" and args.start:
+        new = [l for l in git("status", "--short") or [] if l.startswith("??")]
+        return (git("diff", "--name-only", args.start) or []) + new or ["none"]
+    if slot == "<plan>" and args.plan:
+        return [args.plan]
+    if slot == "<plan progress>" and args.plan:
+        _, _, tasks = parse_plan(plan_file(args.plan))
+        return [f"{sum(t.status == 'done' for t in tasks)}/{len(tasks)} tasks done"]
+    if slot == "<skill_lint.py>":
+        p = subprocess.run([sys.executable, str(PLUGIN_ROOT / "scripts" / "skill_lint.py"), str(root())],
+                           capture_output=True, text=True)
+        lines = p.stdout.splitlines()
+        summary = [l for l in lines if "skill(s) checked" in l]
+        return summary + [l for l in lines if l.startswith("ERROR")] if summary else None
+    return None
+
+
+def cmd_report(args):
+    if args.start:
+        start = git("rev-parse", "--short", "--verify", "--quiet", f"{args.start}^{{commit}}")
+        if not start:
+            die(f"--start {args.start} is not a commit here. Pass the hash you noted at the start "
+                "(from `git rev-parse --short HEAD`), or leave --start out.")
+        args.start = start[0]
+    if args.plan:
+        args.plan = plan_file(args.plan).relative_to(root()).as_posix()
+    out = []
+    for line in output_block(args.skill):
+        for slot in SLOTS:
+            if slot in line and (value := slot_value(slot, args)) is not None:
+                if line.strip() == slot:  # a slot on a line of its own becomes one line per value
+                    line = "\n".join(value)
+                else:
+                    line = line.replace(slot, "; ".join(value))
+        out.append(line)
+    print(MARKER.format(args.skill))
+    print("\n".join(out))
+    return 0
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(prog="work.py", description=__doc__.split("\n\n")[0])
     sub = ap.add_subparsers(dest="cmd", required=True)
@@ -470,6 +567,12 @@ def main(argv=None):
         s.add_argument("plan")
         if name == "next":
             s.add_argument("--force", action="store_true", help="the user said to execute even though auto_execute is false")
+    s = sub.add_parser("report", help="print the skill's Output block with what a script can fill already filled; "
+                       "your reply is those lines, every <...> filled in")
+    s.add_argument("skill", help="the skill folder name, e.g. test-driven-development")
+    s.add_argument("--plan", help="the plan file, for <plan> and <plan progress>")
+    s.add_argument("--start", help="the commit noted when the run started, for <start commit> and "
+                   "<changed since start commit>")
     s = sub.add_parser("set", help="set a task's status")
     s.add_argument("plan")
     s.add_argument("task")

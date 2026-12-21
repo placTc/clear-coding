@@ -15,6 +15,9 @@ MAX_CORE_CHARS = 6000
 EXTERNAL_PLUGINS = {"brain", "clear-coding"}
 EVAL_DIR = "testing/evals"
 CJK = re.compile(r"[぀-ヿ㐀-䶿一-鿿가-힯]")
+# How a user's answer resumes the run: the `Next:` line a question ends with, or a step about the answer.
+RESUME = re.compile(r"(?i)waiting for your answer, then step|the user's (answer|reply)|when the user (answers|replies)"
+                    r"|after the user (answers|replies|picks|chooses)|the next user message")
 
 
 def front_matter(text):
@@ -26,6 +29,21 @@ def front_matter(text):
         if sep:
             meta[key.strip()] = val.strip().strip("\"'")
     return meta
+
+
+def sections(text):
+    """{heading: body} for each '## ' heading outside a code fence (a fenced example may show headings too)."""
+    out, name, fence = {}, None, False
+    for line in text.splitlines():
+        if line.lstrip().startswith("```"):
+            fence = not fence
+        elif not fence and line.startswith("## "):
+            name = line[3:].strip()
+            out[name] = []
+            continue
+        if name:
+            out[name].append(line)
+    return {k: "\n".join(v) for k, v in out.items()}
 
 
 def lint(repo):
@@ -60,6 +78,11 @@ def lint(repo):
         for heading in REQUIRED:
             if not re.search(rf"(?m)^{re.escape(heading)}", text):
                 errors.append(f"{rel}: missing section '{heading}'.")
+        parts = sections(text)
+        if "Stop and ask" in parts and not RESUME.search("\n".join(parts.get(k, "") for k in ("Steps", "Stop and ask", "Output"))):
+            errors.append(f"{rel}: has '## Stop and ask' but never says how the user's answer resumes the run. End each "
+                          "question there with the line `Next: waiting for your answer, then step <n>` (the step that "
+                          "uses the answer), or add a step that handles the user's answer.")
         lines = text.count("\n") + 1
         if lines > MAX_SKILL_LINES:
             errors.append(f"{rel}: {lines} lines; keep SKILL.md under {MAX_SKILL_LINES} and move detail to a reference file.")

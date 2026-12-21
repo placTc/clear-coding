@@ -97,7 +97,7 @@ A transcript is a JSONL file: one JSON event per line. The line number is the ev
    - Write each edit as: file and the line number where the quoted current text starts, the current text in quotes, the new text in quotes.
    - Re-test: `python3 "${CLAUDE_PLUGIN_ROOT}/scripts/eval_run.py" testing/evals/<plugin>/<name>.md --model "<model>" --out "<new empty folder>" --repo "$(git rev-parse --show-toplevel)"`, 3 runs (see "Run an eval"). `<model>` is the `model` field of `summary.json`; with no summary.json, the model the user named; else ask.
    - Never apply the edit yourself. If the user wants it applied: open `clear-coding:writing-skills`.
-10. Write the reply in the Output format. Done when: every field of the Output block is filled.
+10. Print the report and reply with it. Run `python3 "${CLAUDE_PLUGIN_ROOT}/scripts/work.py" report diagnosing-skills`. Your reply is the lines it printed after its first line, with every `<...>` filled in, and nothing before or after them. Done when: your reply starts with `Result:`, no `<...>` is left, and you made no tool call after the report command.
 
 ## Run an eval
 
@@ -119,10 +119,12 @@ A transcript is a JSONL file: one JSON event per line. The line number is the ev
 
 ## Stop and ask
 
-- No skill name, or no transcript: ask "Which skill, and which transcript or eval run folder?" If you found several run folders, list them and recommend the newest.
-- The skill file is at none of the paths in step 2: ask for its path.
-- The transcript is empty, or no line is JSON: report it and ask for another file.
-- The eval's Setup fails: report the `ERROR` line and ask whether to fix the eval with `clear-coding:writing-skills`.
+End each question message with the `Next:` line of its row, and end your turn.
+
+- No skill name, or no transcript: ask "Which skill, and which transcript or eval run folder?" If you found several run folders, list them and recommend the newest. `Next: waiting for your answer, then step 1`
+- The skill file is at none of the paths in step 2: ask for its path. `Next: waiting for your answer, then step 2`
+- The transcript is empty, or no line is JSON: report it and ask for another file. `Next: waiting for your answer, then step 1`
+- The eval's Setup fails: report the `ERROR` line and ask whether to fix the eval with `clear-coding:writing-skills`. `Next: waiting for your answer, then step 1 of "Run an eval"`
 
 ## Hard rules
 
@@ -134,7 +136,7 @@ A transcript is a JSONL file: one JSON event per line. The line number is the ev
 
 ## Output
 
-Your final reply is this block, filled in.
+Step 10 prints this block with `work.py report`: it is your final reply.
 
 ```
 Result: <one sentence: the main failure and the edit you propose>
@@ -155,6 +157,7 @@ Proposed edits:
 Re-test: python3 "${CLAUDE_PLUGIN_ROOT}/scripts/eval_run.py" testing/evals/<plugin>/<name>.md --model "<model>" --out "<new folder>" --repo "$(git rev-parse --show-toplevel)"  (3 runs)
 Files changed: none | plugins/clear-coding/reference/target-model.md (Model swap, after the user decided). New eval run folders: <paths> | none
 Open: <UNKNOWN items and decisions for the user> | nothing
+Notes: <one line the user must know | none>
 ```
 
 A good step line, and a bad one:

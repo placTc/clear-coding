@@ -5,6 +5,7 @@ Each test gets a fresh temp git repo with an approved spec (R1, R2) and runs wor
 from inside it, the way skills call it. stderr is merged into stdout, as the model sees it.
 """
 import datetime as dt
+import importlib.util
 import json
 import os
 import re
@@ -372,6 +373,64 @@ class SetTest(WorkTest):
     def test_bad_status_is_a_usage_error(self):
         self.write_plan(*valid_tasks())
         self.fails("invalid choice: 'finished'", "set", PLAN_REL, "1", "finished", code=2)
+
+
+class ReportTest(WorkTest):
+    """work.py report <skill>: a marker line, then the skill's Output block with the script slots filled."""
+
+    def git(self, *args):
+        return subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@t", *args], cwd=self.repo, env=ENV,
+                              check=True, capture_output=True, text=True).stdout.strip()
+
+    def report(self, *args):
+        p = self.work("report", *args)
+        self.assertEqual(p.returncode, 0, p.stdout)  # not self.ok: templates hold "EXIT CODE <n>" slots
+        return p.stdout
+
+    def test_prints_the_marker_then_the_block_with_git_slots_filled(self):
+        (self.repo / "a.py").write_text("x = 1\n")
+        out = self.report("verification-before-completion").splitlines()
+        self.assertEqual(out[0], "== clear-coding report verification-before-completion: your reply is exactly "
+                                 "the lines below, with every <...> filled in ==")
+        self.assertTrue(out[1].startswith("Result: <"), out)
+        self.assertIn("?? a.py", out)
+        self.assertIn("?? work/", out)
+        self.assertNotIn("<git status --short>", "\n".join(out))
+
+    def test_plan_and_start_fill_their_slots(self):
+        self.write_plan(task(1, status="done"), task(2, files="src/b.py", req="R2"))
+        self.git("add", "-A")
+        self.git("commit", "-qm", "start")
+        start = self.git("rev-parse", "--short", "HEAD")
+        (self.repo / "work" / "notes.md").write_text("n\n")
+        self.spec.write_text(SPEC + "\n")
+        out = self.report("subagent-driven-development", "--plan", PLAN_REL, "--start", start)
+        self.assertIn(f"Plan: {PLAN_REL}  (1/2 tasks done)", out)
+        self.assertIn(f"Start commit: {start}", out)
+        self.assertIn(f"{SPEC_REL}\n?? work/notes.md", out)
+
+    def test_every_wired_skeleton_fails_unfilled_and_passes_filled(self):
+        """A template mistake (an optional label line, a label the check cannot see) fails here, not in an eval."""
+        spec = importlib.util.spec_from_file_location("gate", WORK_PY.parents[1] / "hooks" / "gate.py")
+        gate = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(gate)
+        skills = sorted(p.parent.name for p in (WORK_PY.parents[1] / "skills").glob("*/SKILL.md")
+                        if f" report {p.parent.name}" in p.read_text())
+        self.assertGreaterEqual(len(skills), 12, skills)
+        for skill in skills:
+            with self.subTest(skill=skill):
+                skeleton = self.report(skill).splitlines()[1:]
+                filled = "\n".join(skeleton)
+                while gate.SLOT.search(filled):
+                    filled = gate.SLOT.sub("x", filled)
+                self.assertEqual(gate.form_problems(skeleton, filled), [])
+                self.assertNotEqual(gate.form_problems(skeleton, "\n".join(skeleton)), [])
+                self.assertIn("Notes", [m.group(1) for line in skeleton if (m := gate.LABEL.match(line))])
+
+    def test_wrong_skill_plan_or_start_says_the_fix(self):
+        self.fails("Use one of: brainstorming,", "report", "nosuch")
+        self.fails("work/plans/nope.md not found", "report", "executing-plans", "--plan", "work/plans/nope.md")
+        self.fails("--start abc123 is not a commit here", "report", "subagent-driven-development", "--start", "abc123")
 
 
 if __name__ == "__main__":

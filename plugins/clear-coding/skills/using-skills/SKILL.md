@@ -65,9 +65,11 @@ Check: <command> -> <last lines of its output>
 
 ## Stop and ask
 
-- Two sources of the same rank disagree (two skills, or two things the user said). Ask which one to follow. Give the options and say which you recommend.
-- The skill, a file or a script that a step names does not exist (the Skill tool or Read fails). Report the exact name and ask whether to continue without it.
-- A command still prints `ERROR` after 2 fixes. Report the `ERROR` line and what you tried, and ask how to go on.
+End each question message with the `Next:` line of its row, with the step of the skill you follow, and end your turn.
+
+- Two sources of the same rank disagree (two skills, or two things the user said). Ask which one to follow. Give the options and say which you recommend. `Next: waiting for your answer, then step <n> of <plugin>:<skill>`
+- The skill, a file or a script that a step names does not exist (the Skill tool or Read fails). Report the exact name and ask whether to continue without it. `Next: waiting for your answer, then step <n> of <plugin>:<skill>`
+- A command still prints `ERROR` after 2 fixes. Report the `ERROR` line and what you tried, and ask how to go on. `Next: waiting for your answer, then step <n> of <plugin>:<skill>`
 
 ## Hard rules
 

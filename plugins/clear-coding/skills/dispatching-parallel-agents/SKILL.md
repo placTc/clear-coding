@@ -63,7 +63,7 @@ A subagent is a helper model you start with a tool call. It sees only the brief 
    - If a reply says NEEDS_FILE: if no other brief has that file, add it to this brief and retry. If another brief has it, fix it yourself after that group is accepted.
    - A group gets at most 2 attempts in total. After that, mark it blocked with its last error.
    - After each round, do step 8 again.
-10. Write the final reply as the Output block below: copy it, keep its labels in the same order, and fill every line. Copy the file list from `git status --short` and the test result from your last run in step 8. Done when: the reply starts with the `Problems:` line, the step 3 table is under `Independence:`, every problem from step 2 has one line under `Results:`, and `Checks:` and `Files changed` are filled.
+10. Print the report and reply with it. Run `python3 "${CLAUDE_PLUGIN_ROOT}/scripts/work.py" report dispatching-parallel-agents`. Your reply is the lines it printed after its first line, with every `<...>` filled in, and nothing before or after them. Copy the test result from your last run in step 8. Done when: your reply starts with `Result:`, the step 3 table is under `Independence:`, every problem from step 2 has one line under `Results:`, no `<...>` is left, and you made no tool call after the report command.
 
 ### Brief template
 
@@ -99,10 +99,12 @@ NOTES: <for TEST_SUSPECT or NEEDS_FILE: path:line and the reason; otherwise none
 
 ## Stop and ask
 
-- A reply says TEST_SUSPECT, or you think a test is wrong: finish the other groups first. Then show the user the test line and the reason, and ask whether the test or the code is right. Do not edit the test.
-- A file you would undo in step 7 already had uncommitted changes in step 1: ask before you undo anything in it.
-- You cannot find the test command: ask which command proves the problems are fixed.
-- A fix needs a change the user did not ask for (a public API, a data format, an expected value): ask before you make it.
+End each question message with the `Next:` line of its row, and end your turn.
+
+- A reply says TEST_SUSPECT, or you think a test is wrong: finish the other groups first. Then show the user the test line and the reason, and ask whether the test or the code is right. Do not edit the test. `Next: waiting for your answer, then step 9`
+- A file you would undo in step 7 already had uncommitted changes in step 1: ask before you undo anything in it. `Next: waiting for your answer, then step 7`
+- You cannot find the test command: ask which command proves the problems are fixed. `Next: waiting for your answer, then step 1`
+- A fix needs a change the user did not ask for (a public API, a data format, an expected value): ask before you make it. `Next: waiting for your answer, then step 9`
 
 ## Hard rules
 
@@ -114,7 +116,7 @@ NOTES: <for TEST_SUSPECT or NEEDS_FILE: path:line and the reason; otherwise none
 
 ## Output
 
-The final reply is this block, filled in. Keep the labels and their order.
+Step 10 prints this block with `work.py report`: it is your final reply. Keep the labels and their order.
 
 ```
 Result: <one sentence: how many problems are fixed; blocked and TEST_SUSPECT ones first>
@@ -127,6 +129,7 @@ Results:
 Checks:
 - `<full test command>` -> <summary line copied from your own run>
 Files changed (git status --short):
-<copied lines>
+<git status --short>
 Open: <what the user must decide, or "nothing">
+Notes: <one line the user must know | none>
 ```

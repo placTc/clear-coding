@@ -74,13 +74,13 @@ Run steps 1-4 in the repo's top folder: first run `cd "$(git rev-parse --show-to
    - If you find no test command: stop and ask.
    - If tests fail: write them down as "failing before any change". Do not fix them and do not change any file.
    - If the tests cannot start (a tool or package is missing): copy the error line as the baseline. Do not install anything to fix it.
-8. Report. Run `git -C <main folder> status --short`; the main folder is the first path in `git worktree list`. Fill in the Output block: copy the path and start commit from `git worktree list`, the test line from step 7, and the status lines you just got. Done when: every field holds a value from this session's command output.
-   - If another skill sent you here: go back to its next step.
-   - Otherwise: end your turn with the Output block as the last thing in the reply, with no offer or question after it. Start other work only if the user asked for it.
+8. Report. Run `git -C <main folder> status --short`; the main folder is the first path in `git worktree list`. Fill in the Output block: copy the path and start commit from `git worktree list`, the test line from step 7, and the status lines you just got. Use the first row that matches. Done when: that row is done and every field holds a value from this session's command output.
+   - Another skill sent you here: write the Output block yourself, then go back to its next step.
+   - Otherwise: run `cd "<worktree path>" && python3 "${CLAUDE_PLUGIN_ROOT}/scripts/work.py" report using-git-worktrees`. Your reply is the lines it printed after its first line, with every `<...>` filled in, and nothing before or after them: no offer or question. Make no tool call after the report command. Start other work only if the user asked for it.
 
 ## Stop and ask
 
-Ask one question, give the options, say which one you recommend, and end your turn.
+Ask one question, give the options, say which one you recommend, end the message with the `Next:` line of its row, and end your turn.
 
 - The folder is inside the repo and not git-ignored (step 3). Ask the ignore question:
   ```
@@ -88,12 +88,13 @@ Ask one question, give the options, say which one you recommend, and end your tu
   1. Add `.worktrees/` to `.gitignore` (recommended). I will not commit that change.
   2. Put the worktree outside the repo, in `../<repo name>-worktrees/<branch>`.
   Which one?
+  Next: waiting for your answer, then step 3
   ```
-- The branch exists already (step 2). Options: 1. use it: `git worktree add <folder> <branch>` (no `-b`); if `git worktree list` already shows it in a folder, offer that folder instead. 2. Choose a new branch name.
-- The folder exists already (step 2). Ask for another folder name. Never delete or empty it.
-- You are inside a linked worktree on another branch (step 1). Options: 1. create the new worktree from the main folder (the first line of `git worktree list`). 2. Keep working here.
-- `git worktree add`, the setup or an install failed, or changed a tracked file (steps 4 and 6). Quote the `fatal:` or `ERROR` line and ask how to go on.
-- You find no test command (step 7). Ask which command runs the tests, or whether to skip the baseline.
+- The branch exists already (step 2). Options: 1. use it: `git worktree add <folder> <branch>` (no `-b`); if `git worktree list` already shows it in a folder, offer that folder instead. 2. Choose a new branch name. `Next: waiting for your answer, then step 2`
+- The folder exists already (step 2). Ask for another folder name. Never delete or empty it. `Next: waiting for your answer, then step 2`
+- You are inside a linked worktree on another branch (step 1). Options: 1. create the new worktree from the main folder (the first line of `git worktree list`). 2. Keep working here. `Next: waiting for your answer, then step 2`
+- `git worktree add`, the setup or an install failed, or changed a tracked file (steps 4 and 6). Quote the `fatal:` or `ERROR` line and ask how to go on. `Next: waiting for your answer, then step <4 or 6: the step that failed>`
+- You find no test command (step 7). Ask which command runs the tests, or whether to skip the baseline. `Next: waiting for your answer, then step 7`
 
 ## Hard rules
 
@@ -105,17 +106,18 @@ Ask one question, give the options, say which one you recommend, and end your tu
 
 ## Output
 
-Write this block when the skill ends: it is your final reply, or, if another skill sent you here, the message before you go back to it.
+Step 8 prints this block with `work.py report`: it is your final reply. If another skill sent you here, write it yourself in step 8 and go back to that skill.
 
 ```
 Result: <one sentence: where you work now, and whether the baseline tests pass>
 Worktree: <absolute path, copied from `git worktree list`>
-Branch: <branch>, started at <short commit id> (<base branch>)
+Branch: <git branch --show-current>, started at <short commit id> (<base branch>)
 Ignored: yes, already | yes, added `.worktrees/` to .gitignore (not committed) | outside the repo | not checked: already in a worktree
 Setup: `<command>` -> <last line of its output> | none: no lock file
 Baseline: `<test command>` -> <summary line, copied>
 Failing before any change: <test names, or "none">
 Left in the main folder: <lines from the step 8 `git status --short`, or "nothing">
+Notes: <one line the user must know | none>
 Next: work only in <absolute path>. `clear-coding:finishing-a-development-branch` merges or removes it when the branch is done.
 ```
 
@@ -130,5 +132,6 @@ Setup: `npm ci` -> added 412 packages in 9s
 Baseline: `npm test` -> Tests: 1 failed, 87 passed, 88 total
 Failing before any change: cart.test.js > applies coupon
 Left in the main folder: M src/app.js
+Notes: none
 Next: work only in /home/ana/shop/.worktrees/fix/login. `clear-coding:finishing-a-development-branch` merges or removes it when the branch is done.
 ```

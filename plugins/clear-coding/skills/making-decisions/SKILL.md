@@ -82,6 +82,8 @@ Choose between options with a fixed list of checks, then state the result in thr
 
 ## Stop and ask
 
+Step 7 handles every answer to these questions.
+
 - Your pick, or the option the user named, is a one-way door (step 5). Ask with the options table and wait for the answer.
 - One fact decides between the options and you cannot check it (for example, how many records a day the job must handle). Ask for that one fact, and say what you will assume if the user does not know.
 - The pick goes against an accepted ADR, the approved spec, or something the user said earlier. Show the conflict in one line and ask which one wins.

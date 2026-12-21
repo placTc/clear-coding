@@ -34,7 +34,7 @@ Run a plan's tasks yourself, one at a time: each task is built test-first, prove
    | `Start now` | Take only the first task listed (call its number `<n>`). Go to step 4. |
    | `Finish or reset these first` | That task was started before a context reset. Run `git diff` on its files to see what exists, then continue it from step 5. |
    | `All tasks are done` | Go to step 11. |
-   | `BLOCKED:` lines and no `Start now` | Every task left is blocked or waits on a blocked task. Stop and report with the Output block. |
+   | `BLOCKED:` lines and no `Start now` | Every task left is blocked or waits on a blocked task. Go to step 14. |
 
 4. Start the task. Run `W set <plan> <n> doing`. Done when: it prints `Task <n>: status = doing`.
 5. Read the task. Read its block in the plan (`Files`, `Depends on`, `Requirement`, `Tests`, `Steps`, `Verify`), the plan's "Global constraints" section, and the spec lines for its R-numbers. Done when: you can name its files, its planned tests and its Verify command.
@@ -60,18 +60,20 @@ If a skill opened in steps 11-14 asks the user a question, end your turn with it
 12. Get a review. Open `clear-coding:requesting-code-review` for the changes this run made and follow it: it gives the critical and important findings to `clear-coding:receiving-code-review` and leaves minor ones under `Open:`. Done when: its Output block, with a `Verdict:` line, is in your reply, and every critical and important finding is fixed (with Verify run again) or answered with evidence.
     - Do not commit the review fixes and do not ask about them: `clear-coding:finishing-a-development-branch` commits them in step 14.
 13. Update the docs. If the repo has a `brain.toml` file: open `brain:update-docs` and follow it, unless its Output is already in this session after the last code change. Done when: it finished, its earlier Output still holds, or there is no `brain.toml`.
-14. Report and hand off. Write the Output block. Then open `clear-coding:finishing-a-development-branch` and follow it; never write a menu of your own. Done when: your message ends with that skill's menu line, `Reply with 1, 2, 3 or 4.`
+14. Print the report, then hand off. Run `python3 "${CLAUDE_PLUGIN_ROOT}/scripts/work.py" report executing-plans --plan <plan>`. Write the lines it printed after its first line as your message, with every `<...>` filled in, and nothing before or after them. Done when: the filled report is in your reply with no `<...>` left, and you did what the first matching row says.
+    - Every task left is blocked: the report is your final reply. End your turn.
+    - All tasks are done: open `clear-coding:finishing-a-development-branch` and follow it; never write a menu of your own. Your turn ends with that skill's menu line, `Reply with 1, 2, 3 or 4.`
 
 ## Stop and ask
 
-Ask one question, give the options, say which one you recommend, and wait.
+Ask one question, give the options, say which one you recommend, end the message with the `Next:` line of its row, and wait.
 
-- A task needs a file that its `Files` line does not list. Ask: "Task <n> needs to change `<path>` because <reason>. Options: 1) add `<path>` to Task <n>'s Files line, 2) add a new task for it, 3) stop here." After the user's OK, edit the plan, run `W check <plan>` (it must print `Plan OK`), then continue.
-- A test the task did not write fails and looks wrong, or it tests code you did not change. Start with `TEST_SUSPECT: <path:line> <reason>`. Options: 1) I fix the test and add its file to Task <n>'s Files line, 2) I mark Task <n> blocked and go on with the tasks that do not depend on it, 3) stop here.
-- A path that was changed before you started is on the `Files` line of a `todo` task only (step 2). It may hold the user's unsaved work. Ask whether to continue.
-- The Verify command cannot run here (a tool is missing, or it needs network, `sudo` or a secret). Ask how to run it. Never mark the task done without it.
-- The task's Steps do not match the spec or the code (a function, file or command they name does not exist). Ask. Do not guess.
-- `W next` printed `auto_execute is false` and the user's latest message did not ask to run or execute this plan.
+- A task needs a file that its `Files` line does not list. Ask: "Task <n> needs to change `<path>` because <reason>. Options: 1) add `<path>` to Task <n>'s Files line, 2) add a new task for it, 3) stop here." After the user's OK, edit the plan, run `W check <plan>` (it must print `Plan OK`), then continue. `Next: waiting for your answer, then step 6`
+- A test the task did not write fails and looks wrong, or it tests code you did not change. Start with `TEST_SUSPECT: <path:line> <reason>`. Options: 1) I fix the test and add its file to Task <n>'s Files line, 2) I mark Task <n> blocked and go on with the tasks that do not depend on it, 3) stop here. `Next: waiting for your answer, then step 9`
+- A path that was changed before you started is on the `Files` line of a `todo` task only (step 2). It may hold the user's unsaved work. Ask whether to continue. `Next: waiting for your answer, then step 3`
+- The Verify command cannot run here (a tool is missing, or it needs network, `sudo` or a secret). Ask how to run it. Never mark the task done without it. `Next: waiting for your answer, then step 8`
+- The task's Steps do not match the spec or the code (a function, file or command they name does not exist). Ask. Do not guess. `Next: waiting for your answer, then step 5`
+- `W next` printed `auto_execute is false` and the user's latest message did not ask to run or execute this plan. `Next: waiting for your answer, then step 3`
 
 ## Hard rules
 
@@ -83,20 +85,21 @@ Ask one question, give the options, say which one you recommend, and wait.
 
 ## Output
 
-Write this block in step 14, after steps 11-13 ran, or when every task left is blocked. Writing it does not end the run: if all tasks are done, open `clear-coding:finishing-a-development-branch` next.
+Step 14 prints this block with `work.py report`, after steps 11-13 ran, or when every task left is blocked. It does not end the run when all tasks are done: `clear-coding:finishing-a-development-branch` comes next.
 
 ```
 Result: <one sentence: <n> of <m> tasks done; blocked tasks and failed checks first>
-Plan: <plan path>
-Progress: <the Progress line from `W waves <plan>`, copied>
+Plan: <plan>
+Progress: <plan progress>
 Tasks:
 - Task <n>: <title> - done - Verify `<command>` -> <the output line that shows the pass> - <commit hash | not committed: on main>
 - Task <n>: <title> - blocked - <cause in one line>
-Files changed: <`git status --short`, copied; "clean" if empty>
+Files changed: <git status --short>
 Checks: <each `Checks run` line from clear-coding:verification-before-completion, copied | not run: every task left is blocked>
 Review: <the Verdict line from clear-coding:requesting-code-review, and each critical or important finding fixed or answered | not run: every task left is blocked>
 Open: <blocked tasks, TEST_SUSPECT lines, tests you think are missing, minor review findings, unanswered questions, uncommitted work | nothing>
-Next: <the skill you open next, or the question for the user>
+Notes: <one line the user must know | none>
+Next: <clear-coding:finishing-a-development-branch | nothing: every task left is blocked>
 ```
 
 Example:
@@ -104,13 +107,14 @@ Example:
 ```
 Result: Both tasks are done, the full suite passes and the review found nothing left to fix.
 Plan: work/plans/2026-11-03-config-loader.md
-Progress: 2/2 done. auto_execute: true
+Progress: 2/2 tasks done
 Tasks:
 - Task 1: parse file - done - Verify `python3 -m unittest tests.test_config -v` -> "Ran 3 tests ... OK" - 4f2a9c1
 - Task 2: env override - done - Verify `python3 -m unittest discover -s tests` -> "Ran 9 tests ... OK" - 8b01d7e
-Files changed: M work/plans/2026-11-03-config-loader.md
+Files changed:  M work/plans/2026-11-03-config-loader.md
 Checks: all tests pass: `python3 -m unittest discover -s tests` -> EXIT CODE 0; "Ran 9 tests in 0.004s", "OK"
 Review: Verdict: ready. 1 finding fixed (missing None check in load_env)
 Open: nothing
+Notes: none
 Next: clear-coding:finishing-a-development-branch
 ```

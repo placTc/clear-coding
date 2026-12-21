@@ -1,4 +1,4 @@
-"""Tests for plugins/clear-coding/scripts/skill_lint.py: script names without their full path.
+"""Tests for plugins/clear-coding/scripts/skill_lint.py: script names without their full path, resume steps.
 
 Run: cd <repo> && python3 -m unittest discover -s testing/tests -v
 """
@@ -34,6 +34,38 @@ class ScriptPathTest(unittest.TestCase):
 
     def test_other_python_files_are_not_scripts(self):
         self.assertEqual(self.errors("Edit `app/tool.py` and `setup.py`.\n"), [])
+
+
+
+HEAD = "---\nname: s\ndescription: Use when testing.\n---\n"
+
+
+class ResumeTest(unittest.TestCase):
+    """A skill with '## Stop and ask' must say how the user's answer resumes the run."""
+
+    def errors(self, stop, steps="1. Do it. Done when: done.\n"):
+        with tempfile.TemporaryDirectory() as tmp:
+            repo = Path(tmp)
+            (repo / "plugins/p/skills/s").mkdir(parents=True)
+            text = f"{HEAD}## Steps\n\n{steps}\n## Stop and ask\n\n{stop}\n## Output\n\n```\nResult: <x>\n```\n"
+            (repo / "plugins/p/skills/s/SKILL.md").write_text(text)
+            errors, _ = skill_lint.lint(repo)
+        return [e for e in errors if "resumes the run" in e]
+
+    def test_a_question_without_a_resume_step_is_an_error(self):
+        self.assertEqual(len(self.errors("- No test command: ask for it.\n")), 1)
+
+    def test_a_next_line_or_a_step_about_the_answer_is_enough(self):
+        self.assertEqual(self.errors("- No test command: ask for it. `Next: waiting for your answer, then step 1`\n"), [])
+        self.assertEqual(self.errors("- Ask.\n", steps="1. Read the user's answer. Done when: read.\n"), [])
+
+    def test_a_stop_and_ask_heading_inside_a_fence_does_not_count(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            repo = Path(tmp)
+            (repo / "plugins/p/skills/s").mkdir(parents=True)
+            (repo / "plugins/p/skills/s/SKILL.md").write_text(HEAD + "## Steps\n\n```markdown\n## Stop and ask\n- x\n```\n")
+            errors, _ = skill_lint.lint(repo)
+        self.assertEqual([e for e in errors if "resumes the run" in e], [])
 
 
 if __name__ == "__main__":

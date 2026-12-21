@@ -83,10 +83,11 @@ In the feature chain (`${CLAUDE_PLUGIN_ROOT}/reference/workflow.md`), plan tasks
 7. Repeat steps 4 to 6 for the next test in the list. Keep a status on every line: `todo`, `red`, `green` or `dropped: <reason>`. Done when: no line is `todo` or `red`.
 8. Prune. Check every test you added in this task against the step 3 lists again. Merge tests that take the same code path, delete ones that fail a check, and remove debug prints, temp files and commented-out code you added. Run the whole suite. Done when: it passes, and `git status --short` lists only files the task needs.
    - Touch only tests you added in this task. Never delete or change an older test here.
-9. Report and hand off. Use the first row that matches. Done when: that row is done, and every result line in the Output block is copied from real output.
-   - A plan task started this skill: run `git status --short`, write the Output block, then return to the skill that runs the plan (`clear-coding:subagent-driven-development` or `clear-coding:executing-plans`).
-   - A step of another skill sent you here (not `clear-coding:brainstorming`: it hands over for good): run `git status --short`, write the Output block, then go back to that skill's next step.
-   - None of the above: open `clear-coding:verification-before-completion` and follow it; its `Next:` line is `back to clear-coding:test-driven-development step 9`. Then run `git status --short` and write the Output block below its block, with `Next: nothing` and no text of yours before, between or after the two blocks. This block is the last one of your turn.
+9. Hand back or verify. Use the first row that matches. Done when: that row is done, and every result line you wrote is copied from real output.
+   - A plan task started this skill: run `git status --short`, write the Output block yourself, then return to the skill that runs the plan (`clear-coding:subagent-driven-development` or `clear-coding:executing-plans`).
+   - A step of another skill sent you here (not `clear-coding:brainstorming`: it hands over for good): run `git status --short`, write the Output block yourself, then go back to that skill's next step.
+   - None of the above: open `clear-coding:verification-before-completion` and follow it; its `Next:` line is `back to clear-coding:test-driven-development step 9`. Then go to step 10.
+10. Print the report and reply with it. Run `python3 "${CLAUDE_PLUGIN_ROOT}/scripts/work.py" report test-driven-development`. Your reply is the lines it printed after its first line, with every `<...>` filled in, and nothing before or after them. Done when: your reply starts with `Result:`, no `<...>` is left, `Next:` is `nothing`, and you made no tool call after the report command.
 
 ## Stop and ask
 
@@ -97,10 +98,10 @@ In the feature chain (`${CLAUDE_PLUGIN_ROOT}/reference/workflow.md`), plan tasks
   2. Change its expected value to the new rule.
   3. Keep the old behaviour: the request is wrong.
 
-  End your turn with the question and the Output block filled so far (`Next: waiting for your answer`). Edit that test only after the user picks 1 or 2. Then, in that same turn, run the whole suite, finish every test line still `todo` (steps 4 to 7), and do steps 8 and 9. Your reply ends with the full Output block again: every `Tests:` line with its final status, both `Commands:` lines, `Files changed`, `Open` and `Next`. If you are a subagent, put the TEST_SUSPECT line in your reply and stop.
-- There is no way to run tests, and adding one needs a new dependency: ask which test tool to use.
-- A test needs a fact that neither the request nor the code gives, and a wrong guess means rework (units, a rounding rule the code does not apply yet, what an error looks like): ask one question with 2-4 options and your recommendation. A boundary word such as `over 100` is not such a fact (step 2).
-- Step 4 or step 5 still fails after 2 tries: show the command and its output, and ask how to go on.
+  End the message with the line `Next: waiting for your answer, then step 5` and end your turn. Edit that test only after the user picks 1 or 2. Then, in that same turn, run the whole suite, finish every test line still `todo` (steps 4 to 7), and do steps 8 to 10. If you are a subagent, put the TEST_SUSPECT line in your reply and stop.
+- There is no way to run tests, and adding one needs a new dependency: ask which test tool to use. `Next: waiting for your answer, then step 1`
+- A test needs a fact that neither the request nor the code gives, and a wrong guess means rework (units, a rounding rule the code does not apply yet, what an error looks like): ask one question with 2-4 options and your recommendation. A boundary word such as `over 100` is not such a fact (step 2). `Next: waiting for your answer, then step 2`
+- Step 4 or step 5 still fails after 2 tries: show the command and its output, and ask how to go on. `Next: waiting for your answer, then step 4`
 
 ## Hard rules
 
@@ -112,10 +113,10 @@ In the feature chain (`${CLAUDE_PLUGIN_ROOT}/reference/workflow.md`), plan tasks
 
 ## Output
 
-End every turn of this skill with this block, including the turn after the user answers a TEST_SUSPECT question. Write one `TEST_SUSPECT:` line per suspect test, at the start of the line, or leave that line out.
+The report that ends the skill. Step 10 prints it with `work.py report`: it is your final reply. A plan task, or a step of another skill, writes it yourself in step 9 and goes back. A Stop-and-ask question is its own message and does not end with this block.
 
 ```
-Result: <one sentence: what works now and whether the whole suite passes; a failure or a TEST_SUSPECT question comes first>
+Result: <one sentence: what works now and whether the whole suite passes; a failure or an open TEST_SUSPECT comes first>
 Tests:
 1. <name> - proves <...> - green | dropped: <reason> | TEST_SUSPECT
    RED: `<failure line copied from the run>` | passed at once: broke <how>, saw it fail, undid it
@@ -125,8 +126,9 @@ Commands:
 - `<command>` (before any change) -> <summary line copied>
 - `<command>` (after the last edit) -> <summary line copied>
 Files changed (git status --short):
-<copied lines>
+<git status --short>
 Open: <tests that failed before you started, questions, or "nothing">
-TEST_SUSPECT: <path:line> <test name> <reason>
-Next: back to the plan runner | back to <skill> step <n> | waiting for your answer | nothing
+TEST_SUSPECT: <path:line> <test name> <reason> | none
+Notes: <one line the user must know | none>
+Next: <back to the plan runner | back to <skill> step <n> | nothing>
 ```

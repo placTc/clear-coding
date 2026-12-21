@@ -107,15 +107,15 @@ This skill sits between `clear-coding:brainstorming` and `clear-coding:writing-p
 
 ## Stop and ask
 
-Ask one question, give 2-4 options, say which one you recommend, and end your turn.
+Ask one question, give 2-4 options, say which one you recommend, end the message with the `Next:` line of its row, and end your turn. Step 13 handles replies to the approval message.
 
-- The handoff names a file, function or command that is not in the repo: ask whether it is new or which existing one is meant.
-- A requirement cannot be made testable from what you know: ask for the exact value.
-- A requested change conflicts with another requirement: name both and ask which one wins.
-- A review finding in step 10 shows two lines of Requirements, Out of scope or Decisions that cannot both be true, or an untestable requirement: quote the spec lines and ask which one is right, or for the exact value.
-- `work.py settings` printed `ERROR:`: show its `ERROR:` lines and ask the user to run the `Fix:` command in them, or to correct or delete `work/settings.json`.
-- The user wants to change a spec that already says `status: approved`: ask whether to reopen it (the plan is then redone) or to leave it and start new work.
-- `check-spec` failed after 2 fixes, or `approve-spec` failed twice: show its `ERROR:` lines and ask how to go on.
+- The handoff names a file, function or command that is not in the repo: ask whether it is new or which existing one is meant. `Next: waiting for your answer, then step 2`
+- A requirement cannot be made testable from what you know: ask for the exact value. `Next: waiting for your answer, then step 5`
+- A requested change conflicts with another requirement: name both and ask which one wins. `Next: waiting for your answer, then step 14`
+- A review finding in step 10 shows two lines of Requirements, Out of scope or Decisions that cannot both be true, or an untestable requirement: quote the spec lines and ask which one is right, or for the exact value. `Next: waiting for your answer, then step 10`
+- `work.py settings` printed `ERROR:`: show its `ERROR:` lines and ask the user to run the `Fix:` command in them, or to correct or delete `work/settings.json`. `Next: waiting for your answer, then step 8`
+- The user wants to change a spec that already says `status: approved`: ask whether to reopen it (the plan is then redone) or to leave it and start new work. `Next: waiting for your answer, then step 14`
+- `check-spec` failed after 2 fixes, or `approve-spec` failed twice: show its `ERROR:` lines and ask how to go on. `Next: waiting for your answer, then step 11`
 
 ## Hard rules
 

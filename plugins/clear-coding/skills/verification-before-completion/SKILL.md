@@ -63,20 +63,21 @@ A claim is anything you are about to say is true: "tests pass", "the bug is fixe
    | It is in code you changed in this session, and your task is to make that code work | Open `clear-coding:systematic-debugging`, fix the root cause, then start this skill again at step 1. At most 2 rounds. Then report it as failing. |
    | Anything else: the user's own changes, a file you did not touch, or the user only asked you to check | Do not fix it. Write it under "Not done / open" with its copied failure line. Say whether its file is in `git status --short`. |
 
-7. Write the report from steps 4 and 5 only. Copy, do not paraphrase. Done when: the Output block is in your reply, its changed-files lines equal the `git status --short` output, and every check line has an `EXIT CODE` from step 4.
+7. Pick where the report goes. Done when: you followed the first row that matches.
+   - You opened this skill while following a step of another skill (that step names `clear-coding:verification-before-completion`, for example finishing step 2 or test-driven-development step 9): write the Output block yourself, from steps 4 and 5 only, with `Next: back to clear-coding:<that skill> step <that step's number>`. Then, in the same turn, go back to that skill at its next step and give it the `Checks run` lines. Do that step right away: the `Next: back to ...` line is never the last line of your turn.
+   - Otherwise (the user asked for this check, or the skill table in `core.md` sent you here): go to step 8.
+8. Print the report and reply with it. Run `python3 "${CLAUDE_PLUGIN_ROOT}/scripts/work.py" report verification-before-completion`. Your reply is the lines it printed after its first line, with every `<...>` filled in from steps 4-6, and nothing before or after them. Done when: your reply starts with `Result:`, no `<...>` is left, and you made no tool call after the report command.
    - If anything failed, was not run or is not proven, the `Result:` line says that first, in plain words. Example: `Not everything passes: 1 of 48 tests fails (exports CSV with commas).`
    - A claim with no passing proof is listed as `not proven: <claim>`. Never soften it ("should work", "looks fine", "almost all pass").
-   - If you opened this skill while following a step of another skill (that step names `clear-coding:verification-before-completion`, for example finishing step 2 or test-driven-development step 9): write the block with `Next: back to clear-coding:<that skill> step <that step's number>`. Then, in the same turn, go back to that skill at its next step and give it the `Checks run` lines. Do that step right away: the `Next: back to ...` line is never the last line of your turn.
-   - Otherwise (the user asked for this check, or the skill table in `core.md` sent you here): the Output block is your final reply, with `Next: nothing` or your question.
 
 ## Stop and ask
 
-Ask one question, say what you checked, and wait.
+Ask one question, say what you checked, and end the message with the `Next:` line of its row. Then end your turn.
 
-- No source names a command for a claim. Ask: "Which command proves <claim>? I found none in <the files you checked>."
-- A proof cannot run here: a tool is missing, or it needs network, `sudo`, a secret, a running service or a device. Ask how to run it, or whether to report the claim as `not proven`. A build, lint, format or docs check that cannot run is not a question: it is `not proven` (step 4).
-- "Works in the app" and you cannot start the app. Ask the user to try it: say exactly what to do and what they should see. Until they confirm, the claim stays `not proven`.
-- A failure in your own code is still there after 2 rounds of `clear-coding:systematic-debugging`. Show the failure lines and ask how to go on.
+- No source names a command for a claim. Ask: "Which command proves <claim>? I found none in <the files you checked>." `Next: waiting for your answer, then step 4`
+- A proof cannot run here: a tool is missing, or it needs network, `sudo`, a secret, a running service or a device. Ask how to run it, or whether to report the claim as `not proven`. A build, lint, format or docs check that cannot run is not a question: it is `not proven` (step 4). `Next: waiting for your answer, then step 4`
+- "Works in the app" and you cannot start the app. Ask the user to try it: say exactly what to do and what they should see. Until they confirm, the claim stays `not proven`. `Next: waiting for your answer, then step 5`
+- A failure in your own code is still there after 2 rounds of `clear-coding:systematic-debugging`. Show the failure lines and ask how to go on. `Next: waiting for your answer, then step 6`
 
 ## Hard rules
 
@@ -88,19 +89,19 @@ Ask one question, say what you checked, and wait.
 
 ## Output
 
-Write this block every time, even when every check failed. It is your final reply, or, if a step of another skill sent you here, you go on with that skill after it (step 7); that skill's step says where its own block goes.
+The report, written every time, even when every check failed. Step 8 prints it with `work.py report`: it is your final reply. If a step of another skill sent you here, write it yourself in step 7 and go on with that skill.
 
 ```
 Result: <one plain sentence. Anything failed, not run or not proven comes first.>
 Changed files (git status --short):
-<every line, copied exactly; "clean" if it printed nothing>
-<last line of `git diff --stat`, copied>
+<git status --short>
+<git diff --stat>
 Checks run:
 - <claim>: `<command>` -> EXIT CODE <n>; <result lines, copied>
 Not done / open:
-- <failing check and its failure line | leftover at path:line | not proven: <claim> | not run (user asked): <check> | doc not updated: <path> | reproduction: not given>
-- or "nothing"
-Next: <back to clear-coding:<skill> step <n> | your question from "Stop and ask" | nothing>
+- <failing check and its failure line | leftover at path:line | not proven: <claim> | not run (user asked): <check> | doc not updated: <path> | reproduction: not given | nothing>
+Notes: <one line the user must know | none>
+Next: <back to clear-coding:<skill> step <n> | nothing>
 ```
 
 Example:
@@ -118,5 +119,6 @@ Checks run:
 Not done / open:
 - exports CSV with commas fails: "expected 'a;b' to equal 'a,b'" (test/export.test.js is not in git status)
 - leftover: src/login.js:42 console.log("token", token)
+Notes: none
 Next: nothing
 ```

@@ -68,24 +68,26 @@ A subagent is a helper model you start with a tool call (in Claude Code: `Task` 
    - If the format is wrong: send a new reviewer the same brief, with one more last line: `Your previous reply broke the reply format: <what was wrong>. Follow the format exactly.` At most 2 reviewers in total. If the second reply is also wrong, do the self-review from step 5.
    - If `VERDICT: ready` comes with a critical or important finding: treat the verdict as `not ready`.
 
-7. Hand off the findings. Number them 1, 2, 3 in the order of the reply, and copy each finding line word for word. Done when: you did what the first matching row says.
+7. Print the report and hand off the findings. Number the findings 1, 2, 3 in the order of the reply, and copy each finding line word for word. Run `python3 "${CLAUDE_PLUGIN_ROOT}/scripts/work.py" report requesting-code-review` and write the lines it printed after its first line as your message, with every `<...>` filled in, and nothing before or after them. Done when: the filled report is in your reply with no `<...>` left, and you did what the first matching row says.
 
    | Situation | Do |
    |---|---|
-   | FINDINGS is `none`, or every finding is minor | Write the Output. If another skill opened this one, go on with that skill's next step. |
-   | You made the changes in this session (a plan run, a calling skill), or the user asked you to fix the findings | Write the Output. Then open `clear-coding:receiving-code-review` with no args (the skill reads args as the user's words) and handle the critical and important findings of your Output, critical ones first. Handle them before the next task or skill. List minor ones under "Open"; fix them only if the user asks. |
-   | The user asked only for a review | Write the Output, ending with the question in its `Next:` line. Edit nothing. End your turn. When the user answers, go to step 8. |
+   | FINDINGS is `none`, or every finding is minor | If another skill opened this one, go on with that skill's next step. Otherwise the report is your final reply. |
+   | You made the changes in this session (a plan run, a calling skill), or the user asked you to fix the findings | Open `clear-coding:receiving-code-review` with no args (the skill reads args as the user's words) and handle the critical and important findings of your report, critical ones first. Handle them before the next task or skill. List minor ones under "Open"; fix them only if the user asks. |
+   | The user asked only for a review | The report ends with the question in its `Next:` line. Edit nothing. End your turn. When the user answers, go to step 8. |
 
-8. Hand the user's answer to `clear-coding:receiving-code-review`. This step starts the turn after your question, also when the answer is a direct order such as "fix 1 and 3" or "just fix the discount bug". Done when: your first tool call in that turn is the `Skill` tool with `clear-coding:receiving-code-review`, before any Read, Edit or Bash call, and you gave it the findings the user chose, copied from your Output.
+8. Hand the user's answer to `clear-coding:receiving-code-review`. This step starts the turn after your question, also when the answer is a direct order such as "fix 1 and 3" or "just fix the discount bug". Done when: your first tool call in that turn is the `Skill` tool with `clear-coding:receiving-code-review`, before any Read, Edit or Bash call, and you gave it the findings the user chose, copied from your report.
    - That skill checks each finding against the code and adds a test that fails without the fix. Editing the code yourself skips both.
    - If the user chose no finding: edit nothing and say so in one line.
 
 ## Stop and ask
 
-- Step 1 found no base branch. Ask: "Which branch will this merge into?" Offer the names `git branch --list` prints, and recommend the one this branch was created from if you know it.
-- Step 3 found no requirements and there are no commits. Ask: "What must this change do?" Offer two or three readings of the change and recommend one.
-- The reviewer changed files (step 6). Show `git status --short` and `git diff --stat`, and ask whether to keep or undo those changes.
-- The user asked only for a review and a finding is critical or important: ask which findings to fix (step 7). Recommend all critical and important ones.
+End each question message with the `Next:` line of its row, and end your turn.
+
+- Step 1 found no base branch. Ask: "Which branch will this merge into?" Offer the names `git branch --list` prints, and recommend the one this branch was created from if you know it. `Next: waiting for your answer, then step 1`
+- Step 3 found no requirements and there are no commits. Ask: "What must this change do?" Offer two or three readings of the change and recommend one. `Next: waiting for your answer, then step 3`
+- The reviewer changed files (step 6). Show `git status --short` and `git diff --stat`, and ask whether to keep or undo those changes. `Next: waiting for your answer, then step 6`
+- The user asked only for a review and a finding is critical or important: the report of step 7 asks which findings to fix on its `Next:` line. Recommend all critical and important ones. Step 8 takes the answer.
 
 ## Hard rules
 
@@ -97,11 +99,11 @@ A subagent is a helper model you start with a tool call (in Claude Code: `Task` 
 
 ## Output
 
-Write this block when the review is done: it is your final reply, or, if another skill opened this one, the message before you go on with it. If the `Next:` line asks a question, it is the last line of your reply. Write nothing after the block.
+Step 7 prints this block with `work.py report` when the review is done: it is your final reply, or, if another skill opened this one, the message before you go on with it.
 
 ```
 Result: <one sentence: the verdict and the most severe finding>
-Review: <current branch> into <base branch>, range <BASE short hash>..<HEAD short hash>, <n> files<, plus uncommitted changes>
+Review: <git branch --show-current> into <base branch>, range <BASE short hash>..<HEAD short hash>, <n> files<, plus uncommitted changes>
 Requirements: <spec path | user's words: "<quote>" | none written: commit messages>
 Reviewer: subagent | self-review (no subagent tool)
 Findings:
@@ -109,7 +111,8 @@ Findings:
 2. ...
 Verdict: <ready | not ready>
 Open: <minor findings left as they are, anything the user must decide | nothing>
-Next: <clear-coding:receiving-code-review for findings <numbers> | the next skill | clear-coding:receiving-code-review for the findings you choose. Which findings should I fix? I recommend <numbers>.>
+Notes: <one line the user must know | none>
+Next: <clear-coding:receiving-code-review for findings <numbers> | the next skill | nothing | clear-coding:receiving-code-review for the findings you choose. Which findings should I fix? I recommend <numbers>.>
 ```
 
 Example:
@@ -124,5 +127,6 @@ Findings:
 2. minor | billing/invoice.py:51 | the name "amt" is unclear | rename it to "amount"
 Verdict: not ready
 Open: finding 2 (minor)
+Notes: none
 Next: clear-coding:receiving-code-review for the findings you choose. Which findings should I fix? I recommend 1.
 ```

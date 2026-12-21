@@ -54,8 +54,8 @@ A review comment is a claim about the code, not an order. It can be wrong. The c
 6. Write the reason for each `disagree` item: the technical reason in one sentence, plus the evidence. Done when: each `disagree` row has both, and a person could check it without asking you.
    - Good: `Kept. load_config is called at app/main.py:12 and app/worker.py:40 (grep -rn "load_config" .).`
    - Bad: `You're absolutely right that this looks unused, but ...`
-7. Report. Write the Output block. Under "Questions", write one question for each `question` item, with 2-4 options and the one you recommend. Done when: the Output block is in your reply.
-   - If there are questions: end your turn and wait for the answer.
+7. Print the report. Run `python3 "${CLAUDE_PLUGIN_ROOT}/scripts/work.py" report receiving-code-review` and write the lines it printed after its first line as your message, with every `<...>` filled in, and nothing before or after them. Under "Questions", write one question for each `question` item, with 2-4 options and the one you recommend. Done when: the filled report is in your reply and no `<...>` is left.
+   - If there are questions: its `Next:` line is `waiting for your answer, then step 8`. End your turn.
    - If there are none and another skill opened this one: go back to that skill's next step in this same reply. If that skill is `clear-coding:requesting-code-review`, it has no step left: go back to the skill that opened it, at its next step. If no skill opened it, this Output block is your final reply.
 8. Handle answers and pushback: a later message from the user, or a reviewer's reply the user passes on. One message can have several parts, for example an answer to #3 and "are you sure?" about #2. Find the row for each part in the table below and do what each row says. Then run steps 3-7 again for every item whose verdict changed or that no longer waits. Done when: the Output block is sent again with every row up to date.
 
@@ -71,11 +71,13 @@ A review comment is a claim about the code, not an order. It can be wrong. The c
 
 ## Stop and ask
 
-- The feedback is somewhere you cannot read. Ask the user to paste it or save it to a file.
-- You find no test command. Ask which command proves the code still works.
-- An item has the verdict `question`. Ask in the Output block (step 7). Never implement it, or an item that depends on it, before the answer.
-- A fix needs a file or a change that the comment does not cover. Ask before you make it.
-- An existing test looks wrong. Write `TEST_SUSPECT: <path:line> <reason>` and ask. Do not edit the test.
+End each question message with the `Next:` line of its row, and end your turn.
+
+- The feedback is somewhere you cannot read. Ask the user to paste it or save it to a file. `Next: waiting for your answer, then step 1`
+- You find no test command. Ask which command proves the code still works. `Next: waiting for your answer, then step 2`
+- An item has the verdict `question`. Ask in the report (step 7); step 8 takes the answer. Never implement it, or an item that depends on it, before the answer.
+- A fix needs a file or a change that the comment does not cover. Ask before you make it. `Next: waiting for your answer, then step 5`
+- An existing test looks wrong. Write `TEST_SUSPECT: <path:line> <reason>` and ask. Do not edit the test. `Next: waiting for your answer, then step 5`
 
 ## Hard rules
 
@@ -87,7 +89,7 @@ A review comment is a claim about the code, not an order. It can be wrong. The c
 
 ## Output
 
-Send this block at the end of every turn of this skill, also when the turn ends with a question. Copy "Tests" from your last run and "Files changed" from `git status --short`.
+Step 7 prints this block with `work.py report` at the end of every turn of this skill, also when the turn ends with a question. Copy "Tests" from your last run.
 
 ```
 Result: <one sentence: how many items you fixed, disagreed with or asked about, and whether the tests pass>
@@ -97,10 +99,12 @@ Review: <where the feedback came from: file path, "your message" or "reviewer su
 | <n> | <one-line restatement> | fix / disagree / question | <path:line, or `command` -> output line> | <what you changed / kept / waits for #<n> / blocked: <line> / waiting for your answer> |
 Tests: `<test command>` -> <summary line, copied>
 Files changed (git status --short):
-<copied lines, or "none">
+<git status --short>
 Questions:
 - #<n>: <question> Options: 1) ... 2) ... I recommend <n> because <reason>.
 <or "none">
+Notes: <one line the user must know | none>
+Next: <waiting for your answer, then step 8 | back to <skill> step <n> | nothing>
 ```
 
 Example:
@@ -120,4 +124,6 @@ Files changed (git status --short):
  M tests/test_orders.py
 Questions:
 - #4: Which format do you mean? Options: 1) DD.MM.YYYY 2) Unix timestamps 3) both. I recommend 1 because the files in data/ use it.
+Notes: none
+Next: waiting for your answer, then step 8
 ```

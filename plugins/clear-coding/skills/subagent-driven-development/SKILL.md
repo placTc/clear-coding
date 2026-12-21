@@ -61,8 +61,8 @@ Terms used below:
     - Run `git branch --show-current`. If it prints `main`, `master` or nothing: do not commit, unless the user told you in this conversation to commit there. Note `not committed: on <branch>` for the Output.
     - Otherwise, for each passed task, one task at a time: run `git add -- <the task's changed files>`, then `git commit -m "Task <n>: <task title>" -- <the same files>`, then `git show --stat HEAD`. It must list only that task's files. If it lists any other file: stop and ask. The user's `approve` or "run the plan" is their request for these task commits: make them without asking.
     - Never commit a blocked task. Leave its changes in place.
-12. Report. Run `W waves <plan>`, `git diff --name-only <start commit>` (committed and uncommitted changes since step 2) and `git status --short`, then print the Output block. Print it before you open any other skill: it reports the runs you made in steps 8 and 9, so it needs no new check first. Done when: the Output block is in your reply.
-    - If any task is blocked: stop and ask.
+12. Print the report. Run `python3 "${CLAUDE_PLUGIN_ROOT}/scripts/work.py" report subagent-driven-development --plan <plan> --start <start commit>`. Write the lines it printed after its first line as your message, with every `<...>` filled in from steps 4-11, and nothing before or after them. Print it before you open any other skill: it reports the runs you made in steps 8 and 9, so it needs no new check first. Done when: the filled report is in your reply and no `<...>` is left.
+    - If any task is blocked: its `Open:` line holds the question from "Stop and ask", its `Next:` line is `waiting for your answer, then step 3`, and it is your final reply. End your turn.
 13. Hand off. Open these skills one after another, in this order. When one ends, come back to this list and open the next one, even if its Output ends with `Next: nothing`. Ask the user something only when the open skill's own "Stop and ask" matches. Never ask "shall I continue?". Done when: the menu of `clear-coding:finishing-a-development-branch` is in your reply.
     1. `clear-coding:verification-before-completion`.
     2. `clear-coding:requesting-code-review` for all changes since the start commit (`git diff <start commit>` plus the new `??` files). Its step 7 opens `clear-coding:receiving-code-review` for the `critical` and `important` findings: finish that skill before item 3, and do not open it a second time.
@@ -71,10 +71,12 @@ Terms used below:
 
 ## Stop and ask
 
-- `W check` printed problems. Show them. Ask: fix the plan with `clear-coding:writing-plans` (recommended), or stop here.
-- At step 2, a changed file is on the `- Files:` line of a `todo` task only. Show it. Ask: "`<path>` already has changes, and Task <n> will edit it. Options: 1) commit or stash it yourself, then say continue (recommended), 2) continue and let Task <n> build on it, 3) stop here."
-- `W next` printed `auto_execute is false` and the user did not ask to run or execute this plan. Say that auto_execute is false (plan only, or auto-run is off in the settings), and that replying "run the plan" starts it.
-- A task is blocked when you reach step 12. Show each blocked task with its reason: the failing Verify output, the open findings, or the implementer's `BLOCKED` or `TEST_SUSPECT` line. Ask: fix it yourself and say "continue" (then run `W set <plan> <n> todo` and go to step 3), change the plan with `clear-coding:writing-plans`, or stop here.
+End each question message with the `Next:` line of its row, and end your turn.
+
+- `W check` printed problems. Show them. Ask: fix the plan with `clear-coding:writing-plans` (recommended), or stop here. `Next: waiting for your answer, then step 1`
+- At step 2, a changed file is on the `- Files:` line of a `todo` task only. Show it. Ask: "`<path>` already has changes, and Task <n> will edit it. Options: 1) commit or stash it yourself, then say continue (recommended), 2) continue and let Task <n> build on it, 3) stop here." `Next: waiting for your answer, then step 3`
+- `W next` printed `auto_execute is false` and the user did not ask to run or execute this plan. Say that auto_execute is false (plan only, or auto-run is off in the settings), and that replying "run the plan" starts it. `Next: waiting for your answer, then step 3`
+- A task is blocked when you reach step 12. In the report, show each blocked task with its reason: the failing Verify output, the open findings, or the implementer's `BLOCKED` or `TEST_SUSPECT` line. Ask: fix it yourself and say "continue" (then run `W set <plan> <n> todo` and go to step 3), change the plan with `clear-coding:writing-plans`, or stop here. `Next: waiting for your answer, then step 3`
 
 ## Hard rules
 
@@ -86,18 +88,19 @@ Terms used below:
 
 ## Output
 
-Print this in step 12, after the last wave and before you open any other skill. Copy numbers and file lists from command output.
+Step 12 prints this block with `work.py report`, after the last wave and before you open any other skill. Copy numbers from command output.
 
 ```
 Result: <one sentence: <done> of <total> tasks done; blocked tasks first>
-Plan: <plan>  (<done>/<total> tasks done, from `W waves`)
+Plan: <plan>  (<plan progress>)
 Waves:
 - Wave <k> (parallel | one at a time: <reason> | single task): Task <n>, Task <n>
 Tasks:
 - Task <n>: done | blocked. Verify: `<command>` -> EXIT CODE <code>. Review: <c> critical, <i> important, <m> minor. Fix rounds: <0-2>. Commit: <hash | not committed: on <branch>>.
-Start commit: <hash from step 2>
+Start commit: <start commit>
 Changed files:
-<output of `git diff --name-only <start commit>`, then the `??` lines of `git status --short`, copied as is>
-Open: <minor findings, notes from step 7, reasons for blocked tasks, or "nothing">
-Next: <"clear-coding:verification-before-completion, then the rest of step 13" | your question from "Stop and ask">
+<changed since start commit>
+Open: <minor findings, notes from step 7, reasons for blocked tasks and the question from "Stop and ask", or "nothing">
+Notes: <one line the user must know | none>
+Next: <clear-coding:verification-before-completion, then the rest of step 13 | waiting for your answer, then step 3>
 ```

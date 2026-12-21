@@ -85,7 +85,7 @@ This skill is the first step of the chain in `${CLAUDE_PLUGIN_ROOT}/reference/wo
 
 ## Stop and ask
 
-These questions count toward the limit of 5. Use the question format from step 4.
+These questions count toward the limit of 5. Use the question format from step 4, unchanged: the answer goes back to step 4, and you record it there.
 
 - The request holds two or more features that could ship separately: ask which one to do first, and recommend one. Brainstorm only that one.
 - The request goes against a doc, an ADR, or behaviour that other code depends on: quote it with `path:line` and ask whether to change it, work around it, or drop the request.

@@ -28,7 +28,7 @@ A worktree is a second checkout of the same repo in its own folder, with its own
    - `git worktree list`: the path on its first line is `<main path>`, the main checkout. With worktree: no, it is the same as `<top>`.
 2. Run the full test suite through `clear-coding:verification-before-completion`. First open it with the Skill tool, even if you already know the test command. Then follow it to run every test of the project, not only the tests of the last task. Run them even if the user says they passed earlier. Done when: you opened that skill with the Skill tool in this turn, and you have the exact command, its exit code and its summary line (for example `Ran 12 tests in 0.03s` and `OK`).
    - That skill says where to find the test command, and to ask if no file names one.
-   - If any test fails, or the command cannot run: stop here. Show no menu. After the verification block, with no text of yours between them, write this skill's Output block with `Option: none: tests failed` and the failing test names. Offer `clear-coding:systematic-debugging`.
+   - If any test fails, or the command cannot run: show no menu. Go to step 12 with `Option: none: tests failed`, the failing test names on the `Tests:` line, and `clear-coding:systematic-debugging` offered on the `Open:` line.
 3. Make sure the docs are updated. Done when: there is no `brain.toml`, or `brain:update-docs` showed its Output block in this session after the last code change.
    - Run `ls brain.toml "<top>/brain.toml"`. If both say `No such file`: skip this step (a non-zero exit code is expected then).
    - `clear-coding:verification-before-completion` usually ran `brain:update-docs` in step 2. If it did not, or code changed after it: open `brain:update-docs` now and follow it. It updates each doc it lists under "Docs to check".
@@ -36,7 +36,7 @@ A worktree is a second checkout of the same repo in its own folder, with its own
 4. Check for uncommitted work. Run `git status --short`. Done when: it prints nothing, or each path it prints is committed by the rule below or written down for the menu.
    - Paths you changed in this session (with Edit or Write, a command you ran, or `brain:update-docs`): run `git add` with exactly those paths, never `git add -A` or `git add .`. Then `git commit -m "<what changed, under 72 characters>"`, and `git status --short` again.
    - Every other path is not yours. Never stage, commit, stash or delete it. Write it down with what it is: `modified` (` M`), `new file` (`??`) or `deleted` (` D`).
-5. Show the menu and end your turn. Fill in the template below. Leave out the `Not committed:` line if step 4 left nothing, and the `Worktree:` line if worktree: no. Done when: your last message is the verification block from step 2 (unless an earlier message of this turn shows it), then the filled template, with no text of yours before, between or after them; it ends with the line `Reply with 1, 2, 3 or 4.`, and you made no tool call after it.
+5. Show the menu and end your turn. Fill in the template below. Leave out the `Not committed:` line if step 4 left nothing, and the `Worktree:` line if worktree: no. Done when: your last message is the filled template and nothing else (no other block, no text before or after it); it ends with the line `Reply with 1, 2, 3 or 4.`, and you made no tool call after it.
    - Do not push, merge, delete or remove anything in this turn.
 
    ```
@@ -93,17 +93,17 @@ A worktree is a second checkout of the same repo in its own folder, with its own
     - Run `git -C "<top>" status --short`. If it prints anything: do not remove the worktree. List those paths under `Open:` in the report.
     - Run `git -C "<main path>" worktree remove "<top>"`. Never add `--force`, even when git's error message suggests it.
     - The folder you were in is gone now. Run every later command with `git -C "<main path>"` or after `cd "<main path>"`.
-12. Report with the Output block. First run `git -C "<top>" status --short` (or `git -C "<main path>" status --short` if step 11 removed `<top>`) and copy what it prints. Do this after a failed push too. Done when: the `Not committed:` line is copied from that run, and every command line in the report is a command you ran in this session, with its real result.
+12. Print the report and reply with it. Run `cd "<top>" && python3 "${CLAUDE_PLUGIN_ROOT}/scripts/work.py" report finishing-a-development-branch` (`cd "<main path>"` instead if step 11 removed `<top>`). Do this after a failed push too. Your reply is the lines it printed after its first line, with every `<...>` filled in, and nothing before or after them. Done when: your reply starts with `Result:`, no `<...>` is left, every command line in it is a command you ran in this session with its real result, and you made no tool call after the report command.
 
 ## Stop and ask
 
-Ask one question, give the options, say which one you recommend, and end your turn.
+Ask one question, give the options, say which one you recommend, end the message with the `Next:` line of its row, and end your turn.
 
-- The current branch is `main`, `master` or none (detached HEAD): ask which branch to finish.
-- `<base>` is unclear (`git branch --list main master` lists both or neither): ask which branch to merge into. Recommend the one the branch was created from if `git log` shows it.
-- No file names the full test command: ask for it. Never pick a test command by guessing.
-- Option 1: the main checkout has uncommitted work, the merge has conflicts (give the file list and say the merge was aborted), or the tests fail after the merge (quote the failing lines).
-- The user's reply is not one of the menu options: show the menu again (step 6).
+- The current branch is `main`, `master` or none (detached HEAD): ask which branch to finish. `Next: waiting for your answer, then step 1`
+- `<base>` is unclear (`git branch --list main master` lists both or neither): ask which branch to merge into. Recommend the one the branch was created from if `git log` shows it. `Next: waiting for your answer, then step 1`
+- No file names the full test command: ask for it. Never pick a test command by guessing. `Next: waiting for your answer, then step 2`
+- Option 1: the main checkout has uncommitted work, the merge has conflicts (give the file list and say the merge was aborted), or the tests fail after the merge (quote the failing lines). `Next: waiting for your answer, then step 6`
+- The user's reply is not one of the menu options: show the menu again, word for word (step 6). It ends with `Reply with 1, 2, 3 or 4.`, and step 6 reads the next reply.
 
 ## Hard rules
 
@@ -115,7 +115,7 @@ Ask one question, give the options, say which one you recommend, and end your tu
 
 ## Output
 
-Write this block when the skill ends: after the chosen option, or when tests failed in step 2. For option 2 with a successful push, put the title and description from step 8 after it.
+The report, written when the skill ends: after the chosen option, or when tests failed in step 2. Step 12 prints it with `work.py report`: it is your final reply.
 
 ```
 Result: <one sentence: what happened; a failure comes first>
@@ -126,9 +126,12 @@ Docs: <one line from brain:update-docs | no brain.toml>
 Commands:
 - `<command>` -> <ok | failed: exit <code>, "<error line>" | failed: denied, "<the denial message, copied>">
 Merge request: <link | `glab mr create ...` for you to run | not created: <reason> | not asked>
+Merge request text:
+<the filled title and description template from step 8 | none>
 Worktree: <removed <path> | kept <path> | none>
-Not committed: <`git status --short`, copied | nothing>
+Not committed: <git status --short>
 Open: <what the user can do next | nothing>
+Notes: <one line the user must know | none>
 ```
 
 Example, after a failed push:
@@ -142,7 +145,10 @@ Docs: no brain.toml
 Commands:
 - `git push -u origin feature/csv-export` -> failed: exit 128, "fatal: 'origin' does not appear to be a git repository"
 Merge request: not created: the push failed
+Merge request text:
+none
 Worktree: none
-Not committed: nothing
+Not committed: clean
 Open: add a remote named origin (`git remote add origin <url>`), then choose option 2 again
+Notes: none
 ```

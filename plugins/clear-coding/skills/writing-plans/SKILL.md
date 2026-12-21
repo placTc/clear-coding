@@ -46,7 +46,7 @@ This skill is one step of the chain in `${CLAUDE_PLUGIN_ROOT}/reference/workflow
    - If it prints `Plan has problems`: fix each listed problem in the plan, then run check again. At most 3 runs in total. Then stop and report the problems that are left.
    - If `R<n> is not covered by any task`: add R<n> to the `- Requirement:` line of the task that delivers it, or add a task for it.
    - If two tasks that do not depend on each other are in different waves: they share a file. Move the shared edit into one of them or give each its own test file, then run check again (this counts toward the 3 runs).
-8. Fill in the Output block and put it in your reply to the user, never in the plan file. Copy the wave lines from the last `work.py check` output; do not retype them. Build the Coverage line from the `- Requirement:` lines. Done when: your reply contains the filled-in block, including the one `Next:` line that applies.
+8. Print the report. Run `python3 "${CLAUDE_PLUGIN_ROOT}/scripts/work.py" report writing-plans --plan <plan path>`. Write the lines it printed after its first line as your message to the user, never in the plan file, with every `<...>` filled in, and nothing before or after them. Copy the wave lines from the last `work.py check` output; do not retype them. Build the Coverage line from the `- Requirement:` lines. Done when: the filled report is in your reply, no `<...>` is left, and its `Next:` value is the one step 9 picks.
 9. Hand off, based on the `auto_execute` line in the plan header. Read it now with `grep -m1 "^auto_execute:" <plan path>`, not from memory or the settings: the header is what counts. Done when: one of these happened.
     - `auto_execute: true`: open `clear-coding:subagent-driven-development` now, without asking. If you have no subagent tool (Task or Agent): open `clear-coding:executing-plans`.
     - `auto_execute: false`: stop. Do not run `work.py next` or `work.py set`, do not start subagents and do not edit code. The Output block tells the user how to start.
@@ -82,12 +82,14 @@ This skill is one step of the chain in `${CLAUDE_PLUGIN_ROOT}/reference/workflow
 
 ## Stop and ask
 
-- The spec is not approved, or still has open questions: say so and suggest `clear-coding:writing-specs`. Never edit or approve the spec yourself.
-- A plan for this spec already exists: ask "Update the existing plan `<path>`, or replace it?" and recommend updating it.
-- The spec is unclear, contradicts the code, or a requirement cannot be tested as written: ask one question with 2-4 options and your recommendation. A changed spec needs the user's approval again.
-- A requirement needs something the spec does not mention: a new dependency, a data migration, or changes to files outside its Design.
-- The repo has no way to run tests, and adding one needs a new dependency: ask which test tool to use.
-- `work.py check` still reports problems after 3 runs: report them and stop.
+End each question message with the `Next:` line of its row, and end your turn.
+
+- The spec is not approved, or still has open questions: say so and suggest `clear-coding:writing-specs`. Never edit or approve the spec yourself. `Next: waiting for your answer, then step 1`
+- A plan for this spec already exists: ask "Update the existing plan `<path>`, or replace it?" and recommend updating it. `Next: waiting for your answer, then step 3`
+- The spec is unclear, contradicts the code, or a requirement cannot be tested as written: ask one question with 2-4 options and your recommendation. A changed spec needs the user's approval again. `Next: waiting for your answer, then step 1`
+- A requirement needs something the spec does not mention: a new dependency, a data migration, or changes to files outside its Design. `Next: waiting for your answer, then step 5`
+- The repo has no way to run tests, and adding one needs a new dependency: ask which test tool to use. `Next: waiting for your answer, then step 2`
+- `work.py check` still reports problems after 3 runs: report them and stop. `Next: waiting for your answer, then step 7`
 
 ## Hard rules
 
@@ -99,19 +101,17 @@ This skill is one step of the chain in `${CLAUDE_PLUGIN_ROOT}/reference/workflow
 
 ## Output
 
-Your final reply to the user is this block, filled in. It never goes in the plan file.
+Step 8 prints this block with `work.py report`. It never goes in the plan file. With `auto_execute: false` it is your final reply; otherwise step 9 goes on.
 
 ```
 Result: <one sentence: the plan has <n> tasks and passed the check; whether it runs now>
-Plan: work/plans/<file>.md  (<n> tasks, auto_execute: <true|false>)
-Spec: work/specs/<file>.md
-Coverage: R1 -> Task 1; R2 -> Task 2; R3 -> Task 3
+Plan: <plan>  (<n> tasks, auto_execute: <true|false>)
+Spec: <spec path, for example work/specs/2026-11-03-csv-export.md>
+Coverage: <one "R<n> -> Task <n>" per requirement, for example R1 -> Task 1; R2 -> Task 2>
 Waves:
-  Wave 1 (run these in parallel): Task 1 (...), Task 2 (...)
-  Wave 2 (single task): Task 3 (...)
+<the Wave lines of the last work.py check output, copied>
 Check: Plan OK (work.py check, <k> run(s))
-Next: <one of the two lines below>
-  Starting clear-coding:subagent-driven-development now.
-  Nothing started: auto_execute is false (plan only, or auto-run is off in the settings). Say "run the plan" to start it; I will then run: python3 "${CLAUDE_PLUGIN_ROOT}/scripts/work.py" next work/plans/<file>.md --force
+Next: <Starting clear-coding:subagent-driven-development now. | Nothing started: auto_execute is false (plan only, or auto-run is off in the settings). Say "run the plan" to start it; I will then run: python3 "${CLAUDE_PLUGIN_ROOT}/scripts/work.py" next <plan> --force>
 Open: <tests that already failed in step 2, questions, or "nothing">
+Notes: <one line the user must know | none>
 ```

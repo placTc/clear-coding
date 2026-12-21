@@ -90,7 +90,7 @@ SELECT * FROM orders WHERE customer_id = 42;  -- now reads a few rows, not the w
 
 ## Stop and ask
 
-- The file, log or output you must explain cannot be found or opened. Ask for the path, or ask the user to paste the text. Never explain it from memory.
+- The file, log or output you must explain cannot be found or opened. Ask for the path, or ask the user to paste the text. Never explain it from memory. End the message with `Next: waiting for your answer, then step 1`.
 - In every other case, answer. A fact you could not check is written as `UNKNOWN`, not turned into a question.
 
 ## Hard rules

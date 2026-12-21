@@ -68,18 +68,19 @@ Each line a "Done when" asks for (`Failing before:`, `Command:`, `Expected:`, `O
     - If the test still fails, or a new test fails: undo the fix with the Edit tool. That hypothesis is rejected. Go back to step 6, or stop and ask if it was H3.
 11. Add a guard where bad data came in, only if it is cheap. Open `${CLAUDE_SKILL_DIR}/defense-in-depth.md` and follow its table. Done when: you wrote `Guard: <path:line> - <check>` or `Guard: not needed - <reason>`, and if you added a guard, the step 10 runs passed again after it.
 12. Clean up and verify. Run `git grep -n --untracked DEBUG-TRACE` (it must print nothing). Then open `clear-coding:verification-before-completion` with the Skill tool and follow it; it sends you back here with its `Checks run` lines. Done when: those `Checks run` lines are in your message, from runs after your last edit.
-13. Report. Run `git status --short`, then write this skill's Output block. Done when: the Output block is written, with files copied from `git status --short` and results copied from your step 10 and step 12 runs.
-    - If another skill sent you here (for example `clear-coding:executing-plans`): go back to the step that sent you, right after the Output block.
+13. Report. Use the first row that matches. Done when: that row is done, with results copied from your step 10 and step 12 runs.
+    - Another skill sent you here (for example `clear-coding:executing-plans`): run `git status --short`, write the Output block yourself, and go back to the step that sent you, right after the block.
+    - Otherwise: run `python3 "${CLAUDE_PLUGIN_ROOT}/scripts/work.py" report systematic-debugging`. Your reply is the lines it printed after its first line, with every `<...>` filled in, and nothing before or after them. It starts with `Result:`, no `<...>` is left, and you make no tool call after the report command.
 
 ## Stop and ask
 
-Ask one question, give the options, say which one you recommend, and end your turn.
+Ask one question, give the options, say which one you recommend, end the message with the `Next:` line of its row, and end your turn.
 
-- You cannot reproduce the failure (step 2). Show the command, versions, inputs and logs you collected. Ask for the exact command, input or setup where it fails.
-- H3 is rejected: three hypotheses or fixes failed. Do not try a fourth. Question the approach: is an assumption wrong, does the code run somewhere other than you think, is the design itself the problem? Report each H line with its evidence. Options: 1) I look at `<the area you suspect next>`, 2) you give me `<the missing information>`, 3) we rethink `<the part of the design>`.
-- The failing test looks wrong (it contradicts the docs, the spec or the user). Write `TEST_SUSPECT: <path:line> <reason>` and ask whether the test or the code is right. Do not edit the test.
-- The root cause is in code you should not change (a dependency, generated code, a vendored file), or the fix changes a public API, a data format or a value users rely on. Ask before you change it.
-- You found no test command, or reproducing needs network, `sudo`, a secret or stopping a process. Ask how to run it.
+- You cannot reproduce the failure (step 2). Show the command, versions, inputs and logs you collected. Ask for the exact command, input or setup where it fails. `Next: waiting for your answer, then step 2`
+- H3 is rejected: three hypotheses or fixes failed. Do not try a fourth. Question the approach: is an assumption wrong, does the code run somewhere other than you think, is the design itself the problem? Report each H line with its evidence. Options: 1) I look at `<the area you suspect next>`, 2) you give me `<the missing information>`, 3) we rethink `<the part of the design>`. `Next: waiting for your answer, then step 6`
+- The failing test looks wrong (it contradicts the docs, the spec or the user). Write `TEST_SUSPECT: <path:line> <reason>` and ask whether the test or the code is right. Do not edit the test. `Next: waiting for your answer, then step 8`
+- The root cause is in code you should not change (a dependency, generated code, a vendored file), or the fix changes a public API, a data format or a value users rely on. Ask before you change it. `Next: waiting for your answer, then step 9`
+- You found no test command, or reproducing needs network, `sudo`, a secret or stopping a process. Ask how to run it. `Next: waiting for your answer, then step 1`
 
 ## Hard rules
 
@@ -91,7 +92,7 @@ Ask one question, give the options, say which one you recommend, and end your tu
 
 ## Output
 
-Write this block in step 13, or when you stop at "Stop and ask". It is your final reply unless another skill sent you here.
+Step 13 prints this block with `work.py report`: it is your final reply. If another skill sent you here, write it yourself in step 13 and go back. A Stop-and-ask question is its own message and does not end with this block.
 
 ```
 Result: <one sentence: fixed or not, and the root cause in a few words>
@@ -104,11 +105,10 @@ Proof:
 - `<test command from step 8>` -> <count line and status line, copied exactly>
 - `<full test command>` -> <count line and status line, copied exactly>
 Files changed (git status --short):
-<copied lines>
-Open: <TEST_SUSPECT lines, guards suggested but not added, questions for the user | nothing>
+<git status --short>
+Open: <TEST_SUSPECT lines, guards suggested but not added | nothing>
+Notes: <one line the user must know | none>
 ```
-
-If you stopped at "Stop and ask", write the same block with `Fix: none`, the proof you have so far, and the question under `Open`.
 
 Example:
 
@@ -125,4 +125,5 @@ Proof:
 Files changed (git status --short):
  M timeparse.py
 Open: nothing
+Notes: none
 ```
