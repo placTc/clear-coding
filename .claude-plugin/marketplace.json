@@ -1,6 +1,7 @@
 {
   "name": "clear-coding",
-  "owner": { "name": "Your team" },
+  "owner": { "name": "placTc" },
+  "description": "clear-coding: a coding workflow for Claude Code written for small, fast models, plus an optional control bar for its settings.",
   "plugins": [
     {
       "name": "clear-coding",
