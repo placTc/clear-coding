@@ -7,6 +7,8 @@ Usage: python3 eval_run.py <testing/evals/<plugin>/<skill>.md> --model <model> [
 
 1. Builds a throwaway sandbox from the eval's "## Setup" commands ($DIR = sandbox, $REPO = --repo), run from --repo.
    A line "Run in: <path>" in Setup sets the model's working directory (default $DIR).
+   If Setup writes $DIR/eval.env (KEY=VALUE lines; blank lines and # comments are skipped), every claude turn of
+   the run gets those variables, for example BRAIN_KB_ROOT=$DIR/kb.
 2. Runs `claude -p` with every plugin of --repo loaded (each plugins/*/ folder with .claude-plugin/plugin.json)
    plus each --plugin-dir, sends "## Prompt", then each "## User replies" line as the next turn of the same session.
    --repo defaults to the repo that holds this script; point it at another repo (or a frozen copy of one) to test
@@ -17,12 +19,16 @@ With --reply, a person or a driver agent plays the user: read the last reply in 
 next message. The reply loads the repo and plugins saved in summary.json; --repo or --plugin-dir replace them.
 Use it when the replies cannot be scripted in advance.
 
+Each turn in summary.json has a "form" object: "marker" is the report marker (`== <plugin> report <skill>: ... ==`)
+that the turn's last command printed, or null; "pass" says whether the turn's final reply fills that skeleton in
+(hooks/gate.py's check, the one the Stop hook uses), or is null; "problems" lists why it does not.
 Grading against "## Pass criteria" is done afterwards by a person or a grader agent, using the saved files.
 The approval gate is switched off (CLEAR_CODING_GATE=off) because nobody can click "confirm" in a headless run;
 the scripted user replies stand in for the person.
 Exit codes: 0 run completed (pass/fail is decided by grading), 1 the run itself failed.
 """
 import argparse
+import importlib.util
 import json
 import os
 import re
@@ -35,6 +41,9 @@ DENY = ["Bash(sudo *)", "Bash(kill *)", "Bash(pkill *)", "Bash(systemctl *)", "B
 LEAK = re.compile(r"｜DSML｜|<invoke |<parameter name=|<\|tool_calls")
 CJK = re.compile(r"[぀-ヿ㐀-䶿一-鿿]")
 HOME_REPO = Path(__file__).resolve().parents[3]
+_spec = importlib.util.spec_from_file_location("gate", Path(__file__).resolve().parents[1] / "hooks" / "gate.py")
+gate = importlib.util.module_from_spec(_spec)
+_spec.loader.exec_module(gate)  # the reply-form check lives in one place: the Stop hook
 
 
 def die(msg):
@@ -84,6 +93,40 @@ def plugin_dirs(repo, extra):
     return dirs
 
 
+def eval_env(sandbox):
+    """The KEY=VALUE lines of <sandbox>/eval.env, if Setup wrote one."""
+    path = Path(sandbox) / "eval.env"
+    if not path.is_file():
+        return {}
+    env = {}
+    for n, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
+        if not line.strip() or line.lstrip().startswith("#"):
+            continue
+        key, sep, value = line.partition("=")
+        if not sep or not re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]*", key.strip()):
+            die(f"{path}:{n} is not a KEY=VALUE line: {line!r}. Fix the eval's Setup so it writes lines like "
+                "BRAIN_KB_ROOT=$DIR/kb (no 'export', no spaces around '=').")
+        env[key.strip()] = value.strip()
+    return env
+
+
+def form(stdout, reply):
+    """The turn's report form: the marker its last command printed (any plugin), and whether the reply fills it in."""
+    events = []
+    for line in stdout.splitlines():
+        try:
+            event = json.loads(line)
+        except json.JSONDecodeError:
+            continue
+        if isinstance(event, dict):
+            events.append(event)
+    due = gate.report_check(events)
+    if not due:
+        return {"marker": None, "pass": None, "problems": []}
+    problems = gate.form_problems(due["skeleton"], reply)
+    return {"marker": due["marker"], "pass": not problems, "problems": problems}
+
+
 def run_turn(args, cwd, prompt, session, transcript, env):
     cmd = ["claude", "-p", prompt, "--model", args.model, "--output-format", "stream-json", "--verbose",
            "--max-turns", str(args.max_turns), "--permission-mode", "acceptEdits",
@@ -109,6 +152,7 @@ def run_turn(args, cwd, prompt, session, transcript, env):
             result = event
     if not result:
         result = {"is_error": True, "subtype": f"no result event (exit {p.returncode}): {p.stderr.strip()[-300:]}"}
+    result["form"] = form(p.stdout, result.get("result", ""))
     return result.get("session_id") or session, result
 
 
@@ -141,7 +185,7 @@ def turn_record(message, result):
             "permission_denials": result.get("permission_denials"),
             "models": sorted((result.get("modelUsage") or {}).keys()),
             "num_turns": result.get("num_turns"), "duration_ms": result.get("duration_ms"),
-            "cost_usd": result.get("total_cost_usd")}
+            "cost_usd": result.get("total_cost_usd"), "form": result.get("form")}
 
 
 def save(out, summary):
@@ -173,6 +217,7 @@ def continue_run(args):
     args.plugin_dirs = summary["plugin_dirs"] if keep else plugin_dirs(args.repo, args.plugin_dir)
     summary["repo"], summary["plugin_dirs"] = str(args.repo), args.plugin_dirs
     env = os.environ | {"DIR": str(out / "sandbox"), "REPO": str(args.repo), "CLEAR_CODING_GATE": "off"}
+    env |= eval_env(out / "sandbox")
     session, result = run_turn(args, Path(summary["cwd"]), args.reply, summary["session"], out / "transcript.jsonl", env)
     summary["session"] = session or summary["session"]
     summary["turns"].append(turn_record(args.reply, result))
@@ -221,7 +266,7 @@ def main():
         die(f"Run in: {cwd} does not exist after setup.")
 
     transcript = out / "transcript.jsonl"
-    run_env = env | {"CLEAR_CODING_GATE": "off"}
+    run_env = env | {"CLEAR_CODING_GATE": "off"} | eval_env(sandbox)
     turns, session = [], None
     for message in [strip_comments(spec["prompt"]), *replies(spec.get("user replies", ""))]:
         session, result = run_turn(args, cwd, message, session, transcript, run_env)
