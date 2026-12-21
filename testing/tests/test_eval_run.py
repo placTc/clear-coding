@@ -24,6 +24,10 @@ EVENTS = [{"type": "assistant", "message": {"content": [{"type": "tool_use", "id
                                                          "input": {"command": "brain.py report update-docs"}}]}},
           {"type": "user", "message": {"content": [{"type": "tool_result", "tool_use_id": "b1",
                                                     "content": MARKER + "\nResult: <one sentence>\nNotes: <none>"}]}}]
+END = "== end of brain report: your reply ends with the line above =="
+EVENTS_END = [EVENTS[0], {"type": "user", "message": {"content": [{"type": "tool_result", "tool_use_id": "b1",
+              "content": MARKER + "\nResult: <one sentence>\nNotes: <none>\n" + END + "\nmake: x"}]}}]
+
 EVAL = '## Setup\n\n```sh\ntouch "$DIR/file"\n```\n\n## Prompt\n\nhi\n'
 
 
@@ -95,6 +99,16 @@ class EnvAndFormTest(StubTest):
         p = self.run_eval(str(self.eval), "--model", "m", "--repo", str(self.repo), "--out", str(self.out))
         self.assertEqual(p.returncode, 1)
         self.assertIn("is not a KEY=VALUE line", p.stderr)
+
+    def test_the_end_line_ends_the_skeleton_and_a_question_is_not_checked(self):
+        events = self.out.with_name("events.jsonl")
+        events.write_text("".join(json.dumps(e) + "\n" for e in EVENTS_END))
+        self.env |= {"STUB_EVENTS": str(events), "STUB_REPLY": "Result: done\nNotes: none"}
+        self.run_eval(str(self.eval), "--model", "m", "--repo", str(self.repo), "--out", str(self.out))
+        self.assertEqual(self.summary()["turns"][0]["form"], {"marker": MARKER, "pass": True, "problems": []})
+        self.env["STUB_REPLY"] = "1. Merge\n\nReply with 1, 2, 3 or 4."
+        self.run_eval("--out", str(self.out), "--reply", "again")
+        self.assertEqual(self.summary()["turns"][1]["form"], {"marker": None, "pass": None, "problems": []})
 
     def test_form_records_the_marker_and_whether_the_reply_fills_it(self):
         events = self.out.with_name("events.jsonl")

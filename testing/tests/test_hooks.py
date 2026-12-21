@@ -200,7 +200,21 @@ class ReportFormTest(unittest.TestCase):
         pasted = user([{"type": "text", "text": "and this screenshot?"}, {"type": "image", "source": {}}])
         self.assertEqual(self.run_stop(report() + [pasted], last=question), "")
         skill_text = {"type": "user", "isMeta": True, "message": {"content": [{"type": "text", "text": "Base directory"}]}}
-        self.assert_form_block(self.run_stop(report() + [skill_text], last=question))
+        self.assert_form_block(self.run_stop(report() + [skill_text], last="Done."))
+
+    def test_a_question_turn_is_never_blocked(self):
+        self.assertEqual(self.run_stop(report(), last="1. Merge\n2. PR\n\nReply with 1, 2, 3 or 4."), "")
+        self.assertEqual(self.run_stop(report(), last="Which base?\nNext: waiting for your answer, then step 1"), "")
+        self.assert_form_block(self.run_stop(report(), last="Done. Reply with care."))
+
+    def test_output_after_the_end_line_is_not_skeleton(self):
+        end = "== end of clear-coding report: your reply ends with the line above =="
+        lines = [use("r1", "Bash", {"command": "work.py report x; make"}),
+                 result("r1", f"{MARKER}\n{SKELETON}\n{end}\nmake: x\n")]
+        reason = self.assert_form_block(self.run_stop(lines, last="Done."))
+        self.assertNotIn("make: x", reason)
+        self.assertNotIn("== end of", reason)
+        self.assertEqual(self.run_stop(lines, last=FILLED), "")
 
     def test_a_tool_call_after_the_report_means_the_run_went_on(self):
         lines = report() + [use("t6", "Skill", {"skill": "clear-coding:finishing-a-development-branch"})]

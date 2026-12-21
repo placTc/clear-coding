@@ -68,6 +68,7 @@ def needs_nudge(path):
 # A report command prints this as a line of its own, then the skeleton: `== <plugin> report <skill>: ... ==`.
 MARKER = re.compile(r"(?m)^== ([a-z0-9-]+) report ([a-z0-9-]+): your reply is exactly the lines below, "
                     r"with every <\.\.\.> filled in ==[ \t]*$")
+END = re.compile(r"(?m)^== end of [a-z0-9-]+ report\b.*$")  # the line that ends a skeleton; output after it is not part of it
 SLOT = re.compile(r"<[^<>\n]+>")
 LABEL = re.compile(r"^([A-Za-z][^:<`\n]*):(?=\s|$)")  # unindented `Label:` with no slot or code before the colon
 FORM = "clear-coding: your reply is not the report skeleton filled in."
@@ -86,6 +87,7 @@ def report_check(entries, plugin=None):
     """The report due at the end of a turn, or None. `entries` are transcript lines (session file or stream-json),
     oldest first. Due: the latest marker (of `plugin`, or any) in a Bash result after the last real user message,
     with no tool call after it but checklist updates: such a call means the run went on, so that report was not the reply.
+    The skeleton ends at the report's end line (`== end of <plugin> report ...`) when it has one.
     Returns {"marker", "plugin", "skill", "skeleton" (lines), "blocked" (FORM feedback came after it), "last_text"}."""
     bash, due, last_text = set(), None, ""
     for entry in entries:
@@ -110,8 +112,9 @@ def report_check(entries, plugin=None):
                 out = texts(part.get("content"))
                 for m in MARKER.finditer(out):
                     if plugin in (None, m.group(1)):
+                        e = END.search(out, m.end())
                         due = {"marker": m.group(0).strip(), "plugin": m.group(1), "skill": m.group(2),
-                               "skeleton": out[m.end():].strip("\n").splitlines(), "blocked": False}
+                               "skeleton": out[m.end():e.start() if e else len(out)].strip("\n").splitlines(), "blocked": False}
             elif part.get("type") == "text" and entry.get("type") == "assistant":
                 last_text = str(part.get("text", ""))
     if due:
@@ -143,6 +146,14 @@ def form_problems(skeleton, reply):
     return problems
 
 
+def is_question(reply):
+    """A question turn: the last non-empty line starts with "Next: waiting for your answer", or a line starts
+    with "Reply with " (the finishing menu). Such a reply is never checked against a report skeleton."""
+    lines = [l.strip() for l in str(reply or "").splitlines() if l.strip().strip("`")]
+    return bool(lines) and (lines[-1].startswith("Next: waiting for your answer")
+                            or any(l.startswith("Reply with ") for l in lines))
+
+
 def read_entries(path):
     entries = []
     with open(path, encoding="utf-8", errors="replace") as f:
@@ -157,9 +168,10 @@ def read_entries(path):
 
 
 def form_reason(path, last):
-    """The block reason when this turn's clear-coding report is due and the reply does not fill it in, else None."""
+    """The block reason when this turn's clear-coding report is due and the reply does not fill it in, else None.
+    A question turn (is_question) is never blocked."""
     due = report_check(read_entries(path), "clear-coding")
-    if not due or due["blocked"]:
+    if not due or due["blocked"] or is_question(last or due["last_text"]):
         return None
     problems = form_problems(due["skeleton"], last or due["last_text"])
     if not problems:

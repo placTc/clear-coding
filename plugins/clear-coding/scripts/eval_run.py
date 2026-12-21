@@ -121,7 +121,7 @@ def form(stdout, reply):
         if isinstance(event, dict):
             events.append(event)
     due = gate.report_check(events)
-    if not due:
+    if not due or gate.is_question(reply):
         return {"marker": None, "pass": None, "problems": []}
     problems = gate.form_problems(due["skeleton"], reply)
     return {"marker": due["marker"], "pass": not problems, "problems": problems}
