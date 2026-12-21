@@ -31,7 +31,7 @@ A worktree is a second checkout of the same repo in its own folder, with its own
    - If any test fails, or the command cannot run: stop here. Show no menu. After the verification block, write this skill's Output block with `Option: none: tests failed` and the failing test names. Offer `clear-coding:systematic-debugging`.
 3. Make sure the docs are updated. Done when: there is no `brain.toml`, or `brain:update-docs` showed its Output block in this session after the last code change.
    - Run `ls brain.toml "<top>/brain.toml"`. If both say `No such file`: skip this step (a non-zero exit code is expected then).
-   - `clear-coding:verification-before-completion` usually ran `brain:update-docs` in step 2. If it did not, or code changed after it: open `brain:update-docs` now and follow it. It runs `brain.py affected` and updates each doc listed under "Docs to check".
+   - `clear-coding:verification-before-completion` usually ran `brain:update-docs` in step 2. If it did not, or code changed after it: open `brain:update-docs` now and follow it. It updates each doc it lists under "Docs to check".
    - If its Output ends with the ADR question: ask it, wait for the answer, finish `brain:update-docs`, then come back to step 4.
 4. Check for uncommitted work. Run `git status --short`. Done when: it prints nothing, or each path it prints is committed by the rule below or written down for the menu.
    - Paths you changed in this session (with Edit or Write, a command you ran, or `brain:update-docs`): run `git add` with exactly those paths, never `git add -A` or `git add .`. Then `git commit -m "<what changed, under 72 characters>"`, and `git status --short` again.

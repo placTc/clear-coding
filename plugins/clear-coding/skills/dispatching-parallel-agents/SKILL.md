@@ -12,7 +12,7 @@ A subagent is a helper model you start with a tool call. It sees only the brief 
 
 - Use when: there are 2 or more problems (failing tests, bugs, small fixes) and some of them might be fixed without knowing about the others.
 - Do not use when: there is only one problem. Use `clear-coding:systematic-debugging`.
-- Do not use when: you are running the tasks of a plan file. Use `clear-coding:subagent-driven-development`; `work.py next` decides what runs in parallel there.
+- Do not use when: you are running the tasks of a plan file. Use `clear-coding:subagent-driven-development`; it decides from the plan what runs in parallel.
 
 ## Steps
 

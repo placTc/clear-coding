@@ -81,7 +81,7 @@ This skill is the first step of the chain in `${CLAUDE_PLUGIN_ROOT}/reference/wo
    - Good requirement: `R1: After the third failed retry, the event is saved in failed_webhooks with its payload and last error.` Bad: `R1: Handle failures better.` (nobody can check it with yes or no)
    - Good decision: `Chose a failed_webhooks table over a log line because the user said lost events cost money.` Bad: `Use a table.` (no alternative, no reason)
    - Put a question under Open questions only when no safe default exists. A spec with open questions cannot be approved.
-7. Hand off and write the spec now. In the same turn, right after the handoff block, open `clear-coding:writing-specs` with the Skill tool and follow it, using the handoff block as its input. Do not end your turn, ask a question or wait for a reply between the handoff block and the spec: the user reviews the spec itself at its approval question. Done when: `work.py new-spec` ran in the same turn as the handoff block.
+7. Hand off and write the spec now. In the same turn, right after the handoff block, open `clear-coding:writing-specs` with the Skill tool and follow it, using the handoff block as its input. Do not end your turn, ask a question or wait for a reply between the handoff block and the spec: the user reviews the spec itself at its approval question. Done when: in the same turn as the handoff block, you opened `clear-coding:writing-specs` with the Skill tool and its step 3 printed `Created <path>`.
 
 ## Stop and ask
 
@@ -106,7 +106,7 @@ The handoff block, written in step 6; the same turn goes on with `clear-coding:w
 
 ```
 Handoff to clear-coding:writing-specs
-Title: <3-6 words; becomes work.py new-spec --title>
+Title: <3-6 words; becomes the spec title>
 Goal: <one or two sentences: what will be true when this is done, and for whom>
 Requirements:
 - R1: <one sentence a person can check with yes or no>

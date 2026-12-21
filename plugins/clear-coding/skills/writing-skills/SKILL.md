@@ -57,7 +57,7 @@ Structure:
 Scripts over prose:
 
 9. If a script can do a step, the skill calls the script. Scripts own dates, numbering, ids, file lists, validation, counting and exit codes.
-10. Call scripts by full path: `python3 "${CLAUDE_PLUGIN_ROOT}/scripts/<name>.py" <command>`. Every file that names a script gives this full path at least once; later mentions may use the bare name (`work.py check`) or a shorthand the file defines (`W`). A file that only says what another skill runs names that skill, not its script: a bare script name sends a weak model searching the repo for it. `skill_lint.py` checks this.
+10. Call scripts by full path: `python3 "${CLAUDE_PLUGIN_ROOT}/scripts/<name>.py" <command>`. Every file that names a script gives this full path at least once; later mentions may use the bare name (`<name>.py check`) or a shorthand the file defines (`W`). A file that only says what another skill runs names that skill, not its script: a bare script name sends a weak model searching the repo for it. `skill_lint.py` checks this.
 11. A script failure prints a line starting with `ERROR:` that says what is wrong and the exact fix, and exits non-zero.
 12. Output that a program reads is JSON with fixed keys. The skill uses the word "json", lists the exact keys and shows one complete example. A script validates it.
 

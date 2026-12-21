@@ -4,7 +4,7 @@ Used in step 9 of `SKILL.md`. Fill every `<...>` slot, then send the text inside
 
 | Slot | Fill with |
 |---|---|
-| `<spec>` | the spec path that `work.py new-spec` printed |
+| `<spec>` | the spec path from step 3 of `SKILL.md` |
 | `<decisions>` | the Decisions lines of the brainstorming handoff or of the user's message, copied exactly. In a change turn (step 14 sent you to step 9), or with no handoff in this session: `see the Decisions section of the spec` |
 
 ```text

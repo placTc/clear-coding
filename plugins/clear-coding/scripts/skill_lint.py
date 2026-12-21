@@ -84,6 +84,20 @@ def lint(repo):
         for plugin, name in sorted(listed - set(skills)):
             errors.append(f"SKILLS.md: lists '{plugin}:{name}', which does not exist. Remove or rename that row.")
 
+    # A bare script name in a file that never gives its full path sends a weak model searching the repo for it.
+    scripts = {p.name for p in plugins.glob("*/scripts/*.py")}
+    for path in sorted(plugins.glob("*/skills/**/*.md")):
+        rel = path.relative_to(repo)
+        text = path.read_text(encoding="utf-8")
+        for name in sorted(scripts):
+            if f"${{CLAUDE_PLUGIN_ROOT}}/scripts/{name}" in text:
+                continue
+            lines = [str(i) for i, line in enumerate(text.splitlines(), 1) if re.search(rf"(?<![\w/.-]){re.escape(name)}\b", line)]
+            if lines:
+                errors.append(f"{rel}:{','.join(lines)}: names `{name}` but never gives its full path. Write "
+                              f"`python3 \"${{CLAUDE_PLUGIN_ROOT}}/scripts/{name}\" <command>` at its first mention, "
+                              f"or, if another skill runs it, name that skill instead of the script.")
+
     for path in sorted(plugins.glob("*/**/*.md")):
         rel = path.relative_to(repo)
         text = path.read_text(encoding="utf-8")

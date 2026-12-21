@@ -40,7 +40,7 @@ A claim is anything you are about to say is true: "tests pass", "the bug is fixe
      - If neither: the claim is `not proven: no result line for <test>`.
      - If the change adds no test for X: the claim is `not proven: no regression test`.
    - If no source names a command for any other claim: stop and ask (see "Stop and ask"). Never guess a command.
-3. Update the KB docs, only if `brain.toml` exists in the current folder or in the repo root (`git rev-parse --show-toplevel`). This step is not the project's own docs check: that is a step 1 claim either way. Open `brain:update-docs` and follow it. It runs `brain.py affected`, which lists the docs that describe the changed code. Done when: `brain:update-docs` has ended, or you checked both folders and neither has `brain.toml`.
+3. Update the KB docs, only if `brain.toml` exists in the current folder or in the repo root (`git rev-parse --show-toplevel`). This step is not the project's own docs check: that is a step 1 claim either way. Open `brain:update-docs` and follow it. It lists the docs that describe the changed code and updates them. Done when: `brain:update-docs` has ended, or you checked both folders and neither has `brain.toml`.
    - If `brain:update-docs` already ran in this session and no code file changed after it: use its result.
    - Each doc it lists that is still not updated goes under "Not done / open".
 4. Run each proof now. Use the form `<command>; echo "EXIT CODE: $?"`. Read the `EXIT CODE` line and the output. Done when: each claim has an exit code and result lines copied from a run that started after your last edit to any file.
