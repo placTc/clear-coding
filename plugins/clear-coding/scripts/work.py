@@ -30,6 +30,7 @@ import datetime as dt
 import json
 import os
 import re
+import shlex
 import subprocess
 import sys
 import tempfile
@@ -125,7 +126,21 @@ def run_brain(bin_, *argv):
         return 1, "", f'`brain {argv[0]}` did not finish within 120 s and was stopped; it may have done part of its work. Fix: run "{bin_}" {argv[0]} by hand, or check with "{bin_}" features\n'
     except OSError as e:
         return 1, "", f"`brain {argv[0]}` did not run ({type(e).__name__}).\n"
-    return r.returncode, r.stdout, r.stderr
+    strip = lambda s: "".join(l for l in s.splitlines(True) if not re.match(r"EXIT CODE: \d+$", l))  # main prints the one EXIT CODE line
+    return r.returncode, strip(r.stdout), strip(r.stderr)
+
+
+def spec_in_kb(arg):
+    """die-free check for a spec outside work/specs/: a Brain call makes .brain/kb first, since a fresh worktree has none. Returns the problem text or None."""
+    p = Path(arg).resolve()
+    if p.is_file():
+        return None
+    if not in_work_specs(arg) and ".brain/kb/" in p.as_posix():
+        brain_state()
+        if p.is_file():
+            return None
+        return f"{arg} is not in this worktree's .brain/kb. Fix: run brain publish in the worktree where it was written, then run the same command again."
+    return f"{arg} not found."
 
 
 def spec_approved(arg):
@@ -139,7 +154,8 @@ def spec_approved(arg):
     code, out, err = run_brain(bin_, "status", str(path))  # stdout only: a stderr warning must not hide the word
     word = out.strip()
     if code != 0:
-        first = ((err or out).strip().splitlines() or ["no output"])[0]
+        lines = (err or out).strip().splitlines()
+        first = next((l.removeprefix("ERROR: ") for l in lines if l.startswith("ERROR:")), lines[0] if lines else "no output")
         return False, f'brain status failed: {first}. Fix: run "{bin_}" status "{path}" and follow its fix'
     if word in ("waiting", "accepted"):
         return True, None
@@ -168,12 +184,13 @@ def cmd_new_spec(args):
     if state == "unavailable":
         print("\n".join(brain_state_lines(state, bin_, reason)))
         tracked = subprocess.run(["git", "ls-files", "--error-unmatch", str(path)], capture_output=True, cwd=root()).returncode == 0
-        print(f'When Brain works again: brain new-feature --title "{title}" --body-file {path}, then {"git rm" if tracked else "rm"} {path}')
+        t, q = re.sub(r'(["$`\\])', r'\\\1', title), shlex.quote(str(path))
+        print(f'When Brain works again: brain new-feature --title "{t}" --body-file {q}, then {"git rm" if tracked else "rm"} {q}')
 
 
 def spec_problems(path):
     meta, body = split_header(path.read_text(encoding="utf-8"))
-    if meta is None:
+    if meta is None and in_work_specs(str(path)):
         return ["the file has no header block (--- ... ---)."]
     problems = []
     if "<!-- guide:" in body or "{{" in body:
@@ -358,8 +375,9 @@ def plan_problems(path):
     if meta.get("auto_execute") not in ("true", "false"):
         problems.append("header 'auto_execute' must be true or false.")
     spec, reqs = root() / meta.get("spec", ""), None
-    if not meta.get("spec") or not spec.is_file():
-        problems.append(f"header 'spec' must point to the approved spec file (got '{meta.get('spec', '')}').")
+    missing = spec_in_kb(str(spec)) if meta.get("spec") else None
+    if not meta.get("spec") or missing:
+        problems.append(missing if missing and "not in this worktree" in missing else f"header 'spec' must point to the approved spec file (got '{meta.get('spec', '')}').")
     else:
         spec_body = spec.read_text(encoding="utf-8")  # section() skips a header block, so a feature's header is never parsed
         ok, why = spec_approved(str(spec))
@@ -449,8 +467,8 @@ def waves_or_die(tasks):
 
 def cmd_new_plan(args):
     spec = Path(args.spec).resolve()
-    if not spec.is_file():
-        die(f"{args.spec} not found.")
+    if missing := spec_in_kb(args.spec):
+        die(missing)
     text = spec.read_text(encoding="utf-8")
     ok, why = spec_approved(args.spec)
     if not ok:
@@ -526,8 +544,9 @@ def cmd_set(args):
     if not n:
         die(f"Task {args.task} has no '- Status:' line.")
     if args.status == "doing":
-        feature = root() / parse_plan(path)[0].get("spec", "")
-        state, bin_, _ = brain_state() if feature.is_file() and not in_work_specs(str(feature)) else ("off", None, "")
+        spec = parse_plan(path)[0].get("spec", "")
+        feature = root() / spec
+        state, bin_, _ = brain_state() if spec and not in_work_specs(str(feature)) else ("off", None, "")
         if state == "on":  # idempotent in Brain, so it runs on every start
             code, out, err = run_brain(bin_, "mark-feature", str(feature))
             print(out + err, end="")

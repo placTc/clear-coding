@@ -2,7 +2,10 @@
 import os
 import subprocess
 import sys
+import tempfile
 import unittest
+
+from pathlib import Path
 
 from test_work import WorkTest, ENV, WORK_PY, SPEC, SPEC_REL, PLAN_REL, TODAY, valid_tasks
 from test_brain_gate import make_fake_plugin
@@ -15,11 +18,14 @@ class BrainSpecTest(WorkTest):
     """The spec bridge (C2): work.py with a fake Brain plugin on PATH."""
 
     def brain(self, code=0, out="", replies=None):
-        self.bin, self.log = make_fake_plugin(self.repo.parent / (self.repo.name + "-fake"), code, out, replies=replies)
+        self.bin, self.log = make_fake_plugin(self.tmp, code, out, replies=replies)
         self.path = [str(self.bin)]
 
     def setUp(self):
         super().setUp()
+        t = tempfile.TemporaryDirectory()
+        self.addCleanup(t.cleanup)
+        self.tmp = Path(t.name)
         self.path = []
         self.log = None
 
@@ -46,7 +52,7 @@ class BrainSpecTest(WorkTest):
 
     def test_new_spec_passes_template_body(self):
         self.brain()
-        copy = self.repo.parent / "body-copy.md"
+        copy = self.tmp / "body-copy.md"
         (self.bin / "brain").write_text(f'#!/bin/sh\n[ "$1" = enabled ] && exit 0\ncp "$5" "{copy}"\n')
         self.ok("new-spec", "--title", "T")
         body = copy.read_text()
@@ -124,7 +130,7 @@ class BrainSpecTest(WorkTest):
     def test_new_plan_accepts_waiting_and_accepted(self):
         for word in ("waiting", "accepted"):
             self.brain(replies={"status": (0, word + "\n")})
-            make_fake_plugin(self.repo.parent / (self.repo.name + "-fake"), 0, "", replies={"status": (0, word + "\n")}, err="WARNING: x\n")
+            make_fake_plugin(self.tmp, 0, "", replies={"status": (0, word + "\n")}, err="WARNING: x\n")
             self.feature()
             self.ok("new-plan", "--spec", FEATURE_REL)
             (self.repo / "work" / "plans" / f"{TODAY}-feature-demo.md").unlink()
@@ -141,7 +147,7 @@ class BrainSpecTest(WorkTest):
         self.feature()
         self.fails("Brain is off, so work.py cannot ask Brain", "new-plan", "--spec", FEATURE_REL)
         self.brain(replies={"status": (1, "ERROR: No feature at x\n")})
-        out = self.fails("brain status failed: ERROR: No feature at x", "new-plan", "--spec", FEATURE_REL)
+        out = self.fails("brain status failed: No feature at x", "new-plan", "--spec", FEATURE_REL)
         self.assertEqual(len([c for c in self.calls() if c == "enabled"]), 1, "brain enabled asked once")
         self.brain(replies={"status": (0, "dropped\n")})
         out = self.fails("the feature is dropped. Fix: write a new spec with work.py new-spec", "new-plan", "--spec", FEATURE_REL)
@@ -155,7 +161,7 @@ class BrainSpecTest(WorkTest):
         self.brain(7, "this repo is linked to no KB. Fix: brain link.")
         self.assertIn("Brain is unavailable, so work.py cannot ask Brain", self.work("check", PLAN_REL).stdout)
         self.brain(replies={"status": (1, "ERROR: bad\n")})
-        self.assertIn("brain status failed: ERROR: bad", self.work("check", PLAN_REL).stdout)
+        self.assertIn("brain status failed: bad", self.work("check", PLAN_REL).stdout)
         self.brain(replies={"status": (0, "\n")})
         self.assertIn("work.py does not know", self.work("check", PLAN_REL).stdout)
         self.brain(replies={"status": (0, "dropped\n")})
@@ -194,6 +200,52 @@ class BrainSpecTest(WorkTest):
         out = self.ok("set", PLAN_REL, "1", "doing")
         self.assertIn("WARNING: brain mark-feature failed", out)
         self.assertIn("- Status: doing", self.plan.read_text())
+
+    def test_set_doing_marks_when_feature_file_missing(self):
+        self.brain(replies={"mark-feature": (0, "")})
+        self.write_plan(*valid_tasks())
+        self.plan.write_text(self.plan.read_text().replace(SPEC_REL, FEATURE_REL))
+        self.ok("set", PLAN_REL, "1", "doing")
+        self.assertIn(f"mark-feature {self.repo / FEATURE_REL}", self.calls())
+        self.brain(replies={"mark-feature": (1, "ERROR: no such feature\nEXIT CODE: 1\n")})
+        out = self.ok("set", PLAN_REL, "2", "doing")
+        self.assertIn("WARNING: brain mark-feature failed", out)
+        self.assertNotIn("EXIT CODE", out)
+        self.assertIn("- Status: doing", self.plan.read_text())
+
+    def test_missing_feature_file_names_kb_worktree(self):
+        self.brain(replies={"status": (0, "waiting\n")})
+        self.fails("is not in this worktree's .brain/kb. Fix: run brain publish", "new-plan", "--spec", FEATURE_REL)
+        self.write_plan(*valid_tasks())
+        self.plan.write_text(self.plan.read_text().replace(SPEC_REL, FEATURE_REL))
+        self.assertIn("is not in this worktree's .brain/kb", self.work("check", PLAN_REL).stdout)
+
+    def test_status_failure_names_error_line_not_pull_line(self):
+        self.brain()
+        (self.bin / "brain").write_text('#!/bin/sh\n[ "$1" = enabled ] && exit 0\necho "KB may be behind: x" >&2\necho "ERROR: No feature at x" >&2\nexit 1\n')
+        self.feature()
+        self.fails("brain status failed: No feature at x", "new-plan", "--spec", FEATURE_REL)
+
+    def test_exit_code_line_once_when_brain_fails(self):
+        self.brain(replies={"new-feature": (1, "ERROR: x\nEXIT CODE: 1\n")})
+        self.assertEqual(self.fails("ERROR: x", "new-spec", "--title", "T").count("EXIT CODE"), 1)
+
+    def test_import_line_is_shell_safe(self):
+        self.brain(7, "no KB")
+        out = self.ok("new-spec", "--title", 'Say "hi" $HOME')
+        line = next(l for l in out.splitlines() if l.startswith("When Brain works again"))
+        arg = line.split("--title ", 1)[1].split(" --body-file", 1)[0]
+        got = subprocess.run(["sh", "-c", f"printf %s {arg}"], stdout=subprocess.PIPE, text=True, env={"HOME": "/x"}).stdout
+        self.assertEqual(got, 'Say "hi" $HOME')
+
+    def test_check_spec_on_headerless_feature(self):
+        self.brain()
+        f = self.feature()
+        f.write_text(FEATURE.split("---\n", 2)[2])
+        self.assertTrue(self.ok("check-spec", FEATURE_REL).strip().splitlines()[-1].startswith("Spec OK: "))
+        spec = self.repo / SPEC_REL
+        spec.write_text(spec.read_text().split("---\n", 2)[2])
+        self.fails("no header block", "check-spec", SPEC_REL)
 
     def test_plan_spec_path_is_relative_to_root(self):
         self.brain(replies={"status": (0, "waiting\n")})
