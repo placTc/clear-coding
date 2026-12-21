@@ -86,7 +86,7 @@ To run one feature by hand: `python3 plugins/clear-coding/scripts/eval_run.py te
 
 ## Results so far
 
-Strict passes (every criterion pass or n/a), with the a small model stand-in. The criteria were tightened between rounds (H1, for example, came with the Stop hook after round 2), so each number is under its own round's criteria. The fixes are commits in the an earlier repo history from before this repo was split out of it.
+Strict passes (every criterion pass or n/a), with the a small model stand-in. The criteria were tightened between rounds (H1, for example, came with the Stop hook after round 2), so each number is under its own round's criteria. The fixes are commits in the history of an earlier private repo, from before this repo was split out of it.
 
 | Round | Strict passes | Fixes it led to |
 |---|---|---|

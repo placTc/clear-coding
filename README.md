@@ -27,12 +27,12 @@ Two plugins:
 
 ## Install
 
-In the repo where you want the workflow, commit this as `.claude/settings.json`, so everyone gets the plugins:
+In the repo where you want the workflow, commit this as `.claude/settings.json`, so everyone gets the plugins. The URL is your team's GitLab mirror of this repo:
 
 ```json
 {
   "extraKnownMarketplaces": {
-    "clear-coding": { "source": { "source": "git", "url": "https://github.com/placTc/clear-coding.git" } }
+    "clear-coding": { "source": { "source": "git", "url": "https://gitlab.example.com/your-group/clear-coding.git" } }
   },
   "enabledPlugins": { "clear-coding@clear-coding": true, "clear-coding-bar@clear-coding": true }
 }
@@ -41,12 +41,12 @@ In the repo where you want the workflow, commit this as `.claude/settings.json`,
 Or from the command line, inside that repo:
 
 ```sh
-claude plugin marketplace add https://github.com/placTc/clear-coding.git --scope project
+claude plugin marketplace add https://gitlab.example.com/your-group/clear-coding.git --scope project
 claude plugin install clear-coding@clear-coding --scope project
 claude plugin install clear-coding-bar@clear-coding --scope project
 ```
 
-The GitHub repo is private. If your team mirrors it to GitLab, use the mirror's URL instead, for example `https://gitlab.example.com/your-group/clear-coding.git`. `clear-coding-bar` is optional.
+To try it without a mirror, use `https://github.com/placTc/clear-coding.git` (private) instead. `clear-coding-bar` is optional.
 
 ## Workflow settings
 
@@ -66,7 +66,7 @@ What each one does: [SKILLS.md](SKILLS.md#settings). Change them with the contro
 
 ## Brain (optional)
 
-clear-coding works alone. If the [Brain](https://github.com/placTc/brain) plugin is installed and the repo has a `brain.toml`, some steps also open `brain:*` skills (product context first, doc updates before finishing, ADRs for lasting decisions); without it those steps are skipped.
+clear-coding works alone. If the Brain plugin (your team's mirror `your-group/brain`) is installed and the repo has a `brain.toml`, some steps also open `brain:*` skills (product context first, doc updates before finishing, ADRs for lasting decisions); without it those steps are skipped.
 
 ## Use a different model
 
@@ -87,9 +87,9 @@ The skills do not name a model. To run Claude Code with another provider that ha
 - Run one skill's eval against a model:
 
   ```sh
-  python3 plugins/clear-coding/scripts/eval_run.py testing/evals/clear-coding/test-driven-development.md --model <model> --out /tmp/eval-tdd
+  python3 plugins/clear-coding/scripts/eval_run.py testing/evals/clear-coding/test-driven-development.md --model <model> --out "$(mktemp -d)/run"
   ```
 
-  It builds a sandbox, runs the scenario headlessly and saves `summary.json`, `transcript.jsonl` and `diff.txt`. Then check each "Pass criteria" line in the eval against those files. `clear-coding:diagnosing-skills` explains how to find why a skill was not followed. Results vary between runs: judge a model on at least 3 runs.
+  `--out` must be a new or empty folder. It builds a sandbox, runs the scenario headlessly and saves `summary.json`, `transcript.jsonl` and `diff.txt`. Then check each "Pass criteria" line in the eval against those files. `clear-coding:diagnosing-skills` explains how to find why a skill was not followed. Results vary between runs: judge a model on at least 3 runs.
 
 - CI (`.gitlab-ci.yml`) runs the unit tests and the skill lint on merge requests and on the default branch.

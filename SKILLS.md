@@ -2,7 +2,7 @@
 
 A skill is a markdown file of numbered steps that the agent follows for one kind of task. You don't need to call them yourself. `plugins/clear-coding/core.md` is loaded into every session and points the agent to the right skill. You can also ask for one by name: "use `clear-coding:brainstorming`".
 
-Some steps name `brain:*` skills. Those apply only when the [Brain](https://github.com/placTc/brain) plugin is installed and the repo has a `brain.toml`; otherwise the skills skip them.
+Some steps name `brain:*` skills. Those apply only when the Brain plugin (your team's mirror `your-group/brain`) is installed and the repo has a `brain.toml`; otherwise the skills skip them.
 
 Every skill has the same parts:
 
