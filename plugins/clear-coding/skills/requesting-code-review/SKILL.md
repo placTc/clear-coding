@@ -68,9 +68,11 @@ A subagent is a helper model you start with a tool call (in Claude Code: `Task` 
    - If the format is wrong: send a new reviewer the same brief, with one more last line: `Your previous reply broke the reply format: <what was wrong>. Follow the format exactly.` At most 2 reviewers in total. If the second reply is also wrong, do the self-review from step 5.
    - If `VERDICT: ready` comes with a critical or important finding: treat the verdict as `not ready`.
 
-7. Print the report and hand off the findings. Use the first row that matches.
+7. Print the report and hand off the findings. Number the findings 1, 2, 3 in the order of the reply, and copy each finding line word for word. Get the Output block with the first row that matches, with every `<...>` filled in and nothing before or after it. Done when: the filled report is in your reply with no `<...>` left, and you did what the first matching row of the table says.
    - You opened this skill while following a step of another skill that has a next step (for example `clear-coding:executing-plans`): write the Output block yourself. Never run `work.py report` here: only the skill that the user or the skill table started prints a report.
-   - Otherwise: number the findings 1, 2, 3 in the order of the reply, and copy each finding line word for word. Run `python3 "${CLAUDE_PLUGIN_ROOT}/scripts/work.py" report requesting-code-review` and write the lines it printed between its first and last lines (the two `==` lines) as your message, with every `<...>` filled in, and nothing before or after them. Done when: the filled report is in your reply with no `<...>` left, and you did what the first matching row says.
+   - Otherwise: run `python3 "${CLAUDE_PLUGIN_ROOT}/scripts/work.py" report requesting-code-review` and write the lines it printed between its first and last lines (the two `==` lines) as your message.
+
+   Then do what the first matching row of this table says:
 
    | Situation | Do |
    |---|---|
