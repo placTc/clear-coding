@@ -78,7 +78,7 @@ Replies and routing:
 
 20. The Output section starts with one sentence that says which reply the block is for: "Your final reply is this block", "End every turn of this skill with this block", or "Print this in step 12, then go on".
 21. An Output template that can end a turn starts with `Result: <one sentence>`: the one-line answer `core.md` asks for, inside the block, so nothing is written before it. A template that is a question for the user (an approval message, a menu), or whose first line already answers in one line (`Decision:`), needs none. The model copies the labels exactly: no bold, no headings.
-22. Every later reply of the skill (a menu, a question, a report after the user's answer) has its own step whose Done when the model can check in its own message: which block comes first, which line comes last, and that no tool call follows. If two blocks share one message, that Done when states their order.
+22. Every later reply of the skill (a menu, a question, a report after the user's answer) has its own step whose Done when the model can check in its own message: which block comes first, which line comes last, and that no tool call follows. If two blocks share one message, that Done when states their order and that no other text stands before, between or after them.
 23. A reply never retells the skill's instructions ("block first, then the menu"). If a model writes such a line, the order or placement belongs in a Done when.
 24. A routing table (`core.md`'s skill table, a plugin's routing file) is read top-down and its first matching row wins. Put the most specific rows first. A catch-all row ("start of a task", "unclear idea") goes last, never above a specific row.
 

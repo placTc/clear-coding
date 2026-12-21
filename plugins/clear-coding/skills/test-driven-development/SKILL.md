@@ -86,7 +86,7 @@ In the feature chain (`${CLAUDE_PLUGIN_ROOT}/reference/workflow.md`), plan tasks
 9. Report and hand off. Use the first row that matches. Done when: that row is done, and every result line in the Output block is copied from real output.
    - A plan task started this skill: run `git status --short`, write the Output block, then return to the skill that runs the plan (`clear-coding:subagent-driven-development` or `clear-coding:executing-plans`).
    - A step of another skill sent you here (not `clear-coding:brainstorming`: it hands over for good): run `git status --short`, write the Output block, then go back to that skill's next step.
-   - None of the above: open `clear-coding:verification-before-completion` and follow it; its `Next:` line is `back to clear-coding:test-driven-development step 9`. Then run `git status --short` and write the Output block below its block, with `Next: nothing`. This block is the last one of your turn.
+   - None of the above: open `clear-coding:verification-before-completion` and follow it; its `Next:` line is `back to clear-coding:test-driven-development step 9`. Then run `git status --short` and write the Output block below its block, with `Next: nothing` and no text of yours before, between or after the two blocks. This block is the last one of your turn.
 
 ## Stop and ask
 
