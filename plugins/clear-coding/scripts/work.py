@@ -25,6 +25,7 @@ Python 3.11+, standard library only.
 import argparse
 import datetime as dt
 import json
+import os
 import re
 import subprocess
 import sys
@@ -546,11 +547,69 @@ def cmd_report(args):
     return 0
 
 
+def brain_bin():
+    """The bin/brain of the Brain plugin if its bin/ is on PATH (symlinks resolved), else None. Never shutil.which."""
+    for entry in os.environ.get("PATH", "").split(os.pathsep):
+        if not entry:  # an empty entry means the current folder
+            continue
+        d = Path(entry).resolve()
+        try:
+            name = json.loads((d.parent / ".claude-plugin" / "plugin.json").read_text()).get("name")
+        except (OSError, ValueError, AttributeError):
+            continue
+        if d.name == "bin" and name == "brain" and (d / "brain").is_file():
+            return d / "brain"
+    return None
+
+
+def brain_state():
+    """('on'|'off'|'unavailable', bin or None, reason). `brain enabled`: 0 on, 1 and silent off, else unavailable."""
+    bin_ = brain_bin()
+    if not bin_:
+        return "off", None, ""
+    try:
+        r = subprocess.run([str(bin_), "enabled"], capture_output=True, text=True, timeout=75)
+    except (OSError, subprocess.TimeoutExpired) as e:
+        return "unavailable", bin_, f"`brain enabled` did not run ({type(e).__name__}). Fix: run `{bin_} enabled` by hand"
+    out = (r.stdout + r.stderr).strip()
+    if r.returncode == 0:
+        return "on", bin_, ""
+    if r.returncode == 1 and not out:
+        return "off", bin_, ""
+    if r.returncode == 2:  # an old Brain without `enabled` fails in argparse
+        return "unavailable", bin_, "this Brain has no `enabled` command. Fix: update the Brain plugin"
+    return "unavailable", bin_, (out.splitlines() or [f"`brain enabled` exited {r.returncode}"])[0]
+
+
+def brain_state_lines(state, bin_, reason):
+    if state == "unavailable":
+        return [f"brain: unavailable. Brain is on for this project but cannot be used: {reason.rstrip('.')}. "
+                "Brain steps are skipped; the rest of the work goes on."]
+    return [f"brain: {state}"] + ([f"brain bin: {bin_}"] if state == "on" else [])
+
+
+def cmd_brain(args):
+    state, bin_, reason = brain_state()
+    if args.action is None and not args.check:
+        print("\n".join(brain_state_lines(state, bin_, reason)))
+        return 0
+    if args.action != "publish":
+        die("Unknown brain action. Fix: use `work.py brain` or `work.py brain publish [--check]`.")
+    if state != "on":
+        print("\n".join(brain_state_lines(state, bin_, reason)))
+        return 0
+    sys.stdout.flush()
+    return subprocess.run([str(bin_), "publish"] + (["--check"] if args.check else [])).returncode
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(prog="work.py", description=__doc__.split("\n\n")[0])
     sub = ap.add_subparsers(dest="cmd", required=True)
     s = sub.add_parser("new-spec", help="create work/specs/<date>-<title>.md from the template")
     s.add_argument("--title", required=True)
+    s = sub.add_parser("brain", help="print whether Brain is on, off or unavailable; 'brain publish [--check]' runs its publish")
+    s.add_argument("action", nargs="?")
+    s.add_argument("--check", action="store_true")
     s = sub.add_parser("check-spec", help="run approve-spec's checks without changing the spec (after a review)")
     s.add_argument("spec")
     s = sub.add_parser("approve-spec", help="mark a spec approved (only after the user explicitly approves it)")
