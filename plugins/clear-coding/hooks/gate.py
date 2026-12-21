@@ -4,7 +4,7 @@
   gate.py approval   PreToolUse(Bash): make a person confirm spec approval (the brain plugin gates ADR acceptance).
   gate.py subagent   SubagentStart: give every subagent the always-on rules in core.md.
   gate.py stop       Stop: (1) if `work.py report <skill>` was the last command of this turn but the reply is not its
-                     skeleton filled in, send the skeleton back once; (2) if a plan run finished in this session but
+                     skeleton filled in, or text follows its last line, send the skeleton back once; (2) if a plan run finished in this session but
                      the finishing menu was not shown, send the model on to the next step instead of ending the turn
                      (small models stall between skills). Both reasons go in one block.
 
