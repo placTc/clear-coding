@@ -56,6 +56,10 @@ class BrainGateTest(unittest.TestCase):
     def test_off_without_plugin_on_path(self):
         self.assertEqual(work(self.tmp, [], "brain"), (0, "brain: off\n"))
 
+    def test_plugin_on_path_but_enabled_exit_1_silent_is_off(self):
+        bin_, _ = make_fake_plugin(self.tmp, 1)
+        self.assertEqual(work(self.tmp, [bin_], "brain"), (0, "brain: off\n"))
+
     def test_symlink_first_on_path_is_off(self):
         bin_, log = make_fake_plugin(self.tmp)
         link = self.tmp / "links"

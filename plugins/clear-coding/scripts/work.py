@@ -13,6 +13,9 @@ Settings live in work/settings.json (missing file or key = default):
 
 "work.py check-spec <spec>" runs approve-spec's checks without changing the file (run it after a review).
 
+"work.py brain" prints whether the Brain plugin is on, off or unavailable (always exit 0); "work.py brain publish
+[--check]" runs the found Brain's publish and relays its output and exit code.
+
 "work.py report <skill> [--plan <plan>] [--start <commit>]" prints a marker line, then the first fenced block under
 "## Output" in skills/<skill>/SKILL.md with the slots of SLOTS (below) filled from git, the plan and skill_lint.py,
 then an end line (REPORT_END). The model's reply is the lines between the marker and the end line with every other
@@ -553,11 +556,13 @@ def brain_bin():
         if not entry:  # an empty entry means the current folder
             continue
         d = Path(entry).resolve()
+        if d.name != "bin":
+            continue
         try:
             name = json.loads((d.parent / ".claude-plugin" / "plugin.json").read_text()).get("name")
         except (OSError, ValueError, AttributeError):
             continue
-        if d.name == "bin" and name == "brain" and (d / "brain").is_file():
+        if name == "brain" and (d / "brain").is_file():
             return d / "brain"
     return None
 
@@ -568,10 +573,10 @@ def brain_state():
     if not bin_:
         return "off", None, ""
     try:
-        r = subprocess.run([str(bin_), "enabled"], capture_output=True, text=True, timeout=75)
+        r = subprocess.run([str(bin_), "enabled"], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, timeout=75)
     except (OSError, subprocess.TimeoutExpired) as e:
         return "unavailable", bin_, f"`brain enabled` did not run ({type(e).__name__}). Fix: run `{bin_} enabled` by hand"
-    out = (r.stdout + r.stderr).strip()
+    out = r.stdout.strip()
     if r.returncode == 0:
         return "on", bin_, ""
     if r.returncode == 1 and not out:
@@ -590,12 +595,7 @@ def brain_state_lines(state, bin_, reason):
 
 def cmd_brain(args):
     state, bin_, reason = brain_state()
-    if args.action is None and not args.check:
-        print("\n".join(brain_state_lines(state, bin_, reason)))
-        return 0
-    if args.action != "publish":
-        die("Unknown brain action. Fix: use `work.py brain` or `work.py brain publish [--check]`.")
-    if state != "on":
+    if args.action != "publish" or state != "on":
         print("\n".join(brain_state_lines(state, bin_, reason)))
         return 0
     sys.stdout.flush()
@@ -608,7 +608,7 @@ def main(argv=None):
     s = sub.add_parser("new-spec", help="create work/specs/<date>-<title>.md from the template")
     s.add_argument("--title", required=True)
     s = sub.add_parser("brain", help="print whether Brain is on, off or unavailable; 'brain publish [--check]' runs its publish")
-    s.add_argument("action", nargs="?")
+    s.add_argument("action", nargs="?", choices=["publish"])
     s.add_argument("--check", action="store_true")
     s = sub.add_parser("check-spec", help="run approve-spec's checks without changing the spec (after a review)")
     s.add_argument("spec")
