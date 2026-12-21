@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """work.py - deterministic helpers for specs and plans.
 
-Specs live in work/specs/, plans in work/plans/ (relative to the git root).
+Specs live in work/specs/ (with Brain on, new-spec makes a Brain feature instead; approve-spec only handles work/specs/), plans in work/plans/ (relative to the git root).
 The script owns everything a model could get wrong: dates, file names, the
 spec-approval gate, plan validation, and which tasks can run in parallel.
 
@@ -118,12 +118,12 @@ def in_work_specs(arg):
 
 
 def run_brain(bin_, *argv):
-    """(exit code, stdout + stderr) of `brain <argv>`; a command that did not run is (1, why)."""
+    """(exit code, stdout, stderr) of `brain <argv>`; a command that did not run is (1, '', why)."""
     try:
         r = subprocess.run([str(bin_), *argv], capture_output=True, text=True, errors="replace", timeout=120)
     except (OSError, subprocess.TimeoutExpired) as e:
-        return 1, f"`brain {argv[0]}` did not run ({type(e).__name__}).\n"
-    return r.returncode, r.stdout + r.stderr
+        return 1, "", f"`brain {argv[0]}` did not run ({type(e).__name__}).\n"
+    return r.returncode, r.stdout, r.stderr
 
 
 def spec_approved(arg):
@@ -132,13 +132,18 @@ def spec_approved(arg):
     if in_work_specs(arg):
         return (split_header(path.read_text(encoding="utf-8"))[0] or {}).get("status") == "approved"
     state, bin_, _ = brain_state()
-    return state == "on" and run_brain(bin_, "status", str(path))[1].strip() in ("waiting", "accepted")
+    if state != "on":
+        return False
+    code, out, _ = run_brain(bin_, "status", str(path))  # stdout only: a stderr warning must not hide the word
+    return code == 0 and out.strip() in ("waiting", "accepted")
 
 
 def not_approved_die(arg):
     state, bin_, _ = brain_state()
-    if in_work_specs(arg) or state != "on":
+    if in_work_specs(arg):
         die("the spec is not approved. Show it to the user and wait for an explicit approval, then run approve-spec.")
+    if state != "on":
+        die(f"the spec is not under work/specs/ and Brain is {state}, so work.py cannot ask Brain whether it is approved. Fix: make Brain work (work.py brain), then run new-plan again.")
     die(f'the spec is not approved. Fix: show it to the user and wait for an explicit approval, then run "{bin_}" accept "{arg}" (a person confirms it).')
 
 
@@ -150,8 +155,8 @@ def cmd_new_spec(args):
         with tempfile.NamedTemporaryFile("w", suffix=".md", encoding="utf-8") as f:
             f.write(body)
             f.flush()
-            code, out = run_brain(bin_, "new-feature", "--title", title, "--body-file", f.name)
-        print(out, end="")
+            code, out, err = run_brain(bin_, "new-feature", "--title", title, "--body-file", f.name)
+        print(out + err, end="")
         if code == 0:
             print(FILL)
         return code
@@ -196,8 +201,8 @@ def cmd_check_spec(args):
     path = approvable_spec(args.spec)
     state, bin_, _ = brain_state()
     if state == "on":  # a failed publish must not fail the check; "Spec OK" stays the last line
-        code, out = run_brain(bin_, "publish")
-        print(out, end="")
+        code, out, err = run_brain(bin_, "publish")
+        print(out + err, end="")
         if code:
             print(f"WARNING: brain publish failed (exit {code}). Fix: read the lines above, then run: work.py brain publish")
     print(f"Spec OK: {path}")
@@ -207,7 +212,7 @@ def cmd_approve_spec(args):
     if not in_work_specs(args.spec):
         state, bin_, _ = brain_state()
         if state == "on":
-            die(f'{args.spec} is a Brain feature; work.py does not approve it. Fix: run "{bin_}" accept "{args.spec}" (a person confirms it).')
+            die(f'{args.spec} is a Brain feature; work.py does not approve it. Fix: run "{bin_}" accept "{args.spec}" (a person confirms it)')
         die(f"{args.spec} is not under work/specs/. Fix: pass the spec path that new-spec printed.")
     path = approvable_spec(args.spec)
     set_header(path, "status", "approved")
@@ -353,7 +358,7 @@ def plan_problems(path):
     if not meta.get("spec") or not spec.is_file():
         problems.append(f"header 'spec' must point to the approved spec file (got '{meta.get('spec', '')}').")
     else:
-        spec_body = split_header(spec.read_text(encoding="utf-8"))[1]
+        spec_body = spec.read_text(encoding="utf-8")  # section() skips a header block, so a feature's header is never parsed
         if not spec_approved(str(spec)):
             problems.append("the spec is not approved. The user must approve the spec before a plan exists.")
         reqs = {int(n) for n in REQ.findall(section(spec_body, "Requirements") or "")}
@@ -519,8 +524,8 @@ def cmd_set(args):
         feature = root() / parse_plan(path)[0].get("spec", "")
         state, bin_, _ = brain_state() if feature.is_file() and not in_work_specs(str(feature)) else ("off", None, "")
         if state == "on":  # idempotent in Brain, so it runs on every start
-            code, out = run_brain(bin_, "mark-feature", str(feature))
-            print(out, end="")
+            code, out, err = run_brain(bin_, "mark-feature", str(feature))
+            print(out + err, end="")
             if code:
                 print(f"WARNING: brain mark-feature failed (exit {code}). Fix: read the lines above, then run: \"{bin_}\" mark-feature \"{feature}\"")
     path.write_text(text[:m.start()] + block + text[m.end():], encoding="utf-8")
@@ -681,7 +686,7 @@ def cmd_brain(args):
 def main(argv=None):
     ap = argparse.ArgumentParser(prog="work.py", description=__doc__.split("\n\n")[0])
     sub = ap.add_subparsers(dest="cmd", required=True)
-    s = sub.add_parser("new-spec", help="create work/specs/<date>-<title>.md from the template")
+    s = sub.add_parser("new-spec", help="create a spec: a Brain feature when Brain is on, else work/specs/<date>-<title>.md")
     s.add_argument("--title", required=True)
     s = sub.add_parser("brain", help="print whether Brain is on, off or unavailable; 'brain publish [--check]' runs its publish")
     s.add_argument("action", nargs="?", choices=["publish"])

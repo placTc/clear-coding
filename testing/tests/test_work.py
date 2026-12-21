@@ -523,8 +523,16 @@ class BrainSpecTest(WorkTest):
 
     def test_approve_spec_refuses_every_feature_arg(self):
         self.brain()
-        for arg in (FEATURE_REL, "work/specs/.brain/kb/x.md", ".brain/kb/x.md"):
-            self.fails("work.py does not approve it", "approve-spec", arg)
+        real = self.repo / "work/specs/.brain/kb/x.md"  # a real, approvable spec: the gate skips its prompt for it
+        real.parent.mkdir(parents=True)
+        real.write_text(SPEC.replace("status: approved", "status: draft"))
+        for setup in (lambda: None, lambda: self.brain(), lambda: self.brain(7, "this repo is linked to no KB. Fix: brain link.")):
+            setup()
+            for arg in (FEATURE_REL, "work/specs/.brain/kb/x.md", ".brain/kb/x.md"):
+                p = self.work("approve-spec", arg)
+                self.assertEqual(p.returncode, 1, p.stdout)
+                self.assertRegex(p.stdout, "does not approve it|not under work/specs/")
+            self.assertIn("status: draft", real.read_text())
 
     def test_approve_spec_never_runs_accept(self):
         self.brain()
@@ -535,6 +543,7 @@ class BrainSpecTest(WorkTest):
     def test_new_plan_accepts_waiting_and_accepted(self):
         for word in ("waiting", "accepted"):
             self.brain(replies={"status": (0, word + "\n")})
+            make_fake_plugin(self.repo.parent / (self.repo.name + "-fake"), 0, "", replies={"status": (0, word + "\n")}, err="WARNING: x\n")
             self.feature()
             self.ok("new-plan", "--spec", FEATURE_REL)
             (self.repo / "work" / "plans" / f"{TODAY}-feature-demo.md").unlink()
@@ -573,3 +582,16 @@ class BrainSpecTest(WorkTest):
         p = self.work("new-plan", "--spec", "../" + FEATURE_REL, cwd=sub)
         self.assertEqual(p.returncode, 0, p.stdout)
         self.assertIn(f"spec: {FEATURE_REL}\n", (self.repo / "work" / "plans" / f"{TODAY}-feature-demo.md").read_text())
+
+    def test_check_plan_with_feature_spec(self):
+        self.brain(replies={"status": (0, "waiting\n")})
+        self.feature()
+        self.write_plan(*valid_tasks())
+        self.plan.write_text(self.plan.read_text().replace(SPEC_REL, FEATURE_REL))
+        sub = self.repo / "sub"
+        sub.mkdir()
+        p = self.work("check", "../" + PLAN_REL, cwd=sub)
+        self.assertEqual(p.returncode, 0, p.stdout)
+        self.assertIn("Plan OK", p.stdout)
+        self.brain(replies={"status": (0, "proposed\n")})
+        self.assertIn("the spec is not approved", self.work("check", "../" + PLAN_REL, cwd=sub).stdout)
