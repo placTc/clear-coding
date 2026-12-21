@@ -33,7 +33,7 @@ In the feature chain (`${CLAUDE_PLUGIN_ROOT}/reference/workflow.md`), plan tasks
    - If a plan task has a `- Tests:` list: copy it.
    - Otherwise: one test for the main behaviour first, then one per edge the request names or implies (a limit such as "over 100" needs a test at exactly 100), then one per error case the code must handle.
    - Leave out what an existing test already proves.
-   - If an existing test checks behaviour the request changes: note it, and do not edit it. Still put the change in the code the request is about. Never add a parallel function, a flag or a moved limit to keep the old test passing. Step 5 decides what happens to the test.
+   - If an existing test checks behaviour the request changes, or its data now falls under the new rule: note it, and do not edit it. Still put the change in the code the request is about. Never add a parallel function, a flag or a moved limit to keep the old test passing. Step 5 decides what happens to the test.
 
    Example for "10% off orders over 100":
    ```
