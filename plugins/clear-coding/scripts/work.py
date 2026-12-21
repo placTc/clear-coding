@@ -135,7 +135,7 @@ def spec_in_kb(arg):
     p = Path(arg).resolve()
     if p.is_file():
         return None
-    if not in_work_specs(arg) and ".brain/kb/" in p.as_posix():
+    if not in_work_specs(arg) and feature_arg(p.as_posix()):
         state, bin_, reason = brain_state()
         if state == "on":
             run_brain(bin_, "status", str(p))  # every Brain command but enabled and publish pulls first, so a behind .brain/kb catches up

@@ -222,7 +222,7 @@ class BrainSpecTest(WorkTest):
         self.assertIn("is not in this worktree's .brain/kb", self.work("check", PLAN_REL).stdout)
 
     def test_missing_feature_file_when_brain_off_or_unavailable(self):
-        self.fails("Brain is off", "new-plan", "--spec", FEATURE_REL)
+        self.fails("Brain is off, so work.py cannot get it", "new-plan", "--spec", FEATURE_REL)
         self.brain(7, "the KB worktree .brain/kb could not be created: offline")
         self.write_plan(*valid_tasks())
         self.plan.write_text(self.plan.read_text().replace(SPEC_REL, FEATURE_REL))
@@ -232,9 +232,9 @@ class BrainSpecTest(WorkTest):
             self.assertNotIn("run brain publish", out)
 
     def test_missing_feature_file_pulls_with_status(self):
-        self.brain(replies={"status": (0, "waiting\n")})
-        self.fails("is not in this worktree's .brain/kb", "new-plan", "--spec", FEATURE_REL)
-        self.assertIn("status", [c.split()[0] for c in self.calls()])
+        self.brain()
+        (self.bin / "brain").write_text(f'#!/bin/sh\n[ "$1" = enabled ] && exit 0\nmkdir -p "$(dirname "$2")" && cat > "$2" <<\'EOF\'\n{FEATURE}EOF\necho waiting\n')
+        self.ok("new-plan", "--spec", FEATURE_REL)
 
     def test_status_failure_names_error_line_not_pull_line(self):
         self.brain()
