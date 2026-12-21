@@ -14,13 +14,14 @@ This repo holds the clear-coding Claude Code plugins in `plugins/`, published th
 - Anything a script can decide (dates, numbering, validation, exit codes) goes in `work.py`, not in skill prose.
 - `plugins/clear-coding/core.md` is injected into every session and every subagent: keep it under 6,000 characters.
 - A changed skill gets its row in `SKILLS.md` updated and its eval in `testing/evals/clear-coding/` updated and run.
-- `brain:*` skills may be named only behind a condition such as "if the repo has `brain.toml`": clear-coding must work without Brain.
+- A skill names a `brain:*` skill or runs a Brain command only behind the three-state check, worded as the skills already word it: run `python3 "${CLAUDE_PLUGIN_ROOT}/scripts/work.py" brain`; if its first line is `brain: on`, do the Brain step; if it is `brain: off`, skip it and do not mention Brain in the reply; if it starts with `brain: unavailable`, show the user that whole line unless it was shown earlier in this session, skip the step and go on. Never test for Brain's settings files or for a `brain` command on `PATH`. clear-coding must work without Brain.
 - When a test run shows a mistake, fix its root cause in the most general way for weak, small models (clearer skill text, a script check or a hook), never with a patch for one case.
 
 ## Editing scripts and hooks (`work.py`, `gate.py`, `skill_lint.py`, `eval_run.py`)
 
 - Standard library only, Python 3.11+. Error messages say what is wrong **and** the exact fix.
 - Add or change a test in `testing/tests/` for each behaviour you add or change.
+- clear-coding may run Brain's `bin/brain`, and only the one `work.py brain` found: a folder on `PATH` (symlinks resolved) that is the `bin/` of a plugin whose `.claude-plugin/plugin.json` names `brain`, never the first `brain` on `PATH`. Beyond that `name`, it never reads Brain's files.
 
 ## Testing
 

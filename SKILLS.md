@@ -2,7 +2,7 @@
 
 A skill is a markdown file of numbered steps that the agent follows for one kind of task. You don't need to call them yourself. `plugins/clear-coding/core.md` is loaded into every session and points the agent to the right skill. You can also ask for one by name: "use `clear-coding:brainstorming`".
 
-Some steps name `brain:*` skills. Those apply only when the Brain plugin (your team's mirror `your-group/brain`) is installed and the repo has a `brain.toml`; otherwise the skills skip them.
+Some steps use Brain (your team's mirror `your-group/brain`): `brain:*` skills and Brain's commands. Before each one the skill runs `work.py brain`. On `brain: on` (the Brain plugin is loaded and the repo is a Brain product) the step runs; on `brain: off` it is skipped without a word; on `brain: unavailable` the skill shows Brain's reason and fix once, skips the step and goes on. With Brain on, `writing-specs` writes the spec as a Brain feature in `.brain/kb` instead of `work/specs/`, and Brain's `accept` approves it. See [README.md](README.md#brain-optional).
 
 Every skill has the same parts:
 
