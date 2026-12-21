@@ -45,7 +45,7 @@ clear-coding:verification-before-completion
    ▼
 clear-coding:requesting-code-review  ->  clear-coding:receiving-code-review (critical and important findings)
    ▼
-clear-coding:finishing-a-development-branch   (`work.py brain` prints `brain: on`: brain:update-docs first, unless it ran after the last code change)
+clear-coding:finishing-a-development-branch   (work.py brain prints brain: on: brain:update-docs first, unless it ran after the last code change)
 ```
 
 ## Rules for every skill in the chain
