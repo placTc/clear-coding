@@ -66,7 +66,13 @@ What each one does: [SKILLS.md](SKILLS.md#settings). Change them with the contro
 
 ## Brain (optional)
 
-clear-coding works alone. If the Brain plugin (your team's mirror `your-group/brain`) is installed and the repo has a `brain.toml`, some steps also open `brain:*` skills (product context first, doc updates before finishing, ADRs for lasting decisions); without it those steps are skipped.
+clear-coding works alone. Before each Brain step, a skill runs `work.py brain`, which prints one of three states:
+
+- `brain: on`: the Brain plugin (your team's mirror `your-group/brain`) is loaded in this session, and the repo is a Brain product whose KB is on this machine (Brain clones a missing KB first). The Brain steps run: product context first, doc updates before finishing, ADRs for lasting decisions. clear-coding also runs Brain's commands: the spec is a Brain feature in `.brain/kb`, approved with Brain's `accept` (a person confirms it), and finishing publishes the KB edits before it removes a worktree, and keeps the worktree when they are not published.
+- `brain: off`: the plugin is not loaded, the repo has no Brain settings, or it is the KB repo. The Brain steps are skipped without a word. A `brain` command on `PATH` alone does not turn Brain on.
+- `brain: unavailable. ...`: Brain is on for this repo but cannot be used, for example its KB cannot be cloned. The line gives Brain's reason and fix. It is shown once, the Brain steps are skipped and the rest of the work goes on; a new spec goes to `work/specs/` with the `brain new-feature` command that moves it into the KB later.
+
+clear-coding runs only the `bin/brain` that `work.py brain` found: a folder on `PATH` (symlinks resolved) that is the `bin/` of a plugin whose `.claude-plugin/plugin.json` names `brain`. Beyond that `name`, it reads none of Brain's files.
 
 ## Use a different model
 
