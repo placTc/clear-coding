@@ -63,7 +63,7 @@ A subagent is a helper model you start with a tool call. It sees only the brief 
    - If a reply says NEEDS_FILE: if no other brief has that file, add it to this brief and retry. If another brief has it, fix it yourself after that group is accepted.
    - A group gets at most 2 attempts in total. After that, mark it blocked with its last error.
    - After each round, do step 8 again.
-10. Print the report and reply with it. Run `python3 "${CLAUDE_PLUGIN_ROOT}/scripts/work.py" report dispatching-parallel-agents`. Your reply is the lines it printed after its first line, with every `<...>` filled in, and nothing before or after them. Copy the test result from your last run in step 8. Done when: your reply starts with `Result:`, the step 3 table is under `Independence:`, every problem from step 2 has one line under `Results:`, no `<...>` is left, and you made no tool call after the report command.
+10. Print the report and reply with it. Run `python3 "${CLAUDE_PLUGIN_ROOT}/scripts/work.py" report dispatching-parallel-agents`. Your reply is the lines it printed after its first line, with every `<...>` filled in, and nothing before or after them. Copy the test result from your last run in step 8. Done when: your reply starts with `Result:`, the step 3 table is under `Independence:`, every problem from step 2 has one line under `Results:`, no `<...>` is left, and the report command was the last command you ran.
 
 ### Brief template
 

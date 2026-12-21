@@ -71,6 +71,7 @@ MARKER = re.compile(r"(?m)^== ([a-z0-9-]+) report ([a-z0-9-]+): your reply is ex
 SLOT = re.compile(r"<[^<>\n]+>")
 LABEL = re.compile(r"^([A-Za-z][^:<`\n]*):(?=\s|$)")  # unindented `Label:` with no slot or code before the colon
 FORM = "clear-coding: your reply is not the report skeleton filled in."
+CHECKLIST = {"TodoWrite", "TaskCreate", "TaskUpdate", "TaskList", "TaskGet"}  # ticking a step off is not going on
 HOOK_FEEDBACK = "Stop hook feedback:"
 
 
@@ -84,7 +85,7 @@ def texts(content):
 def report_check(entries, plugin=None):
     """The report due at the end of a turn, or None. `entries` are transcript lines (session file or stream-json),
     oldest first. Due: the latest marker (of `plugin`, or any) in a Bash result after the last real user message,
-    with no tool call after it: a tool call after it means the run went on, so that report was not the reply.
+    with no tool call after it but checklist updates: such a call means the run went on, so that report was not the reply.
     Returns {"marker", "plugin", "skill", "skeleton" (lines), "blocked" (FORM feedback came after it), "last_text"}."""
     bash, due, last_text = set(), None, ""
     for entry in entries:
@@ -102,7 +103,7 @@ def report_check(entries, plugin=None):
             if not isinstance(part, dict):
                 continue
             if part.get("type") == "tool_use":
-                due = None
+                due = due if part.get("name") in CHECKLIST else None
                 if part.get("name") == "Bash":
                     bash.add(part.get("id"))
             elif part.get("type") == "tool_result" and part.get("tool_use_id") in bash:
@@ -126,13 +127,16 @@ def form_problems(skeleton, reply):
     first = skeleton[0].split("<")[0].strip() if skeleton else ""
     if first and not text.startswith(first):
         problems.append(f"the reply must start with '{first}' (nothing before it, no bold, no heading)")
-    pos = 0
+    pos, missing = 0, []
     for label in [m.group(1) for line in skeleton if (m := LABEL.match(line))]:
         m = re.compile(rf"(?m)^{re.escape(label)}:").search(text, pos)
         if m:
             pos = m.end()
         else:
-            problems.append(f"the line '{label}:' is missing or out of order (copy the label exactly, at the start of a line)")
+            missing.append(f"'{label}:'")
+    if missing:
+        problems.append(f"these lines are missing or out of order: {', '.join(missing)} (copy each label exactly, "
+                        "at the start of a line, in the skeleton's order)")
     left = sorted({s for s in SLOT.findall("\n".join(skeleton)) if s in text})
     if left:
         problems.append("these slots are not filled in: " + " ".join(left))

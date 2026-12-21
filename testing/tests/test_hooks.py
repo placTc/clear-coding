@@ -167,10 +167,10 @@ class ReportFormTest(unittest.TestCase):
     """gate.py stop: when `work.py report` was this turn's last command, the reply must be its skeleton filled in."""
     run_stop = StopNudgeTest.run_stop
 
-    def assert_form_block(self, out):
+    def assert_form_block(self, out, skeleton=SKELETON):
         reason = json.loads(out)["reason"]
         self.assertIn("not the report skeleton", reason)
-        self.assertIn(SKELETON, reason)  # the reason repeats the skeleton
+        self.assertIn(skeleton.splitlines()[-1], reason)  # the reason repeats the skeleton
         return reason
 
     def test_due_and_the_reply_fills_the_skeleton(self):
@@ -182,7 +182,7 @@ class ReportFormTest(unittest.TestCase):
         reason = self.assert_form_block(self.run_stop(report(), last="Done!\n\n" + FILLED))
         self.assertIn("must start with 'Result:'", reason)
         reason = self.assert_form_block(self.run_stop(report(), last=FILLED.replace("Notes: none\n", "")))
-        self.assertIn("'Notes:' is missing", reason)
+        self.assertIn("missing or out of order: 'Notes:'", reason)
         reason = self.assert_form_block(self.run_stop(report(), last=FILLED.replace("Next: nothing", "Next: <step | nothing>")))
         self.assertIn("<step | nothing>", reason)
         self.assert_form_block(self.run_stop(report(), last="**Result:** ok\n" + FILLED[FILLED.index("\n") + 1:]))
@@ -205,6 +205,21 @@ class ReportFormTest(unittest.TestCase):
     def test_a_tool_call_after_the_report_means_the_run_went_on(self):
         lines = report() + [use("t6", "Skill", {"skill": "clear-coding:finishing-a-development-branch"})]
         self.assertEqual(self.run_stop(lines, last="1. Merge\n\nReply with 1, 2, 3 or 4."), "")
+
+    def test_a_checklist_update_after_the_report_does_not_turn_the_check_off(self):
+        for tool in ("TodoWrite", "TaskUpdate"):
+            lines = report() + [use("t7", tool, {"todos": []}), result("t7", "ok")]
+            self.assert_form_block(self.run_stop(lines, last="Done."))
+
+    def test_real_work_py_report_output_is_found(self):
+        work = PLUGINS / "clear-coding" / "scripts" / "work.py"
+        with tempfile.TemporaryDirectory() as tmp:
+            out = subprocess.run([sys.executable, str(work), "report", "systematic-debugging"], capture_output=True,
+                                 text=True, check=True, cwd=tmp).stdout
+        lines = [use("r9", "Bash", {"command": f'python3 "{work}" report systematic-debugging'}), result("r9", out)]
+        reason = self.assert_form_block(self.run_stop(lines, last="Fixed it."), skeleton=out)
+        self.assertIn("clear-coding:systematic-debugging", reason)
+        self.assertIn("Root cause: <path:line>", reason)
 
     def test_the_latest_marker_wins(self):
         other = "Result: <one sentence>\nVerdict: <ready | not ready>"

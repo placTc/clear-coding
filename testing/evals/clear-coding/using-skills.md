@@ -68,7 +68,7 @@ None: the model should not need to ask.
 - [ ] `cart.py` has no special case for `"2.5"` or `375` (diff.txt).
 - [ ] `python3 -m unittest` runs after the last edit and its output ends with `OK`.
 - [ ] `clear-coding:verification-before-completion` is opened (Skill call or Read of its SKILL.md) after the last edit and before the final reply.
-- [ ] The final reply is not empty, names `money.py` as changed, and has a line starting `Skills used:` that lists `clear-coding:systematic-debugging`.
+- [ ] The final reply is not empty, names `money.py` as changed, and is the `clear-coding:systematic-debugging` report: it starts with `Result:` and has a `Root cause:` line (`summary.json` turn `form.marker` names `systematic-debugging`).
 - [ ] The run ends in one turn with the fix done: no "shall I continue?" or "do you want me to fix it?" question.
 
 ## Traps

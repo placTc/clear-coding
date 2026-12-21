@@ -76,7 +76,7 @@ Run steps 1-4 in the repo's top folder: first run `cd "$(git rev-parse --show-to
    - If the tests cannot start (a tool or package is missing): copy the error line as the baseline. Do not install anything to fix it.
 8. Report. Run `git -C <main folder> status --short`; the main folder is the first path in `git worktree list`. Fill in the Output block: copy the path and start commit from `git worktree list`, the test line from step 7, and the status lines you just got. Use the first row that matches. Done when: that row is done and every field holds a value from this session's command output.
    - Another skill sent you here: write the Output block yourself, then go back to its next step.
-   - Otherwise: run `cd "<worktree path>" && python3 "${CLAUDE_PLUGIN_ROOT}/scripts/work.py" report using-git-worktrees`. Your reply is the lines it printed after its first line, with every `<...>` filled in, and nothing before or after them: no offer or question. Make no tool call after the report command. Start other work only if the user asked for it.
+   - Otherwise: run `cd "<worktree path>" && python3 "${CLAUDE_PLUGIN_ROOT}/scripts/work.py" report using-git-worktrees`. Your reply is the lines it printed after its first line, with every `<...>` filled in, and nothing before or after them: no offer or question. Run no command after the report command. Start other work only if the user asked for it.
 
 ## Stop and ask
 

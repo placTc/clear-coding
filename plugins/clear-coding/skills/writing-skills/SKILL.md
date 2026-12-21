@@ -104,7 +104,7 @@ All files you create go in the repo you are working in (the folder `git rev-pars
 8. If a criterion failed, change the skill text that caused it, and run steps 5, 6 and 7 once more. Done when: every criterion passes, or you have run the eval twice.
    - If the run's `transcript.jsonl` has no `Skill` call for your skill and no `Read` of its `SKILL.md`, the skill was never loaded: change its `description`, not its steps.
    - If the eval itself is wrong (its Setup fails, or a criterion cannot pass even when the model does everything right): fix the eval and write what you changed and why under Open.
-9. Print the report and reply with it. Run `python3 "${CLAUDE_PLUGIN_ROOT}/scripts/work.py" report writing-skills`; it runs the linter again for the `Lint:` line. Your reply is the lines it printed after its first line, with every `<...>` filled in from command output of this session, and nothing before or after them. Done when: your reply starts with `Result:`, no `<...>` is left, and you made no tool call after the report command.
+9. Print the report and reply with it. Run `python3 "${CLAUDE_PLUGIN_ROOT}/scripts/work.py" report writing-skills`; it runs the linter again for the `Lint:` line. Your reply is the lines it printed after its first line, with every `<...>` filled in from command output of this session, and nothing before or after them. Done when: your reply starts with `Result:`, no `<...>` is left, and the report command was the last command you ran.
 
 ## Stop and ask
 
