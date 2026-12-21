@@ -19,6 +19,6 @@ The control bar plugin keeps its tests in `plugins/clear-coding-bar/tests/`, bec
 
 If Setup writes `$DIR/eval.env` (`KEY=VALUE` lines, for example `BRAIN_KB_ROOT=$DIR/kb`), every `claude` turn of the run, `--reply` turns too, gets those variables.
 
-Each turn in `summary.json` has a `form` object. `marker` is the report marker (`== <plugin> report <skill>: ... ==`) that the turn's last command printed, or `null`. `pass` says whether the turn's final reply fills in that skeleton (the check the Stop hook in `hooks/gate.py` uses), or is `null`; `problems` says why not. Use it as evidence for a "the final reply follows the Output block" criterion, after reading the reply itself.
+Each turn in `summary.json` has a `form` object. `marker` is the report marker (`== <plugin> report <skill>: ... ==`) that the turn's last command printed, or `null`. `pass` says whether the turn's final reply fills in that skeleton (the check the Stop hook in `hooks/gate.py` uses), or is `null`. The skeleton ends at the report's end line (`== end of <plugin> report ...`), so output after it never counts, and a question turn (the last line starts with `Next: waiting for your answer`, or a line starts with `Reply with `) is never checked, so its `marker` is `null`; `problems` says why not. Use it as evidence for a "the final reply follows the Output block" criterion, after reading the reply itself.
 
 The same tool runs another repo's evals: `--repo <other repo>` loads that repo's `plugins/*/` instead, and `--plugin-dir <folder>` (repeatable) adds one more plugin.

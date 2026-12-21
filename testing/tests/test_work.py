@@ -396,6 +396,7 @@ class ReportTest(WorkTest):
         self.assertIn("?? a.py", out)
         self.assertIn("?? work/", out)
         self.assertNotIn("<git status --short>", "\n".join(out))
+        self.assertEqual(out[-1], "== end of clear-coding report: your reply ends with the line above ==")
 
     def test_plan_and_start_fill_their_slots(self):
         self.write_plan(task(1, status="done"), task(2, files="src/b.py", req="R2"))
@@ -419,7 +420,7 @@ class ReportTest(WorkTest):
         self.assertGreaterEqual(len(skills), 12, skills)
         for skill in skills:
             with self.subTest(skill=skill):
-                skeleton = self.report(skill).splitlines()[1:]
+                skeleton = self.report(skill).splitlines()[1:-1]
                 filled = "\n".join(skeleton)
                 while gate.SLOT.search(filled):
                     filled = gate.SLOT.sub("x", filled)

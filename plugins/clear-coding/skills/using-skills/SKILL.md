@@ -83,7 +83,7 @@ End each question message with the `Next:` line of its row, with the step of the
 
 The final reply comes from the skill that ends the task. A skill that another skill's step sent you to hands back first, so its block is not the final one. Use the first row that matches:
 
-- That skill's last step printed a report skeleton (a first line like `== <plugin> report <skill>: ... ==`): the reply is the lines after it, filled in, and nothing else.
+- That skill's last step printed a report skeleton (a first line like `== <plugin> report <skill>: ... ==` and a last line `== end of <plugin> report ... ==`): the reply is the lines between them, filled in, and nothing else.
 - That skill has an Output block it does not print: the reply is that block, filled in.
 - No skill fit: the final report from `core.md` (files changed, checks run with results, anything open), then this line:
 

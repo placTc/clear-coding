@@ -70,7 +70,7 @@ Each line a "Done when" asks for (`Failing before:`, `Command:`, `Expected:`, `O
 12. Clean up and verify. Run `git grep -n --untracked DEBUG-TRACE` (it must print nothing). Then open `clear-coding:verification-before-completion` with the Skill tool and follow it; it sends you back here with its `Checks run` lines. Done when: those `Checks run` lines are in your message, from runs after your last edit.
 13. Report. Use the first row that matches. Done when: that row is done, with results copied from your step 10 and step 12 runs.
     - Another skill sent you here (for example `clear-coding:executing-plans`): run `git status --short`, write the Output block yourself, and go back to the step that sent you, right after the block.
-    - Otherwise: run `python3 "${CLAUDE_PLUGIN_ROOT}/scripts/work.py" report systematic-debugging`. Your reply is the lines it printed after its first line, with every `<...>` filled in, and nothing before or after them. It starts with `Result:`, no `<...>` is left, and the report command is the last command you run.
+    - Otherwise: run `python3 "${CLAUDE_PLUGIN_ROOT}/scripts/work.py" report systematic-debugging`. Your reply is the lines it printed between its first and last lines (the two `==` lines), with every `<...>` filled in, and nothing before or after them. It starts with `Result:`, no `<...>` is left, and the report command is the last command you run.
 
 ## Stop and ask
 

@@ -14,8 +14,9 @@ Settings live in work/settings.json (missing file or key = default):
 "work.py check-spec <spec>" runs approve-spec's checks without changing the file (run it after a review).
 
 "work.py report <skill> [--plan <plan>] [--start <commit>]" prints a marker line, then the first fenced block under
-"## Output" in skills/<skill>/SKILL.md with the slots of SLOTS (below) filled from git, the plan and skill_lint.py.
-The model's reply is those lines with every other <...> filled in; hooks/gate.py checks that at Stop.
+"## Output" in skills/<skill>/SKILL.md with the slots of SLOTS (below) filled from git, the plan and skill_lint.py,
+then an end line (REPORT_END). The model's reply is the lines between the marker and the end line with every other
+<...> filled in; hooks/gate.py checks that at Stop.
 
 Exit codes: 0 ok, 1 error (read the message: it says what to fix), 2 wrong arguments.
 Every failure ends with the line "EXIT CODE: <n>".
@@ -454,6 +455,7 @@ def cmd_set(args):
 # ---------------------------------------------------------------- report
 
 MARKER = "== clear-coding report {}: your reply is exactly the lines below, with every <...> filled in =="
+REPORT_END = "== end of clear-coding report: your reply ends with the line above =="
 SLOTS = {  # slot -> what fills it; a template uses these exact slots for what a script can know
     "<git status --short>": "the lines of `git status --short`, or 'clean'",
     "<git branch --show-current>": "the current branch",
@@ -540,6 +542,7 @@ def cmd_report(args):
         out.append(line)
     print(MARKER.format(args.skill))
     print("\n".join(out))
+    print(REPORT_END)
     return 0
 
 

@@ -97,7 +97,7 @@ A transcript is a JSONL file: one JSON event per line. The line number is the ev
    - Write each edit as: file and the line number where the quoted current text starts, the current text in quotes, the new text in quotes.
    - Re-test: `python3 "${CLAUDE_PLUGIN_ROOT}/scripts/eval_run.py" testing/evals/<plugin>/<name>.md --model "<model>" --out "<new empty folder>" --repo "$(git rev-parse --show-toplevel)"`, 3 runs (see "Run an eval"). `<model>` is the `model` field of `summary.json`; with no summary.json, the model the user named; else ask.
    - Never apply the edit yourself. If the user wants it applied: open `clear-coding:writing-skills`.
-10. Print the report and reply with it. Run `python3 "${CLAUDE_PLUGIN_ROOT}/scripts/work.py" report diagnosing-skills`. Your reply is the lines it printed after its first line, with every `<...>` filled in, and nothing before or after them. Done when: your reply starts with `Result:`, no `<...>` is left, and the report command was the last command you ran.
+10. Print the report and reply with it. Run `python3 "${CLAUDE_PLUGIN_ROOT}/scripts/work.py" report diagnosing-skills`. Your reply is the lines it printed between its first and last lines (the two `==` lines), with every `<...>` filled in, and nothing before or after them. Done when: your reply starts with `Result:`, no `<...>` is left, and the report command was the last command you ran.
 
 ## Run an eval
 

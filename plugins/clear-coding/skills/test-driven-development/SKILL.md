@@ -87,7 +87,7 @@ In the feature chain (`${CLAUDE_PLUGIN_ROOT}/reference/workflow.md`), plan tasks
    - A plan task started this skill: run `git status --short`, write the Output block yourself, then return to the skill that runs the plan (`clear-coding:subagent-driven-development` or `clear-coding:executing-plans`).
    - A step of another skill sent you here (not `clear-coding:brainstorming`: it hands over for good): run `git status --short`, write the Output block yourself, then go back to that skill's next step.
    - None of the above: open `clear-coding:verification-before-completion` and follow it; its `Next:` line is `back to clear-coding:test-driven-development step 9`. Then go to step 10.
-10. Print the report and reply with it. Run `python3 "${CLAUDE_PLUGIN_ROOT}/scripts/work.py" report test-driven-development`. Your reply is the lines it printed after its first line, with every `<...>` filled in, and nothing before or after them. Done when: your reply starts with `Result:`, no `<...>` is left, `Next:` is `nothing`, and the report command was the last command you ran.
+10. Print the report and reply with it. Run `python3 "${CLAUDE_PLUGIN_ROOT}/scripts/work.py" report test-driven-development`. Your reply is the lines it printed between its first and last lines (the two `==` lines), with every `<...>` filled in, and nothing before or after them. Done when: your reply starts with `Result:`, no `<...>` is left, `Next:` is `nothing`, and the report command was the last command you ran.
 
 ## Stop and ask
 

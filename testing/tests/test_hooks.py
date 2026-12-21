@@ -149,10 +149,13 @@ SKELETON = "Result: <one sentence>\nFiles changed (git status --short):\n M a.py
 FILLED = "Result: The discount works.\nFiles changed (git status --short):\n M a.py\nNotes: none\nNext: nothing"
 
 
+END = "== end of clear-coding report: your reply ends with the line above =="
+
+
 def report(tool_id="r1", plugin="clear-coding", skeleton=SKELETON):
     marker = MARKER.replace("clear-coding", plugin)
     cmd = 'python3 "/p/scripts/work.py" report test-driven-development; echo "EXIT CODE: $?"'
-    return [use(tool_id, "Bash", {"command": cmd}), result(tool_id, f"{marker}\n{skeleton}\nEXIT CODE: 0\n")]
+    return [use(tool_id, "Bash", {"command": cmd}), result(tool_id, f"{marker}\n{skeleton}\n{END}\nEXIT CODE: 0\n")]
 
 
 def say(text):
@@ -231,7 +234,7 @@ class ReportFormTest(unittest.TestCase):
             out = subprocess.run([sys.executable, str(work), "report", "systematic-debugging"], capture_output=True,
                                  text=True, check=True, cwd=tmp).stdout
         lines = [use("r9", "Bash", {"command": f'python3 "{work}" report systematic-debugging'}), result("r9", out)]
-        reason = self.assert_form_block(self.run_stop(lines, last="Fixed it."), skeleton=out)
+        reason = self.assert_form_block(self.run_stop(lines, last="Fixed it."), skeleton=out.split("\n== end of")[0])
         self.assertIn("clear-coding:systematic-debugging", reason)
         self.assertIn("Root cause: <path:line>", reason)
 
