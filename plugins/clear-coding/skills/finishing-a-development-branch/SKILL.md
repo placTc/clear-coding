@@ -28,7 +28,7 @@ A worktree is a second checkout of the same repo in its own folder, with its own
    - `git worktree list`: the path on its first line is `<main path>`, the main checkout. With worktree: no, it is the same as `<top>`.
 2. Run the full test suite through `clear-coding:verification-before-completion`. First open it with the Skill tool, even if you already know the test command. Then follow it to run every test of the project, not only the tests of the last task. Run them even if the user says they passed earlier. Done when: you opened that skill with the Skill tool in this turn, and you have the exact command, its exit code and its summary line (for example `Ran 12 tests in 0.03s` and `OK`).
    - That skill says where to find the test command, and to ask if no file names one.
-   - If any test fails, or the command cannot run: stop here. Show no menu. Write the Output block with `Option: none: tests failed` and the failing test names. Offer `clear-coding:systematic-debugging`.
+   - If any test fails, or the command cannot run: stop here. Show no menu. After the verification block, write this skill's Output block with `Option: none: tests failed` and the failing test names. Offer `clear-coding:systematic-debugging`.
 3. Make sure the docs are updated. Done when: there is no `brain.toml`, or `brain:update-docs` showed its Output block in this session after the last code change.
    - Run `ls brain.toml "<top>/brain.toml"`. If both say `No such file`: skip this step (a non-zero exit code is expected then).
    - `clear-coding:verification-before-completion` usually ran `brain:update-docs` in step 2. If it did not, or code changed after it: open `brain:update-docs` now and follow it. It runs `brain.py affected` and updates each doc listed under "Docs to check".
@@ -36,7 +36,7 @@ A worktree is a second checkout of the same repo in its own folder, with its own
 4. Check for uncommitted work. Run `git status --short`. Done when: it prints nothing, or each path it prints is committed by the rule below or written down for the menu.
    - Paths you changed in this session (with Edit or Write, a command you ran, or `brain:update-docs`): run `git add` with exactly those paths, never `git add -A` or `git add .`. Then `git commit -m "<what changed, under 72 characters>"`, and `git status --short` again.
    - Every other path is not yours. If you are not sure, it is not yours. Never stage, commit, stash or delete it. Write it down with what it is: `modified` (` M`), `new file` (`??`) or `deleted` (` D`).
-5. Show the menu and end your turn. Fill in the template below. The last message of your turn is the filled template, with nothing before or after it. Leave out the `Not committed:` line if step 4 left nothing, and the `Worktree:` line if worktree: no. Done when: your message ends with the line `Reply with 1, 2, 3 or 4.` and you made no tool call after it.
+5. Show the menu and end your turn. Fill in the template below. Leave out the `Not committed:` line if step 4 left nothing, and the `Worktree:` line if worktree: no. Done when: the verification block from step 2 is in an earlier message, your last message is the filled template and nothing else, it ends with the line `Reply with 1, 2, 3 or 4.`, and you made no tool call after it.
    - Do not push, merge, delete or remove anything in this turn.
 
    ```
