@@ -121,30 +121,31 @@ def run_brain(bin_, *argv):
     """(exit code, stdout, stderr) of `brain <argv>`; a command that did not run is (1, '', why)."""
     try:
         r = subprocess.run([str(bin_), *argv], capture_output=True, text=True, errors="replace", timeout=120)
-    except (OSError, subprocess.TimeoutExpired) as e:
+    except subprocess.TimeoutExpired:
+        return 1, "", f'`brain {argv[0]}` did not finish within 120 s and was stopped; it may have done part of its work. Fix: run "{bin_}" {argv[0]} by hand, or check with "{bin_}" features\n'
+    except OSError as e:
         return 1, "", f"`brain {argv[0]}` did not run ({type(e).__name__}).\n"
     return r.returncode, r.stdout, r.stderr
 
 
 def spec_approved(arg):
-    """In work/specs/: the header says approved. Elsewhere (a Brain feature): `brain status` says waiting or accepted. Never reads a feature's header."""
+    """(approved, why). In work/specs/: the header says approved. Elsewhere (a Brain feature): `brain status` says waiting or accepted. Never reads a feature's header."""
     path = Path(arg).resolve()
     if in_work_specs(arg):
-        return (split_header(path.read_text(encoding="utf-8"))[0] or {}).get("status") == "approved"
+        return (split_header(path.read_text(encoding="utf-8"))[0] or {}).get("status") == "approved", None
     state, bin_, _ = brain_state()
     if state != "on":
-        return False
-    code, out, _ = run_brain(bin_, "status", str(path))  # stdout only: a stderr warning must not hide the word
-    return code == 0 and out.strip() in ("waiting", "accepted")
-
-
-def not_approved_die(arg):
-    state, bin_, _ = brain_state()
-    if in_work_specs(arg):
-        die("the spec is not approved. Show it to the user and wait for an explicit approval, then run approve-spec.")
-    if state != "on":
-        die(f"the spec is not under work/specs/ and Brain is {state}, so work.py cannot ask Brain whether it is approved. Fix: make Brain work (work.py brain), then run new-plan again.")
-    die(f'the spec is not approved. Fix: show it to the user and wait for an explicit approval, then run "{bin_}" accept "{arg}" (a person confirms it).')
+        return False, f"the spec is not under work/specs/ and Brain is {state}, so work.py cannot ask Brain whether it is approved. Fix: make Brain work (work.py brain), then run the same command again."
+    code, out, err = run_brain(bin_, "status", str(path))  # stdout only: a stderr warning must not hide the word
+    word = out.strip()
+    if code != 0:
+        first = ((err or out).strip().splitlines() or ["no output"])[0]
+        return False, f'brain status failed: {first}. Fix: run "{bin_}" status "{path}" and follow its fix'
+    if word in ("waiting", "accepted"):
+        return True, None
+    if word in ("dropped", "replaced"):
+        return False, f"the feature is {word}. Fix: write a new spec with work.py new-spec"
+    return False, f'the spec is not approved. Fix: show it to the user and wait for an explicit approval, then run "{bin_}" accept "{arg}" (a person confirms it).'
 
 
 def cmd_new_spec(args):
@@ -359,8 +360,9 @@ def plan_problems(path):
         problems.append(f"header 'spec' must point to the approved spec file (got '{meta.get('spec', '')}').")
     else:
         spec_body = spec.read_text(encoding="utf-8")  # section() skips a header block, so a feature's header is never parsed
-        if not spec_approved(str(spec)):
-            problems.append("the spec is not approved. The user must approve the spec before a plan exists.")
+        ok, why = spec_approved(str(spec))
+        if not ok:
+            problems.append(why or "the spec is not approved. The user must approve the spec before a plan exists.")
         reqs = {int(n) for n in REQ.findall(section(spec_body, "Requirements") or "")}
     covered = set()
     if "{{" in body or "<!-- guide:" in body:
@@ -448,8 +450,9 @@ def cmd_new_plan(args):
     if not spec.is_file():
         die(f"{args.spec} not found.")
     text = spec.read_text(encoding="utf-8")
-    if not spec_approved(args.spec):
-        not_approved_die(args.spec)
+    ok, why = spec_approved(args.spec)
+    if not ok:
+        die(why or "the spec is not approved. Show it to the user and wait for an explicit approval, then run approve-spec.")
     m = re.search(r"(?m)^# Spec: (.+?)\s*$", text)
     title = (split_header(text)[0] or {}).get("title") if in_work_specs(args.spec) else (m.group(1) if m else None)
     if args.plan_only:
