@@ -66,7 +66,7 @@ A claim is anything you are about to say is true: "tests pass", "the bug is fixe
 7. Write the report from steps 4 and 5 only. Copy, do not paraphrase. Done when: the Output block is in your reply before any tool call of a later step, its changed-files lines equal the `git status --short` output, and every check line has an `EXIT CODE` from step 4.
    - If anything failed, was not run or is not proven, the `Result:` line says that first, in plain words. Example: `Not everything passes: 1 of 48 tests fails (exports CSV with commas).`
    - A claim with no passing proof is listed as `not proven: <claim>`. Never soften it ("should work", "looks fine", "almost all pass").
-   - If another skill opened this one: write the block right after your checks, before you do anything of that skill's next step. Then, in the same turn, go back to that skill at its next step and give it the `Checks run` lines. Do that step right away: the `Next: back to ...` line is never the last line of your turn.
+   - If a step of another skill named this skill and sent you here: write the block right after your checks, before you do anything of that skill's next step. Then, in the same turn, go back to that skill at its next step and give it the `Checks run` lines. Do that step right away: the `Next: back to ...` line is never the last line of your turn.
    - Otherwise: the Output block is your final reply.
 
 ## Stop and ask
@@ -88,7 +88,7 @@ Ask one question, say what you checked, and wait.
 
 ## Output
 
-Write this block every time, even when every check failed. It is your final reply, or, if another skill opened this one, you write it right after your checks and then go on with that skill (step 7).
+Write this block every time, even when every check failed. It is your final reply, or, if a step of another skill sent you here, you write it right after your checks and then go on with that skill (step 7).
 
 ```
 Result: <one plain sentence. Anything failed, not run or not proven comes first.>
@@ -100,7 +100,7 @@ Checks run:
 Not done / open:
 - <failing check and its failure line | leftover at path:line | not proven: <claim> | not run (user asked): <check> | doc not updated: <path> | reproduction: not given>
 - or "nothing"
-Next: <back to clear-coding:<skill> step <n> | your question from "Stop and ask" | nothing (only when no skill opened this one)>
+Next: <back to clear-coding:<skill> step <n>: a step of that skill sent you here | your question from "Stop and ask" | nothing: no other skill's step sent you here>
 ```
 
 Example:
