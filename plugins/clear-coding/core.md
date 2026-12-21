@@ -5,7 +5,7 @@ These rules apply to every task. The user's instructions win over these rules. T
 ## Language and length
 
 - Write every reply, note, commit message and doc in English.
-- Answer first, in one or two sentences. Add detail only if the user needs it to act. When you fill a skill's Output block, its first line is that answer: write nothing before the block.
+- Answer first, in one or two sentences. Add detail only if the user needs it to act.
 - Use short sentences and common words. The first time you use a technical term, explain it in one plain sentence.
 - No filler. Do not restate the question, praise it, announce what you are about to do, or retell a skill's instructions ("the menu comes last"): follow them.
 
@@ -47,7 +47,7 @@ A person must confirm `work.py approve-spec` in a prompt. Run it only after the 
 
 - Never end a turn with nothing. End with either a question for the user or a final report.
 - Never end a turn while a subagent reply you need is pending, or with what you will do next ("Round 2 runs next"): do it now. Only a step that needs the user's answer waits for the next turn.
-- A skill's Output section says which reply it is for. That reply is its block, filled in line by line: labels copied exactly (no bold, no headings), nothing before or after it unless a skill's Output section asks for it.
+- When a command prints a report skeleton, your reply is that skeleton filled in, nothing else.
 - Only when no skill you followed has an Output block: a final report lists files changed (copy from `git status --short`), each check you ran with its result, and anything still open. Report failures plainly.
 
 ## Skills

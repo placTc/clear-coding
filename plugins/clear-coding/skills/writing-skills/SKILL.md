@@ -31,14 +31,14 @@ description: Use when <situations, comma-separated>. <What the user gets, in one
    - If <condition>: <action>.
 
 ## Stop and ask
-- <Situation where the model must stop and ask the user, and what to ask.>
+- <Situation where the model must stop and ask the user, and what to ask.> `Next: waiting for your answer, then step <n>`
 
 ## Hard rules
 - <3-5 rules that must never be broken in this skill.>
 
 ## Output
-<One sentence: which reply this block is for.>
-<The exact template. If it can end a turn, its first line is `Result: <one sentence>`.>
+<One sentence: which step prints this block, and whether it is the final reply.>
+<The exact template in a fenced block. A block that ends a task has a `Notes:` line, and the last step prints it with `work.py report <name>`.>
 ```
 
 ## Writing rules
@@ -76,9 +76,9 @@ Any model, not one model:
 
 Replies and routing:
 
-20. The Output section starts with one sentence that says which reply the block is for: "Your final reply is this block", "End every turn of this skill with this block", or "Print this in step 12, then go on".
-21. An Output template that can end a turn starts with `Result: <one sentence>`: the one-line answer `core.md` asks for, inside the block, so nothing is written before it. A template that is a question for the user (an approval message, a menu), or whose first line already answers in one line (`Decision:`), needs none. The model copies the labels exactly: no bold, no headings.
-22. Every later reply of the skill (a menu, a question, a report after the user's answer) has its own step whose Done when the model can check in its own message: which block comes first, which line comes last, and that no tool call follows. If two blocks share one message, that Done when states their order and that no other text stands before, between or after them.
+20. The Output section starts with one sentence that says which step prints the block and whether it is the final reply: "Step 9 prints this block with `work.py report`: it is your final reply", or "Print this in step 12, then go on".
+21. A block that ends a task is printed by a script, not copied from memory. The skill's last step (after any skill it opens) runs `python3 "${CLAUDE_PLUGIN_ROOT}/scripts/work.py" report <name>` (a skill of another plugin runs that plugin's own report command), and the reply is the lines it printed after its first line, every `<...>` filled in, nothing before or after them. In the template, write what a script knows as the slots `work.py report` fills (`<git status --short>`, `<git branch --show-current>`, `<git diff --stat>`, `<start commit>`, `<changed since start commit>`, `<plan>`, `<plan progress>`, `<skill_lint.py>`); leave only judgement as `<...>`. Give it a `Notes: <one line the user must know | none>` line. A labelled line is never optional: give it a `| none` value. The Stop hook checks the reply against the printed lines. A question or a menu never runs `report`.
+22. Every later reply of the skill (a menu, a question, a report after the user's answer) has its own step whose Done when the model can check in its own message: which line comes first, which line comes last, and that no tool call follows. A menu or a question is alone in its message. Each "Stop and ask" question ends with the line `Next: waiting for your answer, then step <n>`, naming the step that uses the answer. `skill_lint.py` checks that a skill says how an answer resumes the run.
 23. A reply never retells the skill's instructions ("block first, then the menu"). If a model writes such a line, the order or placement belongs in a Done when.
 24. A routing table (`core.md`'s skill table, a plugin's routing file) is read top-down and its first matching row wins. Put the most specific rows first. A catch-all row ("start of a task", "unclear idea") goes last, never above a specific row.
 
@@ -92,7 +92,7 @@ All files you create go in the repo you are working in (the folder `git rev-pars
 4. For each step that computes, counts, dates or validates something, use an existing script command. If none exists, stop and ask the user before adding one. Done when: each such step names a script command, or you have asked the user.
 5. Run `python3 "${CLAUDE_PLUGIN_ROOT}/scripts/skill_lint.py" "$(git rev-parse --show-toplevel)"`. Done when: it prints `0 error(s)`, or every `ERROR` line left names a file you did not create or change.
    - If an `ERROR` line names a file you created or changed: fix it and run the linter again, at most 3 times. Then stop and report the errors that are left.
-   - If an `ERROR` line names any other file: do not edit that file. Report the count and the file names on the `Lint:` line of the Output.
+   - If an `ERROR` line names any other file: do not edit that file. The report's `Lint:` line lists it.
 6. Run the eval: `python3 "${CLAUDE_PLUGIN_ROOT}/scripts/eval_run.py" testing/evals/<plugin>/<skill>.md --repo "$(git rev-parse --show-toplevel)" --model <model> --out "$(mktemp -d)/run"`. `--repo` makes the run load the plugins from this repo, so it tests the text you just wrote. `<model>` is the model the user named, or else the `ANTHROPIC_MODEL` value in `${CLAUDE_PLUGIN_ROOT}/reference/target-model.md`. Done when: it printed `Saved: <folder>/summary.json`.
    - If the reply in `summary.json` says the model does not exist or you have no access: run it once more on a model you can reach. Name that model in the Output and write under Open that the target model was not tested.
 7. Grade the run. For each line of "Pass criteria", read the file that proves it (`summary.json`, `diff.txt`, `transcript.jsonl` or a file under `sandbox/`) and write `pass` or `fail` with the exact text you read. No quoted text means `fail`. Done when: every criterion has one line, like these (they go under `Eval:` in the Output):
@@ -101,16 +101,18 @@ All files you create go in the repo you are working in (the folder `git rev-pars
    - fail: "git status shows only the new file" - diff.txt: "M  app/utils.py"
    ```
    `clear-coding:diagnosing-skills` explains how to find the cause of a failure.
-8. If a criterion failed, change the skill text that caused it, and run steps 6 and 7 once more. Done when: every criterion passes, or you have run the eval twice.
+8. If a criterion failed, change the skill text that caused it, and run steps 5, 6 and 7 once more. Done when: every criterion passes, or you have run the eval twice.
    - If the run's `transcript.jsonl` has no `Skill` call for your skill and no `Read` of its `SKILL.md`, the skill was never loaded: change its `description`, not its steps.
    - If the eval itself is wrong (its Setup fails, or a criterion cannot pass even when the model does everything right): fix the eval and write what you changed and why under Open.
-9. Write the final reply in the Output format below. Done when: the first line of your reply is the `Result:` line, every label of the block follows in order, and every value in it comes from command output in this session.
+9. Print the report and reply with it. Run `python3 "${CLAUDE_PLUGIN_ROOT}/scripts/work.py" report writing-skills`; it runs the linter again for the `Lint:` line. Your reply is the lines it printed after its first line, with every `<...>` filled in from command output of this session, and nothing before or after them. Done when: your reply starts with `Result:`, no `<...>` is left, and you made no tool call after the report command.
 
 ## Stop and ask
 
-- The skill would need a new script, a new dependency or a change to another skill's behaviour.
-- The eval still fails after two runs. Report what failed and your best explanation.
-- Two existing skills would conflict with the new one.
+End each question message with the `Next:` line of its row, and end your turn.
+
+- The skill would need a new script, a new dependency or a change to another skill's behaviour. `Next: waiting for your answer, then step 4`
+- The eval still fails after two runs. Report what failed and your best explanation. `Next: waiting for your answer, then step 8`
+- Two existing skills would conflict with the new one. `Next: waiting for your answer, then step 3`
 
 ## Hard rules
 
@@ -122,14 +124,15 @@ All files you create go in the repo you are working in (the folder `git rev-pars
 
 ## Output
 
-Your final reply is this block, filled in. Copy the labels exactly, starting with `Result:`: no bold labels, no headings, no text before it.
+Step 9 prints this block with `work.py report`: it is your final reply.
 
 ```
 Result: <one sentence: what you made, and whether lint and the eval pass>
 Skill: <plugin>:<name>  (new | changed)
-Files: <paths from git status --short>
-Lint: <0 error(s) | N error(s) in my files: ... | N error(s), only in files I did not change: <files>>
+Files: <git status --short>
+Lint: <skill_lint.py>
 Eval: <pass | fail: criteria that failed | not run: reason> (<model used>)
 <one line per pass criterion of the last run, from step 7>
 Open: <"nothing", or one "- <item>" line per thing the user must decide>
+Notes: <one line the user must know | none>
 ```
