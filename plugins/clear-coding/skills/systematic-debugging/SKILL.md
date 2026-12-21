@@ -91,7 +91,10 @@ Ask one question, give the options, say which one you recommend, and end your tu
 
 ## Output
 
+Write this block in step 13, or when you stop at "Stop and ask". It is your final reply unless another skill sent you here.
+
 ```
+Result: <one sentence: fixed or not, and the root cause in a few words>
 Symptom: `<command>` -> <observed, copied> (expected: <expected>)
 Root cause: <path:line> - <what goes wrong there, one sentence>
 Hypotheses: H1 <confirmed | rejected> - <one line>; H2 ...
@@ -110,6 +113,7 @@ If you stopped at "Stop and ask", write the same block with `Fix: none`, the pro
 Example:
 
 ```
+Result: Fixed: parse_duration kept only the last part; all 31 tests pass.
 Symptom: `python3 -m unittest tests.test_timeparse -v` -> AssertionError: 30 != 90 (expected: 90)
 Root cause: timeparse.py:14 - the loop sets `total = n` for each part, so only the last part counts
 Hypotheses: H1 confirmed - p('1h1m') printed 1

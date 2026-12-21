@@ -105,6 +105,8 @@ Ask one question, give the options, say which one you recommend, and end your tu
 
 ## Output
 
+Write this block when the skill ends: it is your final reply, or, if another skill sent you here, the message before you go back to it.
+
 ```
 Worktree: <absolute path, copied from `git worktree list`>
 Branch: <branch>, started at <short commit id> (<base branch>)

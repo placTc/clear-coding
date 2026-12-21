@@ -118,6 +118,7 @@ Ask one question, give the options, say which one you recommend, and end your tu
 Write this block when the skill ends: after the chosen option, or when tests failed in step 2. For option 2 with a successful push, put the title and description from step 8 after it.
 
 ```
+Result: <one sentence: what happened; a failure comes first>
 Option: <1 merge | 2 push and merge request | 3 keep | 4 discard | none: tests failed>
 Branch: <branch> -> <base>
 Tests: `<test command>` -> <summary line>; after merge: <summary line, option 1 only>
@@ -133,6 +134,7 @@ Open: <what the user can do next | nothing>
 Example, after a failed push:
 
 ```
+Result: The push failed, so no merge request was created.
 Option: 2 push and merge request
 Branch: feature/csv-export -> main
 Tests: `python3 -m unittest discover -s tests` -> Ran 12 tests ... OK

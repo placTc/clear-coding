@@ -114,6 +114,7 @@ In the feature chain (`${CLAUDE_PLUGIN_ROOT}/reference/workflow.md`), plan tasks
 End every turn of this skill with this block, including the turn after the user answers a TEST_SUSPECT question. Write one `TEST_SUSPECT:` line per suspect test, at the start of the line, or leave that line out.
 
 ```
+Result: <one sentence: what works now and whether the whole suite passes; a failure or a TEST_SUSPECT question comes first>
 Tests:
 1. <name> - proves <...> - green | dropped: <reason> | TEST_SUSPECT
    RED: `<failure line copied from the run>` | passed at once: broke <how>, saw it fail, undid it

@@ -90,6 +90,7 @@ A review comment is a claim about the code, not an order. It can be wrong. The c
 Send this block at the end of every turn of this skill, also when the turn ends with a question. Copy "Tests" from your last run and "Files changed" from `git status --short`.
 
 ```
+Result: <one sentence: how many items you fixed, disagreed with or asked about, and whether the tests pass>
 Review: <where the feedback came from: file path, "your message" or "reviewer subagent">
 | # | Feedback | Verdict | Evidence | Action |
 |---|---|---|---|---|
@@ -105,6 +106,7 @@ Questions:
 Example:
 
 ```
+Result: Fixed 1 of 4 items and disagreed with 2; item 4 waits for your answer. All 24 tests pass.
 Review: review-notes.md
 | # | Feedback | Verdict | Evidence | Action |
 |---|---|---|---|---|

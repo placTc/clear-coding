@@ -134,7 +134,10 @@ A transcript is a JSONL file: one JSON event per line. The line number is the ev
 
 ## Output
 
+Your final reply is this block, filled in.
+
 ```
+Result: <one sentence: the main failure and the edit you propose>
 Skill: <plugin>:<name>
 Transcript: <path> (<n> lines)
 Loaded: transcript.jsonl:<line> (<Skill call | skill text | Read of SKILL.md>) | no

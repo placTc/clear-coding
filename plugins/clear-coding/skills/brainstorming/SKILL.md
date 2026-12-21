@@ -95,7 +95,7 @@ These questions count toward the limit of 5. Use the question format from step 4
 
 ## Output
 
-The handoff block. Its headings match the spec template, so `clear-coding:writing-specs` can copy each field into the spec.
+The handoff block, written in step 6; the same turn goes on with `clear-coding:writing-specs`. Its headings match the spec template, so `clear-coding:writing-specs` can copy each field into the spec.
 
 ```
 Handoff to clear-coding:writing-specs

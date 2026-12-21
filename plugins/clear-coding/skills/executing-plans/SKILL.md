@@ -86,6 +86,7 @@ Ask one question, give the options, say which one you recommend, and wait.
 Write this block in step 14, after steps 11-13 ran, or when every task left is blocked. Writing it does not end the run: if all tasks are done, open `clear-coding:finishing-a-development-branch` next.
 
 ```
+Result: <one sentence: <n> of <m> tasks done; blocked tasks and failed checks first>
 Plan: <plan path>
 Progress: <the Progress line from `W waves <plan>`, copied>
 Tasks:
@@ -101,6 +102,7 @@ Next: <the skill you open next, or the question for the user>
 Example:
 
 ```
+Result: Both tasks are done, the full suite passes and the review found nothing left to fix.
 Plan: work/plans/2026-11-03-config-loader.md
 Progress: 2/2 done. auto_execute: true
 Tasks:

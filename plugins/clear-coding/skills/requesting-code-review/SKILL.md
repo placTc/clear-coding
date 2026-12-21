@@ -97,9 +97,10 @@ A subagent is a helper model you start with a tool call (in Claude Code: `Task` 
 
 ## Output
 
-If the `Next:` line asks a question, it is the last line of your reply. Write nothing after the block.
+Write this block when the review is done: it is your final reply, or, if another skill opened this one, the message before you go on with it. If the `Next:` line asks a question, it is the last line of your reply. Write nothing after the block.
 
 ```
+Result: <one sentence: the verdict and the most severe finding>
 Review: <current branch> into <base branch>, range <BASE short hash>..<HEAD short hash>, <n> files<, plus uncommitted changes>
 Requirements: <spec path | user's words: "<quote>" | none written: commit messages>
 Reviewer: subagent | self-review (no subagent tool)
@@ -114,6 +115,7 @@ Next: <clear-coding:receiving-code-review for findings <numbers> | the next skil
 Example:
 
 ```
+Result: Not ready: 1 critical finding (an order of exactly 100.00 gets the discount).
 Review: feature/discounts into main, range 3f1c9a0..8b2d4e6, 3 files
 Requirements: work/specs/2026-11-03-discounts.md
 Reviewer: subagent

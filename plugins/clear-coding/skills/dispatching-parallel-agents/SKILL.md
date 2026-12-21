@@ -117,6 +117,7 @@ NOTES: <for TEST_SUSPECT or NEEDS_FILE: path:line and the reason; otherwise none
 The final reply is this block, filled in. Keep the labels and their order.
 
 ```
+Result: <one sentence: how many problems are fixed; blocked and TEST_SUSPECT ones first>
 Problems: <n> in <n> groups; <n> subagents sent in one message | worked in sequence: no subagent tool
 Independence:
 <the table from step 3>
