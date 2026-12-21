@@ -25,8 +25,9 @@ Run the checks that prove a change to clear-coding works, from the cheapest to t
    `setsid nohup python3 plugins/clear-coding/scripts/eval_run.py testing/evals/clear-coding/<skill>.md --model "<model>" --repo "$SNAP" --out <out> > <out>.log 2>&1 & echo $!`
    Then repeat `timeout 590 tail --pid=<PID> -f /dev/null; kill -0 <PID> 2>/dev/null && echo RUNNING || echo DONE` until it prints `DONE`. Done when: `<out>.log` ends with `Saved: <out>/summary.json, transcript.jsonl, diff.txt, sandbox/`.
    - If the log says `ERROR: setup failed`: stop and ask (see Stop and ask).
+   - If the model's turns need environment variables (for example `BRAIN_KB_ROOT` for a Brain eval), the eval's Setup writes them to `$DIR/eval.env` as `KEY=VALUE` lines; `eval_run.py` passes them to every turn, `--reply` turns too.
    - If the eval has no "User replies" and the model asks a question, answer it as the user would: `eval_run.py --out <out> --reply "<message>"`, started and waited on the same way.
-7. Grade the eval. For each "Pass criteria" line, read the file that proves it (`summary.json`, `transcript.jsonl`, `diff.txt` or a file under `<out>/sandbox/`) and write `pass` or `fail` with the text you read. Done when: every criterion has a mark and a quote.
+7. Grade the eval. For each "Pass criteria" line, read the file that proves it (`summary.json`, `transcript.jsonl`, `diff.txt` or a file under `<out>/sandbox/`) and write `pass` or `fail` with the text you read. For a criterion about the final reply's form, also quote that turn's `form` object in `summary.json` (`marker`, `pass`, `problems`). Done when: every criterion has a mark and a quote.
    - To judge a model rather than a change, repeat steps 6 and 7 until there are 3 runs.
    - `clear-coding:diagnosing-skills` finds why a criterion failed.
 8. Run the real-world trial only if the user asked for it, or you changed a skill, hook or script of the feature chain and the user agreed to the cost. Follow "Run a round" in `testing/realworld/README.md`. Done when: the round returned one row per feature, and you checked at least one failed row against its transcript.

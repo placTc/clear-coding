@@ -16,7 +16,7 @@ Two plugins:
 | `.claude-plugin/marketplace.json` | The marketplace `clear-coding`: plugins `clear-coding` and `clear-coding-bar`. |
 | `plugins/clear-coding/skills/` | One folder per skill. |
 | `plugins/clear-coding/core.md` | Always-on rules, injected at session start and into every subagent. |
-| `plugins/clear-coding/hooks/` | `gate.py`: a person confirms spec approval, subagents get `core.md`, a Stop hook keeps a finished plan moving to the finishing menu. |
+| `plugins/clear-coding/hooks/` | `gate.py`: a person confirms spec approval, subagents get `core.md`, a Stop hook checks that a reply fills in the report skeleton `work.py report` printed, and keeps a finished plan moving to the finishing menu. |
 | `plugins/clear-coding/scripts/` | `work.py` (spec and plan files, settings, checks), `skill_lint.py` (skill shape), `eval_run.py` (runs an eval against a model). |
 | `plugins/clear-coding/templates/` | Spec and plan templates. |
 | `plugins/clear-coding/reference/workflow.md` | How the skills hand work to each other. |

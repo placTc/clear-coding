@@ -50,7 +50,7 @@ clear-coding:finishing-a-development-branch   (repo has brain.toml: brain:update
 
 ## Rules for every skill in the chain
 
-1. A skill that hands off says exactly which skill comes next and opens it. Never stop between two automatic steps to ask "shall I continue?". Brainstorming and the spec happen in the same turn. After a plan's last task is done, the plugin's Stop hook sends the model on to the first of verification, code review and finishing that has not run since then, until the menu of `clear-coding:finishing-a-development-branch` is shown (at most 3 times per plan).
+1. A skill that hands off says exactly which skill comes next and opens it. Never stop between two automatic steps to ask "shall I continue?". Brainstorming and the spec happen in the same turn. A skill's last step prints its report with `W report <skill>`, and the Stop hook sends that skeleton back once if the reply does not fill it in. After a plan's last task is done, the plugin's Stop hook also sends the model on to the first of verification, code review and finishing that has not run since then, until the menu of `clear-coding:finishing-a-development-branch` is shown (at most 3 times per plan).
 2. The only questions on the main path are: the questions of `clear-coding:brainstorming`, the spec approval, the menu of `clear-coding:finishing-a-development-branch`, and anything a skill's "Stop and ask" section lists.
 3. Plan status lives in the plan file (`- Status:` lines), not in memory. After a context reset, run `W waves <plan>` to see where you are.
 4. `auto_execute: false` in a plan means: stop after the plan is written and tell the user the command to start it. Start only when the user says so (`W next <plan> --force`).

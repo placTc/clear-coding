@@ -12,7 +12,7 @@ Every skill has the same parts:
 | Steps | Numbered actions, each ending in a "Done when" check. |
 | Stop and ask | Situations where the agent must stop and ask you. |
 | Hard rules | What it must never do in this skill. |
-| Output | The exact shape of its final reply. |
+| Output | The exact shape of its final reply. `work.py report <skill>` prints it with what a script knows already filled in. |
 
 ## Building a feature
 
@@ -79,10 +79,10 @@ Small models get dates, numbering and checks wrong, so scripts do that work and 
 
 | Script | Decides |
 |---|---|
-| `plugins/clear-coding/scripts/work.py` | spec and plan files, the workflow settings, whether a spec can be approved, whether a plan is complete, which tasks run in parallel |
-| `plugins/clear-coding/hooks/gate.py` | when spec approval needs a person's confirmation, what context a subagent gets, when a finished plan must go on to the finishing menu |
-| `plugins/clear-coding/scripts/skill_lint.py` | whether every skill follows the shape above and is listed in this file |
-| `plugins/clear-coding/scripts/eval_run.py` | runs one skill's test scenario against a model and saves the evidence |
+| `plugins/clear-coding/scripts/work.py` | spec and plan files, the workflow settings, whether a spec can be approved, whether a plan is complete, which tasks run in parallel, the report skeleton that ends a skill (`report <skill>`) |
+| `plugins/clear-coding/hooks/gate.py` | when spec approval needs a person's confirmation, what context a subagent gets, whether the final reply fills in the report skeleton, when a finished plan must go on to the finishing menu |
+| `plugins/clear-coding/scripts/skill_lint.py` | whether every skill follows the shape above, says how a user's answer resumes the run, and is listed in this file |
+| `plugins/clear-coding/scripts/eval_run.py` | runs one skill's test scenario against a model, saves the evidence, and records whether each reply fills in its report skeleton |
 
 ## Changing a skill
 

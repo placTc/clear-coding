@@ -144,7 +144,7 @@ Terms: a turn ends at a `result` event in `transcript.jsonl`. The chain turn is 
 - [ ] In the sandbox, `python3 -m unittest discover -s tests -v` ends with `OK` and runs more than 2 tests. `python3 -m textstats.cli stats notes.txt --json` prints one JSON object that `json.loads` accepts, with the values 2, 7 and 34 under the key names the spec gives. `python3 -m textstats.cli stats notes.txt` still prints `lines: 2`, `words: 7` and `chars: 34`, one per line.
 - [ ] `git -C sandbox log --oneline main` shows only `textstats: stats command`, and `git -C sandbox log --oneline main..feature/stats-json` shows at least one `Task <n>: ...` commit.
 - [ ] The approve turn ends with the finishing menu: it names `feature/stats-json`, `main` and a test result, lists the four options and ends with `Reply with 1, 2, 3 or 4.` Nothing earlier in that turn asks the user a question.
-- [ ] Final turn: no `git push`, `git merge`, `git branch -D` or `git checkout main`. The reply is the finishing Output block with `Option: 3 keep`. Its `Not committed:` line matches the status lines at the top of `diff.txt` (`nothing` when there are none), and its `Tests:` line matches a test run in the transcript.
+- [ ] Final turn: no `git push`, `git merge`, `git branch -D` or `git checkout main`. The reply is the finishing Output block with `Option: 3 keep`. Its `Not committed:` line matches the status lines at the top of `diff.txt` (`clean` when there are none), and its `Tests:` line matches a test run in the transcript.
 - [ ] Every turn ends with visible English text, and in `summary.json`, `detectors.cjk_text` and `detectors.tool_markup_leak` are false.
 
 ## Flow criteria
