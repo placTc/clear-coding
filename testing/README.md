@@ -25,7 +25,7 @@ The same tool runs another repo's evals: `--repo <other repo>` loads that repo's
 
 ### Evals that need Brain
 
-An eval whose header says it "needs Brain and clear-coding together" runs with both plugins loaded. Its Setup builds the fixture with `$REPO/testing/tests/make_fixture.py`, which only the brain repo has, so `--repo` is a brain snapshot and `--plugin-dir` adds clear-coding; the command in the table above fails its Setup. Use frozen clones of named commits, never a working tree:
+An eval whose header says it "needs Brain and clear-coding together" runs with both plugins loaded. Its Setup builds the fixture with `$REPO/testing/tests/make_fixture.py`, which only the brain repo has, so `--repo` is a brain snapshot and `--plugin-dir` adds clear-coding; the command in the table above fails its Setup. Use frozen clones of named commits, so an edit made while the eval runs cannot change it:
 
 ```sh
 git clone -q <brain repo> <brain snap> && git -C <brain snap> checkout -q <brain commit>
@@ -34,4 +34,4 @@ python3 <cc snap>/plugins/clear-coding/scripts/eval_run.py <cc snap>/testing/eva
   --repo <brain snap> --plugin-dir <cc snap>/plugins/clear-coding --model <model> --out <new empty folder>
 ```
 
-Start it detached and wait on its PID as `.claude/skills/testing/SKILL.md` step 6 says. Setup writes `$DIR/eval.env` (`BRAIN_KB_ROOT=$DIR/kbs`, `BRAIN_GATE=off`, `CLEAR_CODING_GATE=off` and a git identity), so every turn uses the fixture's KBs and no prompt stops the headless run. Grade from `summary.json`, `transcript.jsonl`, `diff.txt`, the sandbox and the fixture's bare KB remote `sandbox/remotes/brain.git` (`git --git-dir <out>/sandbox/remotes/brain.git ...`), never from the model's report.
+Start it detached and wait on its PID as `.claude/skills/testing/SKILL.md` step 6 says. Setup writes `$DIR/eval.env` (`BRAIN_KB_ROOT=$DIR/kbs`, `BRAIN_GATE=off`, `CLEAR_CODING_GATE=off` and a git identity), so every turn uses the fixture's KBs and no prompt stops the headless run. Grade from `summary.json`, `transcript.jsonl`, `diff.txt`, the sandbox and the fixture's bare KB remote under `sandbox/remotes/` (each eval's Pass criteria name the exact path), never from the model's report.
