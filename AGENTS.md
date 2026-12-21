@@ -2,6 +2,11 @@
 
 This repo holds the clear-coding Claude Code plugins in `plugins/`, published through `.claude-plugin/marketplace.json`. Read `README.md` for the layout.
 
+## Standing rules
+
+- Design: "The smallest design and implementation that does the job while not breaking the rest of the code and keeping the code flexible."
+- The tools run in an network without internet access (the CI image is built online and carried in). Add no runtime internet access: no downloads, package installs or web calls from skills, hooks or scripts. The real-world trial in `testing/realworld/` clones and installs from the internet: it is a dev-only tool and never part of the plugins.
+
 ## Editing skills (`plugins/*/skills/`)
 
 - Follow `plugins/clear-coding/skills/writing-skills/SKILL.md`. The target model is a small, fast model; every rule there exists because such models fail without it.

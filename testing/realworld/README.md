@@ -86,7 +86,7 @@ To run one feature by hand: `python3 plugins/clear-coding/scripts/eval_run.py te
 
 ## Results so far
 
-Strict passes (every criterion pass or n/a), with the a small model stand-in. The criteria were tightened between rounds (H1, for example, came with the Stop hook after round 2), so each number is under its own round's criteria. The fixes are commits in the history of an earlier private repo, from before this repo was split out of it.
+Strict passes (every criterion pass or n/a), with the a small model stand-in. The criteria were tightened between rounds (H1, for example, came with the Stop hook after round 2), so each number is under its own round's criteria. The fixes of rounds 1-5 are commits in the history of an earlier private repo, from before this repo was split out of it; later ones are commits in this repo.
 
 | Round | Strict passes | Fixes it led to |
 |---|---|---|
@@ -95,3 +95,4 @@ Strict passes (every criterion pass or n/a), with the a small model stand-in. Th
 | 3 | 2/8 | `3859527`: 4 of 8 runs found the failing docs check but left it failing, so verification now regenerates a repo check's output the change broke (`cog -r`, a formatter) instead of asking; one nudge sent the model into a second review loop, so the Stop hook never re-runs a skill that ran since the plan finished. |
 | 4 | 5/7 | `353a011`: run 09 stalled inside finishing after its nested verification, so the Stop hook now closes on the finishing menu, not on opening the skill; run 05's plan listed the generated doc as do-not-edit, which beat the regenerate rule, so verification regenerates even such a file. |
 | 5 | 3/4 | `8bbe755`: runs 05 and 07 got one redundant nudge right after the menu was shown, because the transcript file can lag; the Stop hook also reads `last_assistant_message`. |
+| 6 | 3/3 (09, 05, 07) | `80e2067`: run 05 passed, but its last message began with leaked instruction text ("Verification block first, then the menu, which has to be the last thing in this message.") and verification's `Next: back to ... step 5` line, because finishing said nothing may come before the menu while the nested verification said to put its block in the same reply. Verification now writes its block right after its checks, and finishing step 5's Done when keeps the menu alone in the last message. In run 09 the regenerate row of verification did not fire, because `cog --check` passed on the branch. |
