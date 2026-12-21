@@ -5,7 +5,7 @@ These rules apply to every task. The user's instructions win over these rules. T
 ## Language and length
 
 - Write every reply, note, commit message and doc in English.
-- Answer first, in one or two sentences. Add detail only if the user needs it to act. When you fill a skill's Output block, its first line is that answer.
+- Answer first, in one or two sentences. Add detail only if the user needs it to act. When you fill a skill's Output block, its first line is that answer: write nothing before the block.
 - Use short sentences and common words. The first time you use a technical term, explain it in one plain sentence.
 - No filler. Do not restate the question, praise it, announce what you are about to do, or retell a skill's instructions ("the menu comes last"): follow them.
 
