@@ -152,8 +152,12 @@ class BrainSpecTest(WorkTest):
         self.write_plan(*valid_tasks())
         self.plan.write_text(self.plan.read_text().replace(SPEC_REL, FEATURE_REL))
         self.assertIn("Brain is off, so work.py cannot ask Brain", self.work("check", PLAN_REL).stdout)
+        self.brain(7, "this repo is linked to no KB. Fix: brain link.")
+        self.assertIn("Brain is unavailable, so work.py cannot ask Brain", self.work("check", PLAN_REL).stdout)
         self.brain(replies={"status": (1, "ERROR: bad\n")})
         self.assertIn("brain status failed: ERROR: bad", self.work("check", PLAN_REL).stdout)
+        self.brain(replies={"status": (0, "\n")})
+        self.assertIn("work.py does not know", self.work("check", PLAN_REL).stdout)
         self.brain(replies={"status": (0, "dropped\n")})
         self.assertIn("the feature is dropped", self.work("check", PLAN_REL).stdout)
 

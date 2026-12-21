@@ -145,6 +145,8 @@ def spec_approved(arg):
         return True, None
     if word in ("dropped", "replaced"):
         return False, f"the feature is {word}. Fix: write a new spec with work.py new-spec"
+    if word != "proposed":
+        return False, f'brain status printed "{word}", which work.py does not know. Fix: run "{bin_}" status "{path}" by hand and follow its fix'
     return False, f'the spec is not approved. Fix: show it to the user and wait for an explicit approval, then run "{bin_}" accept "{arg}" (a person confirms it).'
 
 
