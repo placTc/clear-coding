@@ -3,13 +3,16 @@
 
   gate.py approval   PreToolUse(Bash): make a person confirm spec approval (the brain plugin gates ADR acceptance).
   gate.py subagent   SubagentStart: give every subagent the always-on rules in core.md.
-  gate.py stop       Stop: if a plan run finished in this session but the finishing menu was not shown, send the
-                     model on to the next step instead of ending the turn (small models stall between skills).
+  gate.py stop       Stop: (1) if `work.py report <skill>` was the last command of this turn but the reply is not its
+                     skeleton filled in, send the skeleton back once; (2) if a plan run finished in this session but
+                     the finishing menu was not shown, send the model on to the next step instead of ending the turn
+                     (small models stall between skills). Both reasons go in one block.
 
 The approval gate turns "the model must wait for the user" into a real confirmation prompt.
 In headless runs (claude -p) nobody can confirm, so the command is denied.
 Eval runs set CLEAR_CODING_GATE=off for the whole session; a command cannot switch it off itself.
-The stop nudge does not depend on CLEAR_CODING_GATE, so evals exercise it.
+The stop nudges do not depend on CLEAR_CODING_GATE, so evals exercise them.
+eval_run.py imports report_check() and form_problems() from here, so the evals grade the reply form the same way.
 """
 import json
 import os
@@ -62,6 +65,103 @@ def needs_nudge(path):
     return is_open and nudges < MAX_NUDGES
 
 
+# A report command prints this as a line of its own, then the skeleton: `== <plugin> report <skill>: ... ==`.
+MARKER = re.compile(r"(?m)^== ([a-z0-9-]+) report ([a-z0-9-]+): your reply is exactly the lines below, "
+                    r"with every <\.\.\.> filled in ==[ \t]*$")
+SLOT = re.compile(r"<[^<>\n]+>")
+LABEL = re.compile(r"^([A-Za-z][^:<`\n]*):(?=\s|$)")  # unindented `Label:` with no slot or code before the colon
+FORM = "clear-coding: your reply is not the report skeleton filled in."
+HOOK_FEEDBACK = "Stop hook feedback:"
+
+
+def texts(content):
+    """The text of a message or tool_result content: a string, or a list of parts with "text"."""
+    if isinstance(content, str):
+        return content
+    return "\n".join(str(p.get("text", "")) for p in content if isinstance(p, dict)) if isinstance(content, list) else ""
+
+
+def report_check(entries, plugin=None):
+    """The report due at the end of a turn, or None. `entries` are transcript lines (session file or stream-json),
+    oldest first. Due: the latest marker (of `plugin`, or any) in a Bash result after the last real user message,
+    with no tool call after it: a tool call after it means the run went on, so that report was not the reply.
+    Returns {"marker", "plugin", "skill", "skeleton" (lines), "blocked" (FORM feedback came after it), "last_text"}."""
+    bash, due, last_text = set(), None, ""
+    for entry in entries:
+        message = entry.get("message")
+        content = message.get("content") if isinstance(message, dict) else None
+        if entry.get("type") == "user":
+            if isinstance(content, str) and not entry.get("isMeta") and not content.startswith(HOOK_FEEDBACK):
+                due = None  # a real user message: a report before it belongs to an earlier turn
+            elif due and FORM in texts(content):
+                due["blocked"] = True
+        for part in content if isinstance(content, list) else []:
+            if not isinstance(part, dict):
+                continue
+            if part.get("type") == "tool_use":
+                due = None
+                if part.get("name") == "Bash":
+                    bash.add(part.get("id"))
+            elif part.get("type") == "tool_result" and part.get("tool_use_id") in bash:
+                out = texts(part.get("content"))
+                for m in MARKER.finditer(out):
+                    if plugin in (None, m.group(1)):
+                        due = {"marker": m.group(0).strip(), "plugin": m.group(1), "skill": m.group(2),
+                               "skeleton": out[m.end():].strip("\n").splitlines(), "blocked": False}
+            elif part.get("type") == "text" and entry.get("type") == "assistant":
+                last_text = str(part.get("text", ""))
+    if due:
+        due["skeleton"] = [l for l in due["skeleton"] if not l.startswith("EXIT CODE:")]  # from `; echo "EXIT CODE: $?"`
+        due["last_text"] = last_text
+    return due
+
+
+def form_problems(skeleton, reply):
+    """Why `reply` is not `skeleton` (a list of lines) filled in; [] when it is."""
+    text = re.sub(r"^\s*```[^\n]*\n", "", str(reply or "")).lstrip()
+    problems = []
+    first = skeleton[0].split("<")[0].strip() if skeleton else ""
+    if first and not text.startswith(first):
+        problems.append(f"the reply must start with '{first}' (nothing before it, no bold, no heading)")
+    pos = 0
+    for label in [m.group(1) for line in skeleton if (m := LABEL.match(line))]:
+        m = re.compile(rf"(?m)^{re.escape(label)}:").search(text, pos)
+        if m:
+            pos = m.end()
+        else:
+            problems.append(f"the line '{label}:' is missing or out of order (copy the label exactly, at the start of a line)")
+    left = sorted({s for s in SLOT.findall("\n".join(skeleton)) if s in text})
+    if left:
+        problems.append("these slots are not filled in: " + " ".join(left))
+    return problems
+
+
+def read_entries(path):
+    entries = []
+    with open(path, encoding="utf-8", errors="replace") as f:
+        for line in f:
+            try:
+                entry = json.loads(line)
+            except ValueError:
+                continue
+            if isinstance(entry, dict):
+                entries.append(entry)
+    return entries
+
+
+def form_reason(path, last):
+    """The block reason when this turn's clear-coding report is due and the reply does not fill it in, else None."""
+    due = report_check(read_entries(path), "clear-coding")
+    if not due or due["blocked"]:
+        return None
+    problems = form_problems(due["skeleton"], last or due["last_text"])
+    if not problems:
+        return None
+    return (f"{FORM} The last command of this turn printed the report of clear-coding:{due['skill']}. Write your reply "
+            "again: exactly the lines below, every <...> filled in, nothing before or after them. Problems: "
+            + "; ".join(problems) + ".\n\n" + "\n".join(due["skeleton"]))
+
+
 def main(mode):
     event = json.load(sys.stdin)
     if mode == "approval":
@@ -81,9 +181,12 @@ def main(mode):
         }}))
     elif mode == "stop":
         path = event.get("transcript_path")
-        shown = MENU in str(event.get("last_assistant_message") or "")  # the transcript file can lag behind
-        if not event.get("stop_hook_active") and not shown and path and Path(path).is_file() and needs_nudge(path):
-            print(json.dumps({"decision": "block", "reason": REASON}))
+        last = str(event.get("last_assistant_message") or "")  # the transcript file can lag behind
+        if event.get("stop_hook_active") or not path or not Path(path).is_file():
+            return 0
+        reasons = [r for r in (form_reason(path, last), MENU not in last and needs_nudge(path) and REASON) if r]
+        if reasons:
+            print(json.dumps({"decision": "block", "reason": "\n\n".join(reasons)}))
     return 0
 
 

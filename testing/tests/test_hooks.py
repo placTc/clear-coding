@@ -143,6 +143,84 @@ class StopNudgeTest(unittest.TestCase):
         self.assert_blocks(self.run_stop(plan_done() + [nudge(), nudge(), nudge()] + plan_done("t9")))
 
 
+MARKER = ("== clear-coding report test-driven-development: your reply is exactly the lines below, "
+          "with every <...> filled in ==")
+SKELETON = "Result: <one sentence>\nFiles changed (git status --short):\n M a.py\nNotes: <one line | none>\nNext: <step | nothing>"
+FILLED = "Result: The discount works.\nFiles changed (git status --short):\n M a.py\nNotes: none\nNext: nothing"
+
+
+def report(tool_id="r1", plugin="clear-coding", skeleton=SKELETON):
+    marker = MARKER.replace("clear-coding", plugin)
+    cmd = 'python3 "/p/scripts/work.py" report test-driven-development; echo "EXIT CODE: $?"'
+    return [use(tool_id, "Bash", {"command": cmd}), result(tool_id, f"{marker}\n{skeleton}\nEXIT CODE: 0\n")]
+
+
+def say(text):
+    return {"type": "assistant", "message": {"content": [{"type": "text", "text": text}]}}
+
+
+def user(text):
+    return {"type": "user", "message": {"content": text}}
+
+
+class ReportFormTest(unittest.TestCase):
+    """gate.py stop: when `work.py report` was this turn's last command, the reply must be its skeleton filled in."""
+    run_stop = StopNudgeTest.run_stop
+
+    def assert_form_block(self, out):
+        reason = json.loads(out)["reason"]
+        self.assertIn("not the report skeleton", reason)
+        self.assertIn(SKELETON, reason)  # the reason repeats the skeleton
+        return reason
+
+    def test_due_and_the_reply_fills_the_skeleton(self):
+        self.assertEqual(self.run_stop([user("add a discount")] + report(), last=FILLED), "")
+        self.assertEqual(self.run_stop([user("go")] + report() + [say(FILLED)]), "")  # falls back to the transcript
+        self.assertEqual(self.run_stop(report(), last="```\n" + FILLED + "\n```"), "")
+
+    def test_fails_on_a_preamble_a_missing_label_or_a_slot_left(self):
+        reason = self.assert_form_block(self.run_stop(report(), last="Done!\n\n" + FILLED))
+        self.assertIn("must start with 'Result:'", reason)
+        reason = self.assert_form_block(self.run_stop(report(), last=FILLED.replace("Notes: none\n", "")))
+        self.assertIn("'Notes:' is missing", reason)
+        reason = self.assert_form_block(self.run_stop(report(), last=FILLED.replace("Next: nothing", "Next: <step | nothing>")))
+        self.assertIn("<step | nothing>", reason)
+        self.assert_form_block(self.run_stop(report(), last="**Result:** ok\n" + FILLED[FILLED.index("\n") + 1:]))
+
+    def test_no_marker_or_another_plugins_marker_is_not_checked(self):
+        self.assertEqual(self.run_stop([user("hi"), say("Hello.")], last="Hello."), "")
+        self.assertEqual(self.run_stop(report(plugin="brain"), last="Done."), "")
+
+    def test_a_question_turn_after_an_earlier_report_is_not_checked(self):
+        question = "Which rounding? A) up B) down\nNext: waiting for your answer, then step 3"
+        lines = report() + [say(FILLED), user("now make it 20%"), use("t5", "Bash", {"command": "ls"}), result("t5", "a.py")]
+        self.assertEqual(self.run_stop(lines, last=question), "")
+        same_turn = [user("go")] + report() + [use("t5", "Bash", {"command": "ls"}), result("t5", "a.py")]
+        self.assertEqual(self.run_stop(same_turn, last=question), "")
+
+    def test_a_tool_call_after_the_report_means_the_run_went_on(self):
+        lines = report() + [use("t6", "Skill", {"skill": "clear-coding:finishing-a-development-branch"})]
+        self.assertEqual(self.run_stop(lines, last="1. Merge\n\nReply with 1, 2, 3 or 4."), "")
+
+    def test_the_latest_marker_wins(self):
+        other = "Result: <one sentence>\nVerdict: <ready | not ready>"
+        lines = report("r1", skeleton=other) + report("r2")
+        self.assertEqual(self.run_stop(lines, last=FILLED), "")
+
+    def test_blocks_once_per_marker_and_never_when_stop_hook_active(self):
+        self.assertEqual(self.run_stop(report(), active=True, last="Done."), "")
+        feedback = {"type": "user", "isMeta": True,
+                    "message": {"content": "Stop hook feedback:\nclear-coding: your reply is not the report skeleton filled in. ..."}}
+        self.assertEqual(self.run_stop(report() + [say("Done."), feedback], last="Done again."), "")
+        self.assert_form_block(self.run_stop(report() + [say("Done."), feedback] + report("r3"), last="Done again."))
+
+    def test_one_block_holds_both_reasons_when_the_plan_nudge_applies_too(self):
+        out = self.run_stop(plan_done() + report(), last="Done.")
+        reason = self.assert_form_block(out)
+        self.assertIn("clear-coding:finishing-a-development-branch", reason)
+        self.assertEqual(out.count('"decision"'), 1)
+
+
 del GateTest  # the base class has no script; only its subclasses run
 
 if __name__ == "__main__":
