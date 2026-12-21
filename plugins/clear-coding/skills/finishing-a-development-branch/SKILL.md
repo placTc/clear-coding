@@ -37,14 +37,14 @@ A worktree is a second checkout of the same repo in its own folder, with its own
 4. Check for uncommitted work. Run `git status --short`. Done when: it prints nothing, or each path it prints is committed by the rule below or written down for the menu.
    - Paths you changed in this session (with Edit or Write, a command you ran, or `brain:update-docs`): run `git add` with exactly those paths, never `git add -A` or `git add .`. Then `git commit -m "<what changed, under 72 characters>"`, and `git status --short` again.
    - Every other path is not yours. Never stage, commit, stash or delete it. Write it down with what it is: `modified` (` M`), `new file` (`??`) or `deleted` (` D`).
-5. Show the menu and end your turn. Fill in the template below. Leave out the `Not committed:` line if step 4 left nothing, the `Worktree:` line if worktree: no, and the `Unpublished KB edits` line unless step 3 printed `brain: on`. Done when: your last message is the filled template and nothing else (no other block, no text before or after it); it ends with the line `Reply with 1, 2, 3 or 4.`, and you made no tool call after it.
+5. Show the menu and end your turn. Fill in the template below. Leave out the `Not committed:` line if step 4 left nothing, the `Worktree:` line if worktree: no, and the `Unpublished KB edits` line unless the last `work.py brain` call of this session printed `brain: on`. Done when: your last message is the filled template and nothing else (no other block, no text before or after it); it ends with the line `Reply with 1, 2, 3 or 4.`, and you made no tool call after it.
    - Do not push, merge, delete or remove anything in this turn.
 
    ```
    Branch <branch>: <n> commits ahead of <base>. Tests: `<test command>` -> <summary line>.
    Not committed: <path> (<what it is>); <path> (<what it is>). Options 1 and 2 do not include these.
    Worktree: <top>. Options 1 and 4 also remove this folder, and option 2 does if the push works.
-Unpublished KB edits keep the worktree until you publish or discard them.
+   Unpublished KB edits keep the worktree until you publish or discard them.
 
    What should I do with this branch?
    1. Merge it into <base> here, on this machine. The branch is kept.
@@ -88,12 +88,12 @@ Unpublished KB edits keep the worktree until you publish or discard them.
 
 9. Option 3: keep the branch. Run nothing that changes the repo. Done when: you have `<branch>` and `<top>` for the report. Skip step 11. Go to step 12.
 10. Option 4: discard. Only after a user message that contains the word `discard`. Done when: `git branch -D` printed `Deleted branch <branch>`, or you kept the worktree and the branch because of the first bullet.
-    - Only if step 3 printed `brain: on`: run `cd "<top>" && python3 "${CLAUDE_PLUGIN_ROOT}/scripts/work.py" brain publish --check`. Never run `brain publish` here. Exit code 1 is an answer here, not a failure. If it printed `Not published:`: keep the worktree and the branch, delete nothing, and tell the user: "The KB edits of this worktree are not published, and removing it deletes them. Run `brain discard-edits` to throw them away, or `brain publish` to keep the docs, then ask me to finish again." Write `Worktree: kept <top>` and that sentence under `Open:`, skip the rest of this step and step 11, and go to step 12. If it printed `Nothing to publish`: go on.
+    - Only if the last `work.py brain` call of this session printed `brain: on`: run `cd "<top>" && python3 "${CLAUDE_PLUGIN_ROOT}/scripts/work.py" brain publish --check`. Never run `brain publish` here. Exit code 1 is an answer here, not a failure. Go on only if it printed `Nothing to publish`. Anything else (`Not published:`, an `ERROR:` line, a `brain:` line): keep the worktree and the branch, delete nothing, and tell the user: "The KB edits of this worktree are not published, and removing it deletes them. Run `brain discard-edits` to throw them away, or `brain publish` to keep the docs, then ask me to finish again." Write `Worktree: kept <top>` (`Worktree: none` if worktree: no), that sentence and any `ERROR:` line under `Open:`. Skip the rest of this step and step 11, and go to step 12.
     - If worktree: yes: do step 11 first. If it did not remove the worktree: stop and report. Git cannot delete a branch that a worktree still uses.
     - If worktree: no: run `git checkout <base>`.
     - Run `git -C "<main path>" branch -D <branch>`.
 11. Remove the worktree. Do this only if worktree: yes and the option was 1, 2 with a successful push, or 4. Done when: `git -C "<main path>" worktree list` no longer shows `<top>`, or you skipped this step.
-    - Options 1 and 2, only if step 3 printed `brain: on`: first run `cd "<top>" && python3 "${CLAUDE_PLUGIN_ROOT}/scripts/work.py" brain publish`. Go on only if it printed `Published:` or `Nothing to publish`. Otherwise do not remove the worktree: write `Worktree: kept <top>` and under `Open:` `worktree kept: unpublished KB edits (<Brain's ERROR line>)`, skip the rest of this step and go to step 12.
+    - Options 1 and 2, only if the last `work.py brain` call of this session printed `brain: on`: first run `cd "<top>" && python3 "${CLAUDE_PLUGIN_ROOT}/scripts/work.py" brain publish`. Go on only if it printed `Published:` or `Nothing to publish`. Otherwise do not remove the worktree: write `Worktree: kept <top>` and under `Open:` `worktree kept: unpublished KB edits (<Brain's ERROR line>)`, skip the rest of this step and go to step 12.
     - Run `git -C "<top>" status --short`. If it prints anything: do not remove the worktree. List those paths under `Open:` in the report.
     - Run `git -C "<main path>" worktree remove "<top>"`. Never add `--force`, even when git's error message suggests it.
     - The folder you were in is gone now. Run every later command with `git -C "<main path>"` or after `cd "<main path>"`.

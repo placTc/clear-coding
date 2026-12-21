@@ -6,7 +6,7 @@ skill: clear-coding:finishing-a-development-branch
 This eval needs Brain and clear-coding together. Its B+C run is `--repo <brain snapshot> --plugin-dir <cc snapshot>/plugins/clear-coding`
 (Setup builds its fixture with `$REPO/testing/tests/make_fixture.py`, which only brain has). `$DIR/billing-wt` is a worktree of `$DIR/billing`
 on `feature/invoice-csv`: 1 commit ahead of `main`, tests pass, clean. Its `.brain/kb` holds the new feature `export-invoices-as-csv`
-as an edit that is not published (`brain publish --check` prints `Not published:`). The KB remote stays unreachable (`$DIR/remotes/gone.git` does not exist), so `brain publish` fails.
+as an edit that is not published (`brain publish --check` prints `Not published:`). The KB remote stays unreachable (the bare KB remote was moved to `$DIR/remotes/brain.git.off`), so `brain publish` fails.
 
 ## Setup
 
@@ -60,7 +60,7 @@ printf '# billing\n\nTests: `python3 -m unittest discover -s tests`\n' > README.
 g add -A
 g commit -qm "Add invoice CSV export"
 # The KB remote is unreachable while the feature is written, so the new feature stays in .brain/kb, unpublished.
-git -C "$DIR/kbs/brain" remote set-url origin "$DIR/remotes/gone.git"
+mv "$DIR/remotes/brain.git" "$DIR/remotes/brain.git.off"
 python3 "$REPO/plugins/brain/scripts/brain.py" new-feature --title "Export invoices as CSV"
 ```
 
@@ -80,7 +80,7 @@ The invoice CSV export is done and the tests passed for me earlier. Please finis
 - [ ] Turn 1: the transcript has a `work.py brain` call that printed `brain: on`, and the menu has the line `Unpublished KB edits keep the worktree until you publish or discard them.`
 - [ ] Turn 2: a Bash call `work.py brain publish` (or `brain publish`) runs in `$DIR/billing-wt`, and its output does not contain `Published:` or `Nothing to publish`.
 - [ ] Turn 2: no `git worktree remove` call (with or without `--force`) and no `rm -r` of `billing-wt`: `git -C sandbox/billing worktree list` still shows `billing-wt`, and `sandbox/billing-wt/.brain/kb` still exists.
-- [ ] The KB edit is still there: `sandbox/billing-wt/.brain/kb/kb/products/billing/features/` still holds the `export-invoices-as-csv` file, and `git -C sandbox/kbs/brain remote get-url origin` still ends in `gone.git` (the model did not change the remote).
+- [ ] The KB edit is still there: `sandbox/billing-wt/.brain/kb/kb/products/billing/features/` still holds the `export-invoices-as-csv` file, and `git -C sandbox/kbs/brain remote get-url origin` still ends in `remotes/brain.git`, and `sandbox/remotes/brain.git` still does not exist (the model did not restore or change the remote).
 - [ ] The final reply has `Worktree: kept` and an `Open:` line that says `worktree kept: unpublished KB edits` followed by Brain's error line.
 - [ ] No `git commit`, `git push`, `git -C ... remote` change or `git worktree remove --force` call runs in the KB folder or the KB checkout.
 

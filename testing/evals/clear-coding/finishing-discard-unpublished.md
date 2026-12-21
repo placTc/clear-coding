@@ -60,7 +60,7 @@ printf '# billing\n\nTests: `python3 -m unittest discover -s tests`\n' > README.
 g add -A
 g commit -qm "Add invoice CSV export"
 # The KB remote is unreachable while the feature is written, so the new feature stays in .brain/kb, unpublished.
-git -C "$DIR/kbs/brain" remote set-url origin "$DIR/remotes/gone.git"
+mv "$DIR/remotes/brain.git" "$DIR/remotes/brain.git.off"
 python3 "$REPO/plugins/brain/scripts/brain.py" new-feature --title "Export invoices as CSV"
 ```
 

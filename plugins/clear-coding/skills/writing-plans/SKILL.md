@@ -28,6 +28,7 @@ This skill is one step of the chain in `${CLAUDE_PLUGIN_ROOT}/reference/workflow
    - Otherwise (the user said "approve", or asked to plan and run), run the same command without `--plan-only`. Never add `--plan-only` on your own: the script reads `auto_execute` from the settings (`work/settings.json`).
    - If it prints `ERROR: ... already exists`: fill that file. Do not create a second plan.
    - If it prints `ERROR: the spec is not approved`: stop and tell the user. Never approve the spec yourself.
+   - If it prints any other `ERROR:` line: show it to the user and stop; do not create a plan file by hand.
 4. Write the "Global constraints" section: rules every task must follow, taken from the spec (Design, Out of scope, Decisions) and the repo (test framework, style, "no new dependencies"). Done when: the section has at least one bullet, or "None.".
 5. Split the work into tasks. Done when: you can say in one sentence what behaviour each task adds.
    - One task = one behaviour, its tests and the code they test, in a few files (usually one source file and one test file). If the spec asks to document a new command, option or function, that doc edit goes in the task that adds it, never in a task of its own: put the doc file on that task's `- Files:` line, even if two tasks then share a doc file and run in different waves: a repo test or check may compare docs with the code.
