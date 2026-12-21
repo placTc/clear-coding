@@ -1,6 +1,6 @@
 ---
 name: writing-plans
-description: Use when a spec in work/specs/ is approved and needs a plan, when clear-coding:writing-specs hands off after approval, or when the user asks to plan approved work. Gives a checked plan of small tasks, each with files, tests and a verify command, grouped into parallel waves.
+description: Use when an approved spec needs a plan, when clear-coding:writing-specs hands off after approval, or when the user asks to plan approved work. Gives a checked plan of small tasks, each with files, tests and a verify command, grouped into parallel waves.
 ---
 # Writing plans
 
@@ -10,7 +10,7 @@ This skill is one step of the chain in `${CLAUDE_PLUGIN_ROOT}/reference/workflow
 
 ## When to use
 
-- Use when: a spec in `work/specs/` has `status: approved` and no plan yet. `clear-coding:writing-specs` opens this skill right after approval.
+- Use when: a spec is approved and has no plan yet. `clear-coding:writing-specs` opens this skill right after approval.
 - Use when: the user asks you to plan work whose spec is approved.
 - Do not use when: there is no spec (use `clear-coding:brainstorming`), or it is not approved (use `clear-coding:writing-specs`).
 - Do not use when: the plan exists and the user wants it run. Use `clear-coding:subagent-driven-development` (no subagent tool: `clear-coding:executing-plans`).
@@ -18,7 +18,7 @@ This skill is one step of the chain in `${CLAUDE_PLUGIN_ROOT}/reference/workflow
 ## Steps
 
 1. Read the whole spec file. Write down every requirement number (R1, R2, ...) and every file its Design section names. Done when: you can list all R-numbers.
-   - If the header does not say `status: approved`: stop and tell the user the spec needs approval first (`clear-coding:writing-specs`).
+   - Step 3 checks that the spec is approved; if it says the spec is not approved, stop and tell the user the spec needs approval first (`clear-coding:writing-specs`).
    - Run `grep -rl "spec: <spec path>" work/plans`. If it prints a file name, a plan exists: stop and ask (see Stop and ask). No output (exit code 1 or 2) means there is no plan yet; that is not an error.
 2. Read the code the spec touches, and find how this repo runs its tests (README, `pyproject.toml`, `package.json`, `Makefile`, the tests folder). Run the existing tests once. Done when: you have seen the test output and know the exact command that runs one test file.
    - If the tests already fail: continue, and list the failures under "Open" in the Output.

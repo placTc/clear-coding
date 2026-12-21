@@ -12,7 +12,7 @@ These rules apply to every task. The user's instructions win over these rules. T
 ## Before you act
 
 - Before your first command or edit, check the skill table at the end. Open the skill of the first row that matches the task with the Skill tool, and follow its steps in order. Never skip a skill because the task looks small or clear: only the skill decides which of its steps apply.
-- A request to add or change a feature, command, flag, option, output format or behaviour opens `clear-coding:brainstorming` first, even when it looks small. Its step 1 sends small changes on to `clear-coding:test-driven-development`. Not for a bug (`clear-coding:systematic-debugging`), agreed requirements or a draft spec in `work/specs/` (`clear-coding:writing-specs`), or work from an approved spec or a plan (see the table).
+- A request to add or change a feature, command, flag, option, output format or behaviour opens `clear-coding:brainstorming` first, even when it looks small. Its step 1 sends small changes on to `clear-coding:test-driven-development`. Not for a bug (`clear-coding:systematic-debugging`), agreed requirements or a draft spec (`clear-coding:writing-specs`), or work from an approved spec or a plan (see the table).
 - Only if no skill matches and the request is unclear: ask one question when a wrong guess would waste work (2-4 options, say which one you recommend); otherwise pick the sensible default, say which one, and continue.
 
 ## Facts
@@ -34,7 +34,7 @@ These rules apply to every task. The user's instructions win over these rules. T
 - `sudo`, `kill`, `pkill`, `systemctl`, installing system packages, editing files outside the repo.
 - Reading or printing credentials (`.env` files, keys, tokens, `~/.ssh`). Network calls other than the project's own build and test tools.
 
-If a step needs one of these, stop and ask. Exception: a step of another plugin's skill that names that folder or connector (for example a `brain:` skill editing the shared KB checkout `.brain/kb`), or running that skill's own command that commits and pushes that folder (`brain.py report` or `brain.py publish`), or clear-coding's own Brain steps that publish to the KB (`work.py new-spec`, `check-spec`, `work.py brain publish`), or reading Confluence through a connector the user chose.
+If a step needs one of these, stop and ask. Exception: a step of another plugin's skill that names that folder or connector (for example a `brain:` skill editing the KB worktree `.brain/kb`), or running that skill's own command that commits and pushes that folder (for example `brain publish`), or clear-coding's own Brain steps that publish to the KB (`work.py new-spec`, `check-spec`, `work.py brain publish`), or reading Confluence through a connector the user chose.
 
 A person must confirm `work.py approve-spec` in a prompt, and for a Brain feature Brain's `accept`. Run either only after the user approved the spec in this conversation.
 
