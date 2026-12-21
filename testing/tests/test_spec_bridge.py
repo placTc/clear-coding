@@ -147,12 +147,22 @@ class BrainSpecTest(WorkTest):
     def test_new_plan_refuses_with_real_cause(self):
         self.feature()
         self.fails("Brain is off, so work.py cannot ask Brain", "new-plan", "--spec", FEATURE_REL)
-        self.brain(replies={"status": (1, "ERROR: No feature at x\n")})
+        self.brain(replies={"status": (1, "ERROR: No feature at x. If it was written in another worktree, run brain publish there.\n")})
         out = self.fails("brain status failed: No feature at x", "new-plan", "--spec", FEATURE_REL)
+        self.assertNotIn("there.. Fix", out)
         self.assertEqual(len([c for c in self.calls() if c == "enabled"]), 1, "brain enabled asked once")
         self.brain(replies={"status": (0, "dropped\n")})
         out = self.fails("the feature is dropped. Fix: write a new spec with work.py new-spec", "new-plan", "--spec", FEATURE_REL)
         self.assertNotIn("accept", out)
+
+    def test_new_plan_refuses_with_real_cause_outside_work_specs(self):
+        doc = self.repo / "docs" / "x.md"
+        doc.parent.mkdir()
+        doc.write_text(FEATURE)
+        self.fails("is not under work/specs/", "new-plan", "--spec", "docs/x.md")
+        self.brain(replies={"status": (0, "waiting\n")})
+        self.fails("is not under work/specs/", "new-plan", "--spec", "docs/x.md")
+        self.assertFalse([c for c in self.calls() if c.startswith("status")], self.calls())
 
     def test_check_with_feature_spec_names_real_cause(self):
         self.feature()
@@ -160,7 +170,7 @@ class BrainSpecTest(WorkTest):
         self.plan.write_text(self.plan.read_text().replace(SPEC_REL, FEATURE_REL))
         self.assertIn("Brain is off, so work.py cannot ask Brain", self.work("check", PLAN_REL).stdout)
         self.brain(7, "this repo is linked to no KB. Fix: brain link.")
-        self.assertIn("Brain is unavailable, so work.py cannot ask Brain", self.work("check", PLAN_REL).stdout)
+        self.assertIn("Brain is unavailable: this repo is linked to no KB. Fix: brain link, so work.py cannot ask Brain", self.work("check", PLAN_REL).stdout)
         self.brain(replies={"status": (1, "ERROR: bad\n")})
         self.assertIn("brain status failed: bad", self.work("check", PLAN_REL).stdout)
         self.brain(replies={"status": (0, "\n")})
@@ -238,9 +248,10 @@ class BrainSpecTest(WorkTest):
 
     def test_status_failure_names_error_line_not_pull_line(self):
         self.brain()
-        (self.bin / "brain").write_text('#!/bin/sh\n[ "$1" = enabled ] && exit 0\necho "KB may be behind: x" >&2\necho "ERROR: No feature at x" >&2\nexit 1\n')
+        (self.bin / "brain").write_text('#!/bin/sh\n[ "$1" = enabled ] && exit 0\necho "KB may be behind: x" >&2\necho "ERROR: No feature at x. If it was written in another worktree, run brain publish there." >&2\nexit 1\n')
         self.feature()
-        self.fails("brain status failed: No feature at x", "new-plan", "--spec", FEATURE_REL)
+        out = self.fails("brain status failed: No feature at x", "new-plan", "--spec", FEATURE_REL)
+        self.assertNotIn("there.. Fix", out)
 
     def test_exit_code_line_once_when_brain_fails(self):
         self.brain(replies={"new-feature": (1, "ERROR: x\nEXIT CODE: 1\n")})

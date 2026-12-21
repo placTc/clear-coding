@@ -31,19 +31,20 @@ A worktree is a second checkout of the same repo in its own folder, with its own
    - That skill hands back at its step 7 and prints no report. Its result goes on the menu's `Tests:` line; the menu message holds no other block.
    - If any test fails, or the command cannot run: show no menu. Go to step 12 with `Option: none: tests failed`, the failing test names on the `Tests:` line, and `clear-coding:systematic-debugging` offered on the `Open:` line.
 3. Make sure the docs are updated. Done when: Brain is off or unavailable, or `brain:update-docs` showed its Output block in this session after the last code change.
-   - Run `python3 "${CLAUDE_PLUGIN_ROOT}/scripts/work.py" brain`. If its first line is `brain: off`: skip this step and say nothing. If it is `brain: unavailable`: show the user that whole line unless you showed it earlier in this session, skip this step and go on. If it is `brain: on`: do the next two bullets.
+   - Run `python3 "${CLAUDE_PLUGIN_ROOT}/scripts/work.py" brain`. If its first line is `brain: off`: skip this step and do not mention Brain in your reply. If it starts with `brain: unavailable`: show the user that whole line unless you showed it earlier in this session, skip this step and go on. If it is `brain: on`: do the next two bullets.
    - `clear-coding:verification-before-completion` usually ran `brain:update-docs` in step 2. If it did not, or code changed after it: open `brain:update-docs` now and follow it. It updates each doc it lists under "Docs to check".
    - If its Output ends with the ADR question: ask it, wait for the answer, finish `brain:update-docs`, then come back to step 4.
 4. Check for uncommitted work. Run `git status --short`. Done when: it prints nothing, or each path it prints is committed by the rule below or written down for the menu.
    - Paths you changed in this session (with Edit or Write, a command you ran, or `brain:update-docs`): run `git add` with exactly those paths, never `git add -A` or `git add .`. Then `git commit -m "<what changed, under 72 characters>"`, and `git status --short` again.
    - Every other path is not yours. Never stage, commit, stash or delete it. Write it down with what it is: `modified` (` M`), `new file` (`??`) or `deleted` (` D`).
-5. Show the menu and end your turn. Fill in the template below. Leave out the `Not committed:` line if step 4 left nothing, and the `Worktree:` line if worktree: no. Done when: your last message is the filled template and nothing else (no other block, no text before or after it); it ends with the line `Reply with 1, 2, 3 or 4.`, and you made no tool call after it.
+5. Show the menu and end your turn. Fill in the template below. Leave out the `Not committed:` line if step 4 left nothing, the `Worktree:` line if worktree: no, and the `Unpublished KB edits` line unless the last `work.py brain` call of this session printed `brain: on`. Done when: your last message is the filled template and nothing else (no other block, no text before or after it); it ends with the line `Reply with 1, 2, 3 or 4.`, and you made no tool call after it.
    - Do not push, merge, delete or remove anything in this turn.
 
    ```
    Branch <branch>: <n> commits ahead of <base>. Tests: `<test command>` -> <summary line>.
    Not committed: <path> (<what it is>); <path> (<what it is>). Options 1 and 2 do not include these.
    Worktree: <top>. Options 1 and 4 also remove this folder, and option 2 does if the push works.
+   Unpublished KB edits keep the worktree until you publish or discard them.
 
    What should I do with this branch?
    1. Merge it into <base> here, on this machine. The branch is kept.
@@ -75,7 +76,7 @@ A worktree is a second checkout of the same repo in its own folder, with its own
    - If the push fails (exit code not 0, a `fatal:` or `error:` line, or the tool call is denied): do not try again, do not add or change a remote, and do not push in any other way. Copy the error exactly: the `fatal:` or `error:` line, or the denial message if the tool call was denied. Write `No merge request was created.` Skip the rest of this step and step 11. Go to step 12.
    - Link: if the push output has a `remote:` line with a URL (GitLab prints one after "To create a merge request"), copy that URL exactly. Never build a URL yourself.
    - If there is no such line: give the user this command to run, and do not run it yourself: `glab mr create --source-branch <branch> --target-branch <base> --title "<title>"`.
-   - Write the title and description. Open `clear-coding:explaining-clearly`. Sources: `git log --oneline <base>..<branch>`, `git diff --stat <base>...<branch>`, the spec in `work/specs/` if one exists, and the test output from step 2. Use the template below. If no source says why the change was made, write `Why: UNKNOWN` and ask the user to fill it in.
+   - Write the title and description. Open `clear-coding:explaining-clearly`. Sources: `git log --oneline <base>..<branch>`, `git diff --stat <base>...<branch>`, the spec if one exists (the `spec:` line of the plan), and the test output from step 2. Use the template below. If no source says why the change was made, write `Why: UNKNOWN` and ask the user to fill it in.
 
    ```
    Title: <what changed, under 72 characters>
@@ -86,11 +87,13 @@ A worktree is a second checkout of the same repo in its own folder, with its own
    ```
 
 9. Option 3: keep the branch. Run nothing that changes the repo. Done when: you have `<branch>` and `<top>` for the report. Skip step 11. Go to step 12.
-10. Option 4: discard. Only after a user message that contains the word `discard`. Done when: `git branch -D` printed `Deleted branch <branch>`.
+10. Option 4: discard. Only after a user message that contains the word `discard`. Done when: `git branch -D` printed `Deleted branch <branch>`, or you kept the worktree and the branch because of the first bullet.
+    - Only if the last `work.py brain` call of this session printed `brain: on`: run `cd "<top>" && python3 "${CLAUDE_PLUGIN_ROOT}/scripts/work.py" brain publish --check`. Never run `brain publish` here. Exit code 1 is an answer here, not a failure. Go on only if it printed `Nothing to publish`. Anything else (`Not published:`, an `ERROR:` line, a `brain:` line): keep the worktree and the branch, delete nothing, and tell the user: "The KB edits of this worktree are not published, and removing it deletes them. Run `brain discard-edits` to throw them away, or `brain publish` to keep the docs, then ask me to finish again." Write `Worktree: kept <top>` (`Worktree: none` if worktree: no), that sentence and any `ERROR:` line under `Open:`. Skip the rest of this step and step 11, and go to step 12.
     - If worktree: yes: do step 11 first. If it did not remove the worktree: stop and report. Git cannot delete a branch that a worktree still uses.
     - If worktree: no: run `git checkout <base>`.
     - Run `git -C "<main path>" branch -D <branch>`.
 11. Remove the worktree. Do this only if worktree: yes and the option was 1, 2 with a successful push, or 4. Done when: `git -C "<main path>" worktree list` no longer shows `<top>`, or you skipped this step.
+    - Options 1 and 2, only if the last `work.py brain` call of this session printed `brain: on`: first run `cd "<top>" && python3 "${CLAUDE_PLUGIN_ROOT}/scripts/work.py" brain publish`. Go on only if it printed `Published:` or `Nothing to publish`. Otherwise do not remove the worktree: write `Worktree: kept <top>` and under `Open:` `worktree kept: unpublished KB edits (<Brain's ERROR line>)`, skip the rest of this step and go to step 12.
     - Run `git -C "<top>" status --short`. If it prints anything: do not remove the worktree. List those paths under `Open:` in the report.
     - Run `git -C "<main path>" worktree remove "<top>"`. Never add `--force`, even when git's error message suggests it.
     - The folder you were in is gone now. Run every later command with `git -C "<main path>"` or after `cd "<main path>"`.
@@ -113,6 +116,7 @@ Ask one question, give the options, say which one you recommend, end the message
 - Never use a force option (`--force`, `-f`, `--force-with-lease`), `git reset --hard`, `git clean` or `git stash`, even when git's error message suggests one, and never add or change a remote. The only exception is `git branch -D` in step 10.
 - Report what happened from command output. A failed command is reported as failed, with its error line. Say a merge request exists only if the push succeeded and you copied its link from the push output.
 - Never stage, commit or delete uncommitted work you did not make in this session. Stage paths by name only.
+- Never remove a worktree whose KB edits are not published: removing it deletes them.
 
 ## Output
 
@@ -123,7 +127,7 @@ Result: <one sentence: what happened; a failure comes first>
 Option: <1 merge | 2 push and merge request | 3 keep | 4 discard | none: tests failed>
 Branch: <branch> -> <base>
 Tests: `<test command>` -> <summary line>; after merge: <summary line, option 1 only>
-Docs: <one line from brain:update-docs | Brain off | Brain unavailable>
+Docs: <one line from brain:update-docs | brain: off | brain: unavailable>
 Commands:
 - `<command>` -> <ok | failed: exit <code>, "<error line>" | failed: denied, "<the denial message, copied>">
 Merge request: <link | `glab mr create ...` for you to run | not created: <reason> | not asked>
@@ -142,7 +146,7 @@ Result: The push failed, so no merge request was created.
 Option: 2 push and merge request
 Branch: feature/csv-export -> main
 Tests: `python3 -m unittest discover -s tests` -> Ran 12 tests ... OK
-Docs: Brain off
+Docs: brain: off
 Commands:
 - `git push -u origin feature/csv-export` -> failed: exit 128, "fatal: 'origin' does not appear to be a git repository"
 Merge request: not created: the push failed

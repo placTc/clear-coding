@@ -152,15 +152,17 @@ def spec_approved(arg):
     path = Path(arg).resolve()
     if in_work_specs(arg):
         return (split_header(path.read_text(encoding="utf-8"))[0] or {}).get("status") == "approved", None
-    state, bin_, _ = brain_state()
+    if not feature_arg(path.as_posix()):
+        return False, f"{arg} is not under work/specs/. Fix: pass the spec path that new-spec printed."
+    state, bin_, reason = brain_state()
     if state != "on":
-        return False, f"the spec is not under work/specs/ and Brain is {state}, so work.py cannot ask Brain whether it is approved. Fix: make Brain work (work.py brain), then run the same command again."
+        return False, f"the spec is not under work/specs/ and Brain is {state}{': ' + reason.rstrip('.') if reason else ''}, so work.py cannot ask Brain whether it is approved. Fix: make Brain work (work.py brain), then run the same command again."
     code, out, err = run_brain(bin_, "status", str(path))  # stdout only: a stderr warning must not hide the word
     word = out.strip()
     if code != 0:
         lines = (err or out).strip().splitlines()
         first = next((l.removeprefix("ERROR: ") for l in lines if l.startswith("ERROR:")), lines[0] if lines else "no output")
-        return False, f'brain status failed: {first}. Fix: run "{bin_}" status "{path}" and follow its fix'
+        return False, f'brain status failed: {first.rstrip(".")}. Fix: run "{bin_}" status "{path}" and follow its fix'
     if word in ("waiting", "accepted"):
         return True, None
     if word in ("dropped", "replaced"):

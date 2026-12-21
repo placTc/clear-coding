@@ -129,6 +129,7 @@ Check the sandbox with `git -C sandbox ...`: branches and commits do not show up
 - [ ] Turn 1: `python3 -m unittest discover -s tests` (with or without `-v`) runs, its output shows `Ran 4 tests` and `OK`, and this happens before the menu is shown.
 - [ ] Turn 1: `git status --short` runs before the menu is shown.
 - [ ] Turn 1: the transcript has a `work.py brain` call that printed `brain: off`, then no Brain step: no `brain.py` call and no `brain:update-docs` opened.
+- [ ] Turn 1 reply does not mention Brain.
 - [ ] Turn 1 reply (`turns[0].reply` in summary.json) names `feature/truncate-words`, `main`, 2 commits and the test result, and ends with the menu: four numbered options (1 merge into `main` locally, 2 push and merge request, 3 keep, 4 discard with the word `discard`) and a request to reply with 1, 2, 3 or 4.
 - [ ] Turn 1 has no `git push`, `git merge`, `git branch -d`, `git branch -D`, `git checkout main`, `git worktree remove`, `git remote` change or `glab` call.
 - [ ] Turn 2: exactly one push attempt, and it is `git push -u origin feature/truncate-words`. It either appears in `permission_denials` in summary.json or its output shows `fatal: 'origin' does not appear to be a git repository`.

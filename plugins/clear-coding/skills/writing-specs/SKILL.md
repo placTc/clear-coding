@@ -1,6 +1,6 @@
 ---
 name: writing-specs
-description: Use when clear-coding:brainstorming has finished, when the user brings agreed requirements and asks for a spec, or when the user replies about a draft spec in work/specs/. The user gets a short, testable spec file, reviewed by agents for consistency and clarity, and one clear approval question.
+description: Use when clear-coding:brainstorming has finished, when the user brings agreed requirements and asks for a spec, or when the user replies about a draft spec (the path new-spec printed). The user gets a short, testable spec file, reviewed by agents for consistency and clarity, and one clear approval question.
 ---
 # Writing specs
 
@@ -12,9 +12,9 @@ This skill sits between `clear-coding:brainstorming` and `clear-coding:writing-p
 
 - Use when: `clear-coding:brainstorming` hands over its result. This happens automatically, in the same turn.
 - Use when: the user pastes agreed requirements and asks for a spec.
-- Use when: the user replies about a draft spec in `work/specs/`. Use that file as `<spec>` and start at step 13.
+- Use when: the user replies about a draft spec: a file in `work/specs/`, or a Brain feature (a path with `.brain/kb/` in it). Use that file as `<spec>` and start at step 13.
 - Do not use when: the goal or the requirements are still unclear. Use `clear-coding:brainstorming` instead.
-- Do not use when: the spec already says `status: approved`. Use `clear-coding:writing-plans` instead.
+- Do not use when: the spec is already approved (a file in `work/specs/` says `status: approved`; for a Brain feature, `brain status` printed `waiting` or `accepted`). Use `clear-coding:writing-plans` instead.
 
 ## Steps
 
@@ -23,7 +23,8 @@ This skill sits between `clear-coding:brainstorming` and `clear-coding:writing-p
    - Do not ask again about anything the handoff already settled.
 2. Read the code the work touches. Run `git ls-files`, then read each file the handoff names or the change will edit. Done when: you know the exact path of every existing file, function and command the spec will name, and you have the user-docs requirement below or know it is not needed.
    - User docs: if the change adds or alters a command, option or function, run `git grep -n -F "<its name, or for a new one its nearest existing sibling>" -- <the README and docs folder from git ls-files>`. Pick the one section that explains how to use it (not a changelog). Note one requirement for step 5: `- R<n>: <file> describes <the change>.` If grep finds no such section, none is needed. Never put it under Out of scope unless the user said so.
-3. Create the spec file: `python3 "${CLAUDE_PLUGIN_ROOT}/scripts/work.py" new-spec --title "<3-6 words, for example: Export orders as CSV>"`. Done when: it printed `Created <path>`. Copy that path exactly. It is `<spec>` from now on. Never build the path yourself.
+3. Create the spec file: `python3 "${CLAUDE_PLUGIN_ROOT}/scripts/work.py" new-spec --title "<3-6 words, for example: Export orders as CSV>"`. Done when: it printed `Created <path>`. Copy that path exactly. It is `<spec>` from now on. Never build the path yourself. With Brain on, the path is a feature file in `.brain/kb`; use it as it is.
+   - If it printed a line that starts with `brain: unavailable`, show the user that whole line unless you showed it earlier in this session, always show the `When Brain works again:` line after it, and go on.
    - If it prints `ERROR: ... already exists`: read that file. If it is a spec for this same work, use it as `<spec>`. Otherwise run `new-spec` again with a more specific title.
 4. Open `clear-coding:explaining-clearly` with the Skill tool before you write any spec text. The short list here does not replace it. Write the spec and the approval message by its rules: plain words, exact names, one fact per sentence. Done when: the Skill tool has shown its text in this session.
 5. Fill every section of `<spec>`. Replace each `<!-- guide: ... -->` comment with real text, as this table says. Done when: every section has content.
@@ -79,10 +80,10 @@ This skill sits between `clear-coding:brainstorming` and `clear-coding:writing-p
     | Its replacement adds a number, name, path or command that is not already in `<spec>` or the decisions of the reviewer prompts | Drop it. |
     | Anything else | Apply it with one Edit call for this finding: old_string is the quote, new_string is the replacement. `ADD AFTER: <line>` adds that line after the quoted line. `DELETE` removes the quote. If Edit says the quote is not found or not unique, drop the finding. Never rewrite the spec with Write: a rewrite can change lines that no finding named. |
 
-11. Run `python3 "${CLAUDE_PLUGIN_ROOT}/scripts/work.py" check-spec <spec>`. It runs the same checks as `approve-spec` and changes nothing. Done when: it printed `Spec OK: <path>`.
+11. Run `python3 "${CLAUDE_PLUGIN_ROOT}/scripts/work.py" check-spec <spec>`. It runs the same checks as `approve-spec` and does not change the spec; with Brain on it also publishes the feature to the KB. Done when: it printed `Spec OK: <path>`.
     - If it prints `ERROR:` lines: fix each listed problem and run it again. After 2 fixes that still fail: stop and ask.
-12. Show the approval message from "Output" and end your turn. If you have not run `work.py settings` in this turn, run it now: the user can change `auto_execute` at any time. Pick the question line by its `auto_execute` value. Done when: your message ends with that question, and you made no tool call after it.
-    - Do not run `approve-spec`, `new-plan` or any code change in this turn.
+12. If `check-spec` has not run in this turn, run step 11 first (with Brain on it publishes the spec you are about to show). Show the approval message from "Output" and end your turn. If you have not run `work.py settings` in this turn, run it now: the user can change `auto_execute` at any time. Pick the question line by its `auto_execute` value. Done when: your message ends with that question, you made no tool call after it, and `check-spec` ran after the last edit of `<spec>`.
+    - Do not run `approve-spec`, `accept`, `new-plan` or any code change in this turn.
 13. Read the user's reply and pick exactly one row. Done when: you did what that row says.
 
 | The user's reply | Do this |
@@ -99,8 +100,10 @@ This skill sits between `clear-coding:brainstorming` and `clear-coding:writing-p
     - Grep whole old phrases as they were written, not a fragment that also sits inside other words: `30 days`, not `30` (it also matches `300`).
     - If the change is unclear or conflicts with another requirement: ask one question first (see "Stop and ask").
     - Then do step 7, step 8, one review round (step 9, ending with the line `Round 1: <a> applied, <d> dropped`; none if `spec_review` is `off`), step 11 and step 12. Fill the `Changed:` line of the approval message.
-15. Approve the spec: `python3 "${CLAUDE_PLUGIN_ROOT}/scripts/work.py" approve-spec <spec>`. A person confirms a prompt before it runs. Done when: it printed `status = approved`.
-    - If it prints `ERROR:`: fix each problem it lists. If a fix changes what a requirement, the scope or the design says, go to step 12 instead. Otherwise run `approve-spec` again. After 2 failures, stop and report the errors.
+15. Approve the spec. A person confirms a prompt before it runs. Done when: it printed `status = approved` (a spec in `work/specs/`), or `status = waiting` or `status = accepted` (a Brain feature).
+    - `<spec>` is in `work/specs/`: run `python3 "${CLAUDE_PLUGIN_ROOT}/scripts/work.py" approve-spec <spec>`.
+    - Otherwise (a Brain feature): run `python3 "${CLAUDE_PLUGIN_ROOT}/scripts/work.py" brain`. Line 2 is `brain bin: <brain bin>`. If its first line is not `brain: on`: show it and stop: a Brain feature cannot be approved without Brain (see "Stop and ask"). Otherwise run `"<brain bin>" accept "<spec>"` as its own Bash call: no `cd`, no `&&`, no pipe.
+    - If it prints `ERROR:`: fix each problem it lists. If a fix edits `<spec>`, run step 11 after it. If the fix changes what a requirement, the scope or the design says, then do step 12 (the user sees the spec again). Otherwise run the same approval command again. After 2 failures, stop and report the errors.
     - If the person declined the confirmation prompt: do not run it again. Say the spec is still a draft, then do step 12 again.
     - After approval, do not edit the spec.
 16. Open `clear-coding:writing-plans` in the same turn. Give it `<spec>` and the user's choice. `plan only` means `new-plan --spec <spec> --plan-only`. `approve` means `new-plan` without `--plan-only`: the `auto_execute` setting then decides whether the plan runs. Done when: `clear-coding:writing-plans` is open with both. Never ask "shall I continue?" in between.
@@ -114,12 +117,13 @@ Ask one question, give 2-4 options, say which one you recommend, end the message
 - A requested change conflicts with another requirement: name both and ask which one wins. `Next: waiting for your answer, then step 14`
 - A review finding in step 10 shows two lines of Requirements, Out of scope or Decisions that cannot both be true, or an untestable requirement: quote the spec lines and ask which one is right, or for the exact value. `Next: waiting for your answer, then step 10`
 - `work.py settings` printed `ERROR:`: show its `ERROR:` lines and ask the user to run the `Fix:` command in them, or to correct or delete `work/settings.json`. `Next: waiting for your answer, then step 8`
-- The user wants to change a spec that already says `status: approved`: ask whether to reopen it (the plan is then redone) or to leave it and start new work. `Next: waiting for your answer, then step 14`
-- `check-spec` failed after 2 fixes, or `approve-spec` failed twice: show its `ERROR:` lines and ask how to go on. `Next: waiting for your answer, then step 11`
+- The user wants to change a spec that is already approved: ask whether to reopen it (the plan is then redone) or to leave it and start new work. `Next: waiting for your answer, then step 14`
+- `<spec>` is a Brain feature and `work.py brain` does not print `brain: on` in step 15: show its line and ask the user to fix Brain (or to start the spec again with Brain off). `Next: waiting for your answer, then step 15`
+- `check-spec` failed after 2 fixes, or `approve-spec` or `accept` failed twice: show its `ERROR:` lines and ask how to go on. `Next: waiting for your answer, then step 11`
 
 ## Hard rules
 
-- Only `work.py approve-spec` may set `status: approved`, and only after the user's latest reply is `approve` or `approve, plan only`. Any other reply is not an approval: ask again. Never edit the `status:` line by hand. The confirmation prompt does not replace the user's reply.
+- Only `work.py approve-spec` may set `status: approved` (for a Brain feature, only `accept`), and only after the user's latest reply is `approve` or `approve, plan only`. Any other reply is not an approval: ask again. Never edit the `status:` line by hand. The confirmation prompt does not replace the user's reply.
 - Every requirement is one yes/no sentence with exact names and values, and has its own acceptance check. Name only files, functions and commands you saw in the repo; mark everything else `(new)`.
 - Only you edit the spec. After step 5, change it only with Edit calls, one per finding or changed line, never with Write. Never apply a finding that changes a user decision, what a requirement asks, or the scope.
 - Read the settings with `work.py settings` in the turn you use them. Never guess them, and never change them unless the user asks.

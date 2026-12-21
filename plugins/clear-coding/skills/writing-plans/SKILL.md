@@ -1,6 +1,6 @@
 ---
 name: writing-plans
-description: Use when a spec in work/specs/ is approved and needs a plan, when clear-coding:writing-specs hands off after approval, or when the user asks to plan approved work. Gives a checked plan of small tasks, each with files, tests and a verify command, grouped into parallel waves.
+description: Use when an approved spec needs a plan, when clear-coding:writing-specs hands off after approval, or when the user asks to plan approved work. Gives a checked plan of small tasks, each with files, tests and a verify command, grouped into parallel waves.
 ---
 # Writing plans
 
@@ -10,7 +10,7 @@ This skill is one step of the chain in `${CLAUDE_PLUGIN_ROOT}/reference/workflow
 
 ## When to use
 
-- Use when: a spec in `work/specs/` has `status: approved` and no plan yet. `clear-coding:writing-specs` opens this skill right after approval.
+- Use when: a spec is approved and has no plan yet. `clear-coding:writing-specs` opens this skill right after approval.
 - Use when: the user asks you to plan work whose spec is approved.
 - Do not use when: there is no spec (use `clear-coding:brainstorming`), or it is not approved (use `clear-coding:writing-specs`).
 - Do not use when: the plan exists and the user wants it run. Use `clear-coding:subagent-driven-development` (no subagent tool: `clear-coding:executing-plans`).
@@ -18,7 +18,7 @@ This skill is one step of the chain in `${CLAUDE_PLUGIN_ROOT}/reference/workflow
 ## Steps
 
 1. Read the whole spec file. Write down every requirement number (R1, R2, ...) and every file its Design section names. Done when: you can list all R-numbers.
-   - If the header does not say `status: approved`: stop and tell the user the spec needs approval first (`clear-coding:writing-specs`).
+   - Step 3 checks that the spec is approved; if it says the spec is not approved, stop and tell the user the spec needs approval first (`clear-coding:writing-specs`).
    - Run `grep -rl "spec: <spec path>" work/plans`. If it prints a file name, a plan exists: stop and ask (see Stop and ask). No output (exit code 1 or 2) means there is no plan yet; that is not an error.
 2. Read the code the spec touches, and find how this repo runs its tests (README, `pyproject.toml`, `package.json`, `Makefile`, the tests folder). Run the existing tests once. Done when: you have seen the test output and know the exact command that runs one test file.
    - If the tests already fail: continue, and list the failures under "Open" in the Output.
@@ -28,6 +28,7 @@ This skill is one step of the chain in `${CLAUDE_PLUGIN_ROOT}/reference/workflow
    - Otherwise (the user said "approve", or asked to plan and run), run the same command without `--plan-only`. Never add `--plan-only` on your own: the script reads `auto_execute` from the settings (`work/settings.json`).
    - If it prints `ERROR: ... already exists`: fill that file. Do not create a second plan.
    - If it prints `ERROR: the spec is not approved`: stop and tell the user. Never approve the spec yourself.
+   - If it prints any other `ERROR:` line: show it to the user and stop; do not create a plan file by hand.
 4. Write the "Global constraints" section: rules every task must follow, taken from the spec (Design, Out of scope, Decisions) and the repo (test framework, style, "no new dependencies"). Done when: the section has at least one bullet, or "None.".
 5. Split the work into tasks. Done when: you can say in one sentence what behaviour each task adds.
    - One task = one behaviour, its tests and the code they test, in a few files (usually one source file and one test file). If the spec asks to document a new command, option or function, that doc edit goes in the task that adds it, never in a task of its own: put the doc file on that task's `- Files:` line, even if two tasks then share a doc file and run in different waves: a repo test or check may compare docs with the code.
@@ -106,7 +107,7 @@ Step 8 prints this block with `work.py report`. It never goes in the plan file. 
 ```
 Result: <one sentence: the plan has <n> tasks and passed the check; whether it runs now>
 Plan: <plan>  (<n> tasks, auto_execute: <true|false>)
-Spec: <spec path, for example work/specs/2026-11-03-csv-export.md>
+Spec: <spec path: the file in work/specs/ or the Brain feature path>
 Coverage: <one "R<n> -> Task <n>" per requirement, for example R1 -> Task 1; R2 -> Task 2>
 Waves:
 <the Wave lines of the last work.py check output, copied>

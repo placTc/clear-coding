@@ -69,6 +69,50 @@ class ClearCodingApprovalTest(GateTest):
              "echo approve-spec", "git status")
 
 
+WORK = '/home/u/.claude/plugins/clear-coding/scripts/work.py'
+FEATURE_PATH = ".brain/kb/kb/products/p/features/2026-01-01-demo.md"
+
+
+class ApprovalSkipTest(unittest.TestCase):
+    """The gate skips only a command that work.py refuses (Brain's gate asks for `accept` instead)."""
+
+    def gate(self, command):
+        return run_hook(CC_GATE, "approval", event=bash(command))
+
+    def asks(self, command):
+        self.assertEqual(json.loads(self.gate(command))["hookSpecificOutput"]["permissionDecision"], "ask", command)
+
+    def test_gate_skips_feature_path(self):
+        for command in (f"python3 {WORK} approve-spec {FEATURE_PATH}", f'python3 "{WORK}" approve-spec {FEATURE_PATH}',
+                        f"{WORK} approve-spec /r/{FEATURE_PATH}"):
+            with self.subTest(command=command):
+                self.assertEqual(self.gate(command), "")
+
+    def test_gate_asks_for_work_specs_path(self):
+        self.asks(f"python3 {WORK} approve-spec work/specs/2026-01-01-a.md")
+
+    def test_gate_asks_when_path_has_dotdot(self):
+        self.asks(f"python3 {WORK} approve-spec .brain/kb/../../work/specs/a.md")
+
+    def test_gate_asks_when_feature_path_is_only_in_a_comment(self):
+        self.asks(f"python3 {WORK} approve-spec work/specs/x.md # .brain/kb/")
+
+    def test_gate_asks_on_two_approve_specs(self):
+        self.asks(f"python3 {WORK} approve-spec {FEATURE_PATH} approve-spec work/specs/x.md")
+
+    def test_gate_asks_when_command_does_not_parse(self):
+        self.asks(f"python3 {WORK} approve-spec '{FEATURE_PATH}")
+
+    def test_gate_asks_when_token_has_shell_expansion(self):
+        self.asks(f'python3 {WORK} approve-spec "${{X%.brain/kb/}}"')
+
+    def test_gate_asks_for_xargs_replacement(self):
+        self.asks(f"echo work/specs/x.md | xargs -I.brain/kb/ python3 {WORK} approve-spec .brain/kb/")
+
+    def test_gate_asks_when_commands_are_chained(self):
+        self.asks(f"cd /r && python3 {WORK} approve-spec {FEATURE_PATH}")
+
+
 class SubagentContextTest(unittest.TestCase):
     def test_additional_context_is_core_md(self):
         out = run_hook(CC_GATE, "subagent", event={"hook_event_name": "SubagentStart", "agent_type": "general-purpose"})

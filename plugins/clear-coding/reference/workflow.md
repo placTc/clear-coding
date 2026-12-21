@@ -9,7 +9,7 @@ clear-coding:brainstorming
    ▼  (same turn, no question in between: never "shall I write the spec?")
 clear-coding:writing-specs
    │  uses clear-coding:explaining-clearly for the spec text and the approval message
-   │  W new-spec --title "<title>"         -> work/specs/<date>-<slug>.md
+   │  W new-spec --title "<title>"         -> a Brain feature in .brain/kb (Brain on), else work/specs/<date>-<slug>.md
    │  fill it, check its structure
    │  W settings                           -> spec_review, spec_review_rounds, auto_execute
    │  review rounds, at most spec_review_rounds; a round that applies no fix ends the review:
@@ -17,12 +17,13 @@ clear-coding:writing-specs
    │     sequential: consistency reviewer, apply; then clarity reviewer on the updated file, apply
    │     off:        no review
    │     reviewers only report; the main agent applies fixes that keep the meaning
-   │  W check-spec <spec>                  -> must print "Spec OK"
+   │  W check-spec <spec>                  -> must print "Spec OK" (Brain on: it publishes the feature too)
    ▼
 STOP: the user must reply. clear-coding:writing-specs step 13 sorts the reply:
-   "approve"                 -> W approve-spec <spec>   (a person confirms the prompt)  -> clear-coding:writing-plans;
+   "approve"                 -> W approve-spec <spec>, or for a Brain feature "<brain bin>" accept "<spec>"
+                                (a person confirms the prompt)  -> clear-coding:writing-plans;
                                 then execute if auto_execute is true, else stop
-   "approve, plan only"      -> W approve-spec <spec>   -> clear-coding:writing-plans with --plan-only, then stop
+   "approve, plan only"      -> the same approval  -> clear-coding:writing-plans with --plan-only, then stop
    a change request          -> edit the spec, one review round, W check-spec, show it again, ask again
    anything else             -> not an approval ("looks good", a question): change nothing, answer, ask again
    │

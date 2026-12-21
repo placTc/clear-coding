@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Hook helper for the clear-coding plugin.
 
-  gate.py approval   PreToolUse(Bash): make a person confirm spec approval (the brain plugin gates ADR acceptance).
+  gate.py approval   PreToolUse(Bash): make a person confirm spec approval. Brain's own gate confirms `brain accept`, so a
+                     plain `work.py approve-spec <.brain/kb/ path>` (which work.py refuses anyway) is not asked twice.
   gate.py subagent   SubagentStart: give every subagent the always-on rules in core.md.
   gate.py stop       Stop: (1) if `work.py report <skill>` was the last command of this turn but the reply is not its
                      skeleton filled in, or text follows its last line, send the skeleton back once; (2) if a plan run finished in this session but
@@ -17,10 +18,14 @@ eval_run.py imports report_check() and form_problems() from here, so the evals g
 import json
 import os
 import re
+import shlex
 import sys
 from pathlib import Path
 
 GATED = re.compile(r"work\.py\b.*\bapprove-spec\b", re.S)  # re.S: multi-line commands must not slip past
+SHELL_CHARS = re.compile(r"[|;&<>()$`\n]")
+INTERPRETER = re.compile(r"(.*/)?python[0-9.]*$")
+FEATURE_ARG = re.compile(r"(^|/)\.brain/kb/")  # the same test as work.py feature_arg()
 WORK_SET = re.compile(r"work\.py[\"']?\s+set\s")  # `work.py set <plan> <n> <status>`, not a cat or grep of work.py
 PLAN_DONE = "All tasks done: plan status = done."  # printed by `work.py set` when the plan's last task is done
 FINISH = "finishing-a-development-branch"
@@ -34,6 +39,23 @@ REASON = (f"{NUDGE} A plan's last task was set done in this session, but the men
           "since the plan's last task was set done (never run one twice): clear-coding:verification-before-"
           "completion, clear-coding:requesting-code-review (with clear-coding:receiving-code-review for its critical "
           f"and important findings), clear-coding:{FINISH}.")
+
+
+def skips_approval(command):
+    """True only for `[python] <path>/work.py approve-spec <P>` where P is a Brain feature path as work.py feature_arg()
+    reads it. work.py refuses every such P, so nothing is approved without Brain's own prompt. Anything else asks."""
+    if SHELL_CHARS.search(command):
+        return False
+    try:
+        tokens = shlex.split(command)
+    except ValueError:
+        return False
+    if tokens and INTERPRETER.match(tokens[0]):
+        tokens = tokens[1:]
+    if len(tokens) != 3 or not tokens[0].endswith("work.py") or tokens[1] != "approve-spec":
+        return False
+    p = tokens[2]
+    return bool(re.fullmatch(r"[A-Za-z0-9_./-]+", p)) and FEATURE_ARG.search(p) is not None and ".." not in Path(p).parts
 
 
 def needs_nudge(path):
@@ -192,7 +214,7 @@ def main(mode):
     event = json.load(sys.stdin)
     if mode == "approval":
         command = (event.get("tool_input") or {}).get("command", "")
-        if GATED.search(command) and os.environ.get("CLEAR_CODING_GATE") != "off":
+        if GATED.search(command) and not skips_approval(command) and os.environ.get("CLEAR_CODING_GATE") != "off":
             print(json.dumps({"hookSpecificOutput": {
                 "hookEventName": "PreToolUse",
                 "permissionDecision": "ask",
