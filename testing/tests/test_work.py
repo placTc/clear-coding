@@ -21,6 +21,7 @@ SPEC_REL = "work/specs/2026-01-01-demo.md"
 DEFAULTS = '{"auto_execute": true, "spec_review": "parallel", "spec_review_rounds": 2}'
 PLAN_REL = "work/plans/2026-01-01-demo.md"
 ENV = {k: v for k, v in os.environ.items() if not k.startswith("GIT_")}
+ENV["PATH"] = os.pathsep.join(["/usr/bin", "/bin"])  # a Brain plugin loaded in the session must not leak in
 
 SPEC = """\
 ---

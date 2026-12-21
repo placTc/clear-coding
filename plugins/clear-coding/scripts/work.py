@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """work.py - deterministic helpers for specs and plans.
 
-Specs live in work/specs/, plans in work/plans/ (relative to the git root).
+Specs live in work/specs/ (with Brain on, new-spec makes a Brain feature instead; approve-spec only handles work/specs/), plans in work/plans/ (relative to the git root).
 The script owns everything a model could get wrong: dates, file names, the
 spec-approval gate, plan validation, and which tasks can run in parallel.
 
@@ -30,8 +30,10 @@ import datetime as dt
 import json
 import os
 import re
+import shlex
 import subprocess
 import sys
+import tempfile
 import traceback
 from pathlib import Path
 
@@ -104,14 +106,96 @@ def section(body, name):
 
 # ---------------------------------------------------------------- specs
 
+FILL = "Fill every '<!-- guide: ... -->' section, then follow clear-coding:writing-specs (review, check-spec) before you show it to the user."
+
+
+def feature_arg(arg):
+    """True for a Brain feature path as written. hooks/gate.py skips its approval prompt for exactly these, so approve-spec must refuse them."""
+    return re.search(r"(^|/)\.brain/kb/", arg) is not None and ".." not in Path(arg).parts
+
+
+def in_work_specs(arg):
+    return not feature_arg(arg) and Path(arg).resolve().is_relative_to((root() / "work" / "specs").resolve())
+
+
+def run_brain(bin_, *argv):
+    """(exit code, stdout, stderr) of `brain <argv>`; a command that did not run is (1, '', why)."""
+    try:
+        r = subprocess.run([str(bin_), *argv], capture_output=True, text=True, errors="replace", timeout=120)
+    except subprocess.TimeoutExpired:
+        return 1, "", f'`brain {argv[0]}` did not finish within 120 s and was stopped; it may have done part of its work. Fix: run "{bin_}" {argv[0]} by hand, or check with "{bin_}" features\n'
+    except OSError as e:
+        return 1, "", f"`brain {argv[0]}` did not run ({type(e).__name__}).\n"
+    strip = lambda s: "".join(l for l in s.splitlines(True) if not re.match(r"EXIT CODE: \d+$", l))  # main prints the one EXIT CODE line
+    return r.returncode, strip(r.stdout), strip(r.stderr)
+
+
+def spec_in_kb(arg):
+    """die-free check for a spec outside work/specs/: a Brain call makes .brain/kb first, since a fresh worktree has none. Returns the problem text or None."""
+    p = Path(arg).resolve()
+    if p.is_file():
+        return None
+    if not in_work_specs(arg) and feature_arg(p.as_posix()):
+        state, bin_, reason = brain_state()
+        if state == "on":
+            run_brain(bin_, "status", str(p))  # every Brain command but enabled and publish pulls first, so a behind .brain/kb catches up
+        if p.is_file():
+            return None
+        if state != "on":
+            return f"{arg} is not in this worktree and Brain is {state}{': ' + reason.rstrip('.') if reason else ''}, so work.py cannot get it. Fix: make Brain work (work.py brain), then run the same command again."
+        return f"{arg} is not in this worktree's .brain/kb. Fix: run brain publish in the worktree where it was written, then run the same command again."
+    return f"{arg} not found."
+
+
+def spec_approved(arg):
+    """(approved, why). In work/specs/: the header says approved. Elsewhere (a Brain feature): `brain status` says waiting or accepted. Never reads a feature's header."""
+    path = Path(arg).resolve()
+    if in_work_specs(arg):
+        return (split_header(path.read_text(encoding="utf-8"))[0] or {}).get("status") == "approved", None
+    state, bin_, _ = brain_state()
+    if state != "on":
+        return False, f"the spec is not under work/specs/ and Brain is {state}, so work.py cannot ask Brain whether it is approved. Fix: make Brain work (work.py brain), then run the same command again."
+    code, out, err = run_brain(bin_, "status", str(path))  # stdout only: a stderr warning must not hide the word
+    word = out.strip()
+    if code != 0:
+        lines = (err or out).strip().splitlines()
+        first = next((l.removeprefix("ERROR: ") for l in lines if l.startswith("ERROR:")), lines[0] if lines else "no output")
+        return False, f'brain status failed: {first}. Fix: run "{bin_}" status "{path}" and follow its fix'
+    if word in ("waiting", "accepted"):
+        return True, None
+    if word in ("dropped", "replaced"):
+        return False, f"the feature is {word}. Fix: write a new spec with work.py new-spec"
+    if word != "proposed":
+        return False, f'brain status printed "{word}", which work.py does not know. Fix: run "{bin_}" status "{path}" by hand and follow its fix'
+    return False, f'the spec is not approved. Fix: show it to the user and wait for an explicit approval, then run "{bin_}" accept "{arg}" (a person confirms it).'
+
+
 def cmd_new_spec(args):
-    path = new_file("spec", args.title.strip() or die("--title is empty."), {})
-    print(f"Created {path}\nFill every '<!-- guide: ... -->' section, then follow clear-coding:writing-specs (review, check-spec) before you show it to the user.")
+    title = args.title.strip() or die("--title is empty.")
+    state, bin_, reason = brain_state()
+    if state == "on":
+        body = split_header((TEMPLATES / "spec.md").read_text(encoding="utf-8"))[1].replace("{{title}}", title)
+        with tempfile.NamedTemporaryFile("w", suffix=".md", encoding="utf-8") as f:
+            f.write(body)
+            f.flush()
+            code, out, err = run_brain(bin_, "new-feature", "--title", title, "--body-file", f.name)
+        print(out + err, end="")
+        if code == 0:
+            print(FILL)
+        return code
+    path = new_file("spec", title, {})
+    print(f"Created {path}\n{FILL}")
+    if state == "unavailable":
+        print("\n".join(brain_state_lines(state, bin_, reason)))
+        tracked = subprocess.run(["git", "ls-files", "--error-unmatch", str(path)], capture_output=True, cwd=root()).returncode == 0
+        t, q = re.sub(r'(["$`\\])', r'\\\1', title), shlex.quote(str(path))
+        print(f'When Brain works again: brain new-feature --title "{t}" --body-file {q}, then {"git rm" if tracked else "rm"} {q}')
 
 
 def spec_problems(path):
-    meta, body = split_header(path.read_text(encoding="utf-8"))
-    if meta is None:
+    text = path.read_text(encoding="utf-8")
+    meta, body = split_header(text) if in_work_specs(str(path)) else (None, text)  # a feature's header is never parsed
+    if meta is None and in_work_specs(str(path)):
         return ["the file has no header block (--- ... ---)."]
     problems = []
     if "<!-- guide:" in body or "{{" in body:
@@ -139,10 +223,22 @@ def approvable_spec(arg):
 
 
 def cmd_check_spec(args):
-    print(f"Spec OK: {approvable_spec(args.spec)}")
+    path = approvable_spec(args.spec)
+    state, bin_, _ = brain_state()
+    if state == "on":  # a failed publish must not fail the check; "Spec OK" stays the last line
+        code, out, err = run_brain(bin_, "publish")
+        print(out + err, end="")
+        if code:
+            print(f"WARNING: brain publish failed (exit {code}). Fix: read the lines above, then run: work.py brain publish")
+    print(f"Spec OK: {path}")
 
 
 def cmd_approve_spec(args):
+    if not in_work_specs(args.spec):
+        state, bin_, _ = brain_state()
+        if state == "on":
+            die(f'{args.spec} is a Brain feature; work.py does not approve it. Fix: run "{bin_}" accept "{args.spec}" (a person confirms it)')
+        die(f"{args.spec} is not under work/specs/. Fix: pass the spec path that new-spec printed.")
     path = approvable_spec(args.spec)
     set_header(path, "status", "approved")
     print(f"{path}: status = approved. Next: create the plan with new-plan --spec {args.spec}")
@@ -284,12 +380,14 @@ def plan_problems(path):
     if meta.get("auto_execute") not in ("true", "false"):
         problems.append("header 'auto_execute' must be true or false.")
     spec, reqs = root() / meta.get("spec", ""), None
-    if not meta.get("spec") or not spec.is_file():
-        problems.append(f"header 'spec' must point to the approved spec file (got '{meta.get('spec', '')}').")
+    missing = spec_in_kb(str(spec)) if meta.get("spec") else None
+    if not meta.get("spec") or missing:
+        problems.append(missing if missing and not missing.endswith(" not found.") else f"header 'spec' must point to the approved spec file (got '{meta.get('spec', '')}').")
     else:
-        spec_meta, spec_body = split_header(spec.read_text(encoding="utf-8"))
-        if (spec_meta or {}).get("status") != "approved":
-            problems.append("the spec is not approved. The user must approve the spec before a plan exists.")
+        spec_body = spec.read_text(encoding="utf-8")  # section() skips a header block, so a feature's header is never parsed
+        ok, why = spec_approved(str(spec))
+        if not ok:
+            problems.append(why or "the spec is not approved. The user must approve the spec before a plan exists.")
         reqs = {int(n) for n in REQ.findall(section(spec_body, "Requirements") or "")}
     covered = set()
     if "{{" in body or "<!-- guide:" in body:
@@ -374,11 +472,14 @@ def waves_or_die(tasks):
 
 def cmd_new_plan(args):
     spec = Path(args.spec).resolve()
-    if not spec.is_file():
-        die(f"{args.spec} not found.")
-    meta, _ = split_header(spec.read_text(encoding="utf-8"))
-    if (meta or {}).get("status") != "approved":
-        die("the spec is not approved. Show it to the user and wait for an explicit approval, then run approve-spec.")
+    if missing := spec_in_kb(args.spec):
+        die(missing)
+    text = spec.read_text(encoding="utf-8")
+    ok, why = spec_approved(args.spec)
+    if not ok:
+        die(why or "the spec is not approved. Show it to the user and wait for an explicit approval, then run approve-spec.")
+    m = re.search(r"(?m)^# Spec: (.+?)\s*$", text)
+    title = (split_header(text)[0] or {}).get("title") if in_work_specs(args.spec) else (m.group(1) if m else None)
     if args.plan_only:
         auto, source = False, "from --plan-only"
     else:  # read before new_file, so a broken settings file leaves no plan behind
@@ -386,7 +487,7 @@ def cmd_new_plan(args):
         auto = settings["auto_execute"]
         source = f"from {SETTINGS_FILE}" if "auto_execute" in (data or {}) else f"default, not set in {SETTINGS_FILE}"
     rel = spec.relative_to(root()).as_posix()
-    path = new_file("plan", meta.get("title", spec.stem), {"spec": rel, "auto_execute": cli_text(auto)})
+    path = new_file("plan", title or spec.stem, {"spec": rel, "auto_execute": cli_text(auto)})
     print(f"Created {path} (auto_execute: {cli_text(auto)}).\n"
           f"auto_execute: {cli_text(auto)} ({source})\n"
           f"Fill it, then run: work.py check {path.relative_to(root()).as_posix()}")
@@ -447,6 +548,15 @@ def cmd_set(args):
     block, n = re.subn(r"(?m)^- Status:.*$", f"- Status: {args.status}", m.group(0), count=1)
     if not n:
         die(f"Task {args.task} has no '- Status:' line.")
+    if args.status == "doing":
+        spec = parse_plan(path)[0].get("spec", "")
+        feature = root() / spec
+        state, bin_, _ = brain_state() if spec and not in_work_specs(str(feature)) else ("off", None, "")
+        if state == "on":  # idempotent in Brain, so it runs on every start
+            code, out, err = run_brain(bin_, "mark-feature", str(feature))
+            print(out + err, end="")
+            if code:
+                print(f"WARNING: brain mark-feature failed (exit {code}). Fix: read the lines above, then run: \"{bin_}\" mark-feature \"{feature}\"")
     path.write_text(text[:m.start()] + block + text[m.end():], encoding="utf-8")
     print(f"Task {args.task}: status = {args.status}")
     _, _, tasks = parse_plan(path)
@@ -605,7 +715,7 @@ def cmd_brain(args):
 def main(argv=None):
     ap = argparse.ArgumentParser(prog="work.py", description=__doc__.split("\n\n")[0])
     sub = ap.add_subparsers(dest="cmd", required=True)
-    s = sub.add_parser("new-spec", help="create work/specs/<date>-<title>.md from the template")
+    s = sub.add_parser("new-spec", help="create a spec: a Brain feature when Brain is on, else work/specs/<date>-<title>.md")
     s.add_argument("--title", required=True)
     s = sub.add_parser("brain", help="print whether Brain is on, off or unavailable; 'brain publish [--check]' runs its publish")
     s.add_argument("action", nargs="?", choices=["publish"])
