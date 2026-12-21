@@ -108,6 +108,7 @@ Ask one question, give the options, say which one you recommend, and end your tu
 Write this block when the skill ends: it is your final reply, or, if another skill sent you here, the message before you go back to it.
 
 ```
+Result: <one sentence: where you work now, and whether the baseline tests pass>
 Worktree: <absolute path, copied from `git worktree list`>
 Branch: <branch>, started at <short commit id> (<base branch>)
 Ignored: yes, already | yes, added `.worktrees/` to .gitignore (not committed) | outside the repo | not checked: already in a worktree
@@ -121,6 +122,7 @@ Next: work only in <absolute path>. `clear-coding:finishing-a-development-branch
 Example:
 
 ```
+Result: The worktree is ready at /home/ana/shop/.worktrees/fix/login; 1 of 88 tests already failed before any change.
 Worktree: /home/ana/shop/.worktrees/fix/login
 Branch: fix/login, started at 3f2a9c1 (main)
 Ignored: yes, already

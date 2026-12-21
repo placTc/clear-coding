@@ -89,6 +89,7 @@ Terms used below:
 Print this in step 12, after the last wave and before you open any other skill. Copy numbers and file lists from command output.
 
 ```
+Result: <one sentence: <done> of <total> tasks done; blocked tasks first>
 Plan: <plan>  (<done>/<total> tasks done, from `W waves`)
 Waves:
 - Wave <k> (parallel | one at a time: <reason> | single task): Task <n>, Task <n>

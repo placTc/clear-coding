@@ -102,6 +102,7 @@ This skill is one step of the chain in `${CLAUDE_PLUGIN_ROOT}/reference/workflow
 Your final reply to the user is this block, filled in. It never goes in the plan file.
 
 ```
+Result: <one sentence: the plan has <n> tasks and passed the check; whether it runs now>
 Plan: work/plans/<file>.md  (<n> tasks, auto_execute: <true|false>)
 Spec: work/specs/<file>.md
 Coverage: R1 -> Task 1; R2 -> Task 2; R3 -> Task 3
