@@ -128,5 +128,5 @@ Files changed (git status --short):
 <copied lines>
 Open: <tests that failed before you started, questions, or "nothing">
 TEST_SUSPECT: <path:line> <test name> <reason>
-Next: back to the plan runner | back to <skill> step <n> | waiting for your answer | nothing (verification ran)
+Next: back to the plan runner | back to <skill> step <n> | waiting for your answer | nothing
 ```
