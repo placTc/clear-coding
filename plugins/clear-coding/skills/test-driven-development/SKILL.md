@@ -98,7 +98,7 @@ In the feature chain (`${CLAUDE_PLUGIN_ROOT}/reference/workflow.md`), plan tasks
 
   End your turn with the question and the Output block filled so far (`Next: waiting for your answer`). Edit that test only after the user picks 1 or 2. Then, in that same turn, run the whole suite, finish every test line still `todo` (steps 4 to 7), and do steps 8 and 9. Your reply ends with the full Output block again: every `Tests:` line with its final status, both `Commands:` lines, `Files changed`, `Open` and `Next`. If you are a subagent, put the TEST_SUSPECT line in your reply and stop.
 - There is no way to run tests, and adding one needs a new dependency: ask which test tool to use.
-- A test needs a fact that neither the request nor the code gives, and a wrong guess means rework (units, a rounding rule the code does not apply yet, what an error looks like). A boundary word is not such a fact (step 2): ask one question with 2-4 options and your recommendation.
+- A test needs a fact that neither the request nor the code gives, and a wrong guess means rework (units, a rounding rule the code does not apply yet, what an error looks like): ask one question with 2-4 options and your recommendation. A boundary word such as `over 100` is not such a fact (step 2).
 - Step 4 or step 5 still fails after 2 tries: show the command and its output, and ask how to go on.
 
 ## Hard rules
