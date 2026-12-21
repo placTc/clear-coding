@@ -34,7 +34,7 @@ These rules apply to every task. The user's instructions win over these rules. T
 - `sudo`, `kill`, `pkill`, `systemctl`, installing system packages, editing files outside the repo.
 - Reading or printing credentials (`.env` files, keys, tokens, `~/.ssh`). Network calls other than the project's own build and test tools.
 
-If a step needs one of these, stop and ask. Exception: a step of another plugin's skill that names that folder or connector, for example a `brain:` skill editing the shared KB checkout named in `brain.toml`, or reading Confluence through a connector the user chose.
+If a step needs one of these, stop and ask. Exception: a step of another plugin's skill that names that folder or connector, for example a `brain:` skill editing the shared KB checkout named in `brain.toml`, or running that skill's own command that commits and pushes that folder (for example `brain.py report` or `brain.py publish` for the shared KB), or reading Confluence through a connector the user chose.
 
 A person must confirm `work.py approve-spec` in a prompt. Run it only after the user approved the spec in this conversation.
 
