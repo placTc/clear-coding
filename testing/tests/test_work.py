@@ -15,6 +15,8 @@ import tempfile
 import unittest
 from pathlib import Path
 
+from test_brain_gate import make_fake_plugin
+
 WORK_PY = Path(__file__).resolve().parents[2] / "plugins" / "clear-coding" / "scripts" / "work.py"
 TODAY = dt.date.today().isoformat()
 SPEC_REL = "work/specs/2026-01-01-demo.md"
@@ -436,3 +438,138 @@ class ReportTest(WorkTest):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+FEATURE_REL = ".brain/kb/kb/products/p/features/2026-01-01-demo.md"
+FEATURE = "---\nid: 2026-01-01-demo\ntitle: Header Title\nstatus: proposed\n---\n" + SPEC.split("---\n", 2)[2].replace("# Spec: Demo", "# Spec: Feature Demo")
+
+
+class BrainSpecTest(WorkTest):
+    """The spec bridge (C2): work.py with a fake Brain plugin on PATH."""
+
+    def brain(self, code=0, out="", replies=None):
+        self.bin, self.log = make_fake_plugin(self.repo.parent / (self.repo.name + "-fake"), code, out, replies=replies)
+        self.path = [str(self.bin)]
+
+    def setUp(self):
+        super().setUp()
+        self.path = []
+        self.log = None
+
+    def work(self, *args, cwd=None):
+        env = {**ENV, "PATH": os.pathsep.join(self.path + ["/usr/bin", "/bin"]), "HOME": str(self.repo)}
+        return subprocess.run([sys.executable, str(WORK_PY), *args], cwd=cwd or self.repo, env=env,
+                              stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+
+    def calls(self):
+        return self.log.read_text().splitlines() if self.log and self.log.exists() else []
+
+    def feature(self):
+        f = self.repo / FEATURE_REL
+        f.parent.mkdir(parents=True)
+        f.write_text(FEATURE)
+        return f
+
+    def test_new_spec_on_calls_new_feature_and_relays_path(self):
+        self.brain(replies={"new-feature": (0, "Created /kb/features/2026-01-01-t.md\n")})
+        out = self.ok("new-spec", "--title", "T")
+        self.assertIn("Created /kb/features/2026-01-01-t.md", out)
+        self.assertRegex("\n".join(self.calls()), r"new-feature --title T --body-file \S+\.md")
+        self.assertFalse((self.repo / "work" / "specs" / f"{TODAY}-t.md").exists())
+
+    def test_new_spec_unavailable_writes_work_specs_and_import_line(self):
+        self.brain(7, "this repo is linked to no KB. Fix: brain link.")
+        path = self.repo / "work" / "specs" / f"{TODAY}-t.md"
+        out = self.ok("new-spec", "--title", "T")
+        self.assertTrue(path.is_file())
+        self.assertIn("brain: unavailable.", out)
+        self.assertIn(f'brain new-feature --title "T" --body-file {path}, then rm {path}', out)
+        subprocess.run(["git", "add", str(path)], cwd=self.repo, check=True, env=ENV)
+        path.unlink()
+        self.assertIn(f"then git rm {path}", self.ok("new-spec", "--title", "T"))
+
+    def test_new_spec_off_unchanged(self):
+        out = self.ok("new-spec", "--title", "T")
+        self.assertTrue(out.startswith(f"Created {self.repo}/work/specs/{TODAY}-t.md\n"))
+        self.assertNotIn("brain", out.replace("clear-coding", ""))
+
+    def test_check_spec_publishes(self):
+        self.brain()
+        out = self.ok("check-spec", SPEC_REL)
+        self.assertEqual(self.calls()[-1], "publish")
+        self.assertTrue(out.strip().splitlines()[-1].startswith("Spec OK: "))
+
+    def test_check_spec_publish_failure_is_warning(self):
+        self.brain(replies={"publish": (1, "boom\n")})
+        out = self.ok("check-spec", SPEC_REL)
+        self.assertIn("WARNING: brain publish failed (exit 1)", out)
+        self.assertTrue(out.strip().splitlines()[-1].startswith("Spec OK: "))
+
+    def test_approve_spec_refuses_feature_path_and_prints_accept_command(self):
+        self.brain()
+        self.feature()
+        out = self.fails("is a Brain feature; work.py does not approve it", "approve-spec", FEATURE_REL)
+        self.assertIn(f'"{self.bin / "brain"}" accept "{FEATURE_REL}"', out)
+        self.assertIn("status: proposed", (self.repo / FEATURE_REL).read_text())
+
+    def test_approve_spec_refuses_outside_work_specs_when_off_and_unavailable(self):
+        other = self.repo / "docs" / "x.md"
+        other.parent.mkdir()
+        other.write_text(SPEC.replace("status: approved", "status: draft"))
+        for setup in (lambda: None, lambda: self.brain(7, "this repo is linked to no KB. Fix: brain link.")):
+            setup()
+            self.fails("is not under work/specs/. Fix: pass the spec path that new-spec printed.", "approve-spec", "docs/x.md")
+            self.assertIn("status: draft", other.read_text())
+
+    def test_approve_spec_refuses_every_feature_arg(self):
+        self.brain()
+        for arg in (FEATURE_REL, "work/specs/.brain/kb/x.md", ".brain/kb/x.md"):
+            self.fails("work.py does not approve it", "approve-spec", arg)
+
+    def test_approve_spec_never_runs_accept(self):
+        self.brain()
+        self.feature()
+        self.work("approve-spec", FEATURE_REL)
+        self.assertFalse([c for c in self.calls() if c.startswith("accept")])
+
+    def test_new_plan_accepts_waiting_and_accepted(self):
+        for word in ("waiting", "accepted"):
+            self.brain(replies={"status": (0, word + "\n")})
+            self.feature()
+            self.ok("new-plan", "--spec", FEATURE_REL)
+            (self.repo / "work" / "plans" / f"{TODAY}-feature-demo.md").unlink()
+            (self.repo / FEATURE_REL).unlink()
+            (self.repo / FEATURE_REL).parent.rmdir()
+
+    def test_new_plan_refuses_proposed(self):
+        self.brain(replies={"status": (0, "proposed\n")})
+        self.feature()
+        out = self.fails("the spec is not approved", "new-plan", "--spec", FEATURE_REL)
+        self.assertIn(f'accept "{FEATURE_REL}"', out)
+
+    def test_new_plan_title_from_spec_line(self):
+        self.brain(replies={"status": (0, "waiting\n")})
+        self.feature()
+        self.ok("new-plan", "--spec", FEATURE_REL)
+        self.assertIn("title: Feature Demo", (self.repo / "work" / "plans" / f"{TODAY}-feature-demo.md").read_text())
+
+    def test_set_doing_marks_feature_once(self):
+        self.brain(replies={"status": (0, "waiting\n")})
+        self.feature()
+        self.write_plan(*valid_tasks())
+        self.plan.write_text(self.plan.read_text().replace(SPEC_REL, FEATURE_REL))
+        self.ok("set", PLAN_REL, "1", "doing")
+        self.ok("set", PLAN_REL, "1", "done")
+        self.assertEqual([c for c in self.calls() if c.startswith("mark-feature")], [f"mark-feature {self.repo / FEATURE_REL}"])
+        self.write_plan(*valid_tasks())  # a spec in work/specs/ is never marked
+        self.ok("set", PLAN_REL, "2", "doing")
+        self.assertEqual(len([c for c in self.calls() if c.startswith("mark-feature")]), 1)
+
+    def test_plan_spec_path_is_relative_to_root(self):
+        self.brain(replies={"status": (0, "waiting\n")})
+        self.feature()
+        sub = self.repo / "sub"
+        sub.mkdir()
+        p = self.work("new-plan", "--spec", "../" + FEATURE_REL, cwd=sub)
+        self.assertEqual(p.returncode, 0, p.stdout)
+        self.assertIn(f"spec: {FEATURE_REL}\n", (self.repo / "work" / "plans" / f"{TODAY}-feature-demo.md").read_text())
