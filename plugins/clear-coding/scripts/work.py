@@ -111,7 +111,7 @@ FILL = "Fill every '<!-- guide: ... -->' section, then follow clear-coding:writi
 
 def feature_arg(arg):
     """True for a Brain feature path as written. hooks/gate.py skips its approval prompt for exactly these, so approve-spec must refuse them."""
-    return ".brain/kb/" in arg and ".." not in arg
+    return re.search(r"(^|/)\.brain/kb/", arg) is not None and ".." not in Path(arg).parts
 
 
 def in_work_specs(arg):
@@ -136,9 +136,13 @@ def spec_in_kb(arg):
     if p.is_file():
         return None
     if not in_work_specs(arg) and ".brain/kb/" in p.as_posix():
-        brain_state()
+        state, bin_, reason = brain_state()
+        if state == "on":
+            run_brain(bin_, "status", str(p))  # every Brain command but enabled and publish pulls first, so a behind .brain/kb catches up
         if p.is_file():
             return None
+        if state != "on":
+            return f"{arg} is not in this worktree and Brain is {state}{': ' + reason.rstrip('.') if reason else ''}, so work.py cannot get it. Fix: make Brain work (work.py brain), then run the same command again."
         return f"{arg} is not in this worktree's .brain/kb. Fix: run brain publish in the worktree where it was written, then run the same command again."
     return f"{arg} not found."
 
@@ -189,7 +193,8 @@ def cmd_new_spec(args):
 
 
 def spec_problems(path):
-    meta, body = split_header(path.read_text(encoding="utf-8"))
+    text = path.read_text(encoding="utf-8")
+    meta, body = split_header(text) if in_work_specs(str(path)) else (None, text)  # a feature's header is never parsed
     if meta is None and in_work_specs(str(path)):
         return ["the file has no header block (--- ... ---)."]
     problems = []
@@ -377,7 +382,7 @@ def plan_problems(path):
     spec, reqs = root() / meta.get("spec", ""), None
     missing = spec_in_kb(str(spec)) if meta.get("spec") else None
     if not meta.get("spec") or missing:
-        problems.append(missing if missing and "not in this worktree" in missing else f"header 'spec' must point to the approved spec file (got '{meta.get('spec', '')}').")
+        problems.append(missing if missing and not missing.endswith(" not found.") else f"header 'spec' must point to the approved spec file (got '{meta.get('spec', '')}').")
     else:
         spec_body = spec.read_text(encoding="utf-8")  # section() skips a header block, so a feature's header is never parsed
         ok, why = spec_approved(str(spec))
