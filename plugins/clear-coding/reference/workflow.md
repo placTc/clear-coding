@@ -55,7 +55,7 @@ clear-coding:finishing-a-development-branch   (repo has brain.toml: brain:update
 3. Plan status lives in the plan file (`- Status:` lines), not in memory. After a context reset, run `W waves <plan>` to see where you are.
 4. `auto_execute: false` in a plan means: stop after the plan is written and tell the user the command to start it. Start only when the user says so (`W next <plan> --force`).
 5. Parallel work is decided by `W next` and `W waves`, never by guessing. Two tasks that list the same file never run at the same time.
-6. Small changes skip the chain: one file, no new behaviour question, no API or data change → go straight to `clear-coding:test-driven-development`. `clear-coding:brainstorming` decides this in its first step.
+6. Small changes skip the chain: one source file (its test file does not count), a request that names what triggers the change and what it does, no API or data change → go straight to `clear-coding:test-driven-development`. `clear-coding:brainstorming` decides this in its first step.
 7. "approve" writes the plan with `auto_execute` from the settings. "approve, plan only" always writes `auto_execute: false`. The approval question says which one "approve" will do, read from `W settings` in that turn.
 8. Only the main agent edits a spec. A review finding that would change a user decision, what a requirement asks or the scope is never applied: two requirements, scope lines or decisions that cannot both be true become one question to the user, anything else is dropped. When two findings conflict, consistency wins.
 

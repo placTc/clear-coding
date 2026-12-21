@@ -17,10 +17,17 @@ This skill is the first step of the chain in `${CLAUDE_PLUGIN_ROOT}/reference/wo
 
 ## Steps
 
-1. Check the size. Use the request and one quick search (`grep -rn`) for the code it touches. Done when: you have decided "small" or "not small".
-   - The change is small only if all three are true: it changes one file; the request says exactly what should happen, so there is no question about behaviour; it changes no API, data or schema. A new CLI option, output format or config key counts as an API change.
+1. Check the size. Use the request and one quick search (`grep -rn`) for the code it touches. Count source files only: the test file of a source file you change does not count. Take the first row that matches. Done when: you have taken one row.
+
+   | The request and the code show | Size |
+   |---|---|
+   | The change needs 2 or more source files | not small |
+   | It adds or changes a CLI command or option, an output or file format, a config key, a function's parameters, or stored data or its schema. A different result from an existing function, as the request asks, does not count. | not small |
+   | The request does not name both what triggers the change and what it does. Both named: "orders over 100" and "10% off". Neither named: "make pricing better". | not small |
+   | None of the rows above matched | small |
+
+   - A boundary word (`over`, `under`, `at least`, `up to`) or the order of rounding is not an open question. Take the literal meaning (`over 100` means `> 100`) and keep the rounding the code already does; the boundary test of `clear-coding:test-driven-development` pins it.
    - If small: write the small-change line from the Output section, then open `clear-coding:test-driven-development` and follow it instead of this skill.
-   - If you are not sure: treat it as not small.
    - If not small: go to step 2. Write nothing about the size.
 2. Read before you ask. Done when: you can name the files the change touches and the facts the code already settles, each with `path:line`. Take each `path:line` from `grep -n` or from reading that one file: `cat -n a b` keeps counting across files.
    - If the repo root has `brain.toml`: open `brain:product-context` and follow it first.
@@ -117,7 +124,7 @@ Next: Writing the spec now with clear-coding:writing-specs.
 If step 1 found a small change, write only this line instead, then open the next skill:
 
 ```
-Size: small (<file>; no behaviour question; no API or data change). Next: Opening clear-coding:test-driven-development.
+Size: small (<source file>; trigger and effect named; no API or data change). Next: Opening clear-coding:test-driven-development.
 ```
 
 If the user cancels, write: `Stopped: <reason>. Nothing was written.`

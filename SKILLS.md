@@ -32,7 +32,7 @@ you ask for a feature
   → verification-before-completion → requesting-code-review → finishing-a-development-branch
 ```
 
-You are asked three things: the brainstorming questions, the spec approval and the finishing menu (merge, push and open a merge request, keep, discard). Everything else hands off automatically. Small changes (one file, no open question, no API or data change) skip straight to `clear-coding:test-driven-development`. The full rules are in `plugins/clear-coding/reference/workflow.md`.
+You are asked three things: the brainstorming questions, the spec approval and the finishing menu (merge, push and open a merge request, keep, discard). Everything else hands off automatically. Small changes (one source file plus its tests, a request that names what triggers the change and what it does, no API or data change) skip straight to `clear-coding:test-driven-development`. The full rules are in `plugins/clear-coding/reference/workflow.md`.
 
 ### Settings
 
