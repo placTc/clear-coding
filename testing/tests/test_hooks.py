@@ -170,6 +170,11 @@ class StopNudgeTest(unittest.TestCase):
     def test_blocks_after_plan_done_without_finishing(self):
         self.assert_blocks(self.run_stop(plan_done(), raw="not json\n{}\n"))
 
+    def test_silent_when_a_sentence_follows_the_waiting_line(self):  # cc-release4 run ep1
+        asked = "1) keep 2) raise\nNext: waiting for your answer, then step 8\n```\n\nAfter your answers I'll apply the fixes."
+        self.assertEqual(self.run_stop(plan_done(), last=asked), "")
+        self.assert_blocks(self.run_stop(plan_done(), last=asked + "\nDone.\nAll fixed.\nBranch kept."))
+
     def test_blocks_when_work_py_was_called_through_a_variable(self):  # runs fc1 and e1
         for command in ('W="/p/scripts/work.py"; python3 "$W" set work/plans/a.md 2 done', "cd /r && python3 $W set a.md 2 done"):
             with self.subTest(command=command):

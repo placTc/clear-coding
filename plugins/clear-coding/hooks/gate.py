@@ -205,10 +205,10 @@ def form_problems(skeleton, reply):
 
 
 def is_question(reply):
-    """A question turn: the last non-empty line starts with "Next: waiting for your answer", or a line starts
-    with "Reply with " (the finishing menu). Such a reply is never checked against a report skeleton."""
+    """A question turn: one of the last 3 non-empty lines starts with "Next: waiting for your answer" (small models add a
+    closing sentence), or a line starts with "Reply with " (the finishing menu). Such a reply is never checked against a report skeleton."""
     lines = [l.strip() for l in str(reply or "").splitlines() if l.strip().strip("`")]
-    return bool(lines) and (lines[-1].startswith("Next: waiting for your answer")
+    return bool(lines) and (any(l.startswith("Next: waiting for your answer") for l in lines[-3:])
                             or any(l.startswith("Reply with ") for l in lines))
 
 
