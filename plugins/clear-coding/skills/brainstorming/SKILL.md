@@ -77,6 +77,7 @@ This skill is the first step of the chain in `${CLAUDE_PLUGIN_ROOT}/reference/wo
    - If there is only one sensible way: use it.
 6. Write the handoff block from the Output section. Done when: the first bullet below let you write it, every field is filled, requirements are numbered R1, R2, ..., every decision reads "Chose X over Y because Z.", and Open questions lists what is still open or says "None.".
    - Before you write it: if no user message says who uses the change and why, no `Question <n>` of yours asked it, you asked fewer than 5 questions, and the user did not tell you to stop asking: write no handoff. Ask who uses it and why as your next question, in the step 4 format, and end your turn. In every other case, record it as step 4 says and write the block.
+   - Copy every command in the block from the README, the tests or a command you ran in this session. Never build one from memory or from a program's name.
    - Record every choice: the user's answers, the defaults you picked alone, and the approach.
    - Good requirement: `R1: After the third failed retry, the event is saved in failed_webhooks with its payload and last error.` Bad: `R1: Handle failures better.` (nobody can check it with yes or no)
    - Good decision: `Chose a failed_webhooks table over a log line because the user said lost events cost money.` Bad: `Use a table.` (no alternative, no reason)

@@ -74,7 +74,7 @@ class BrainSpecTest(WorkTest):
     def test_new_spec_off_unchanged(self):
         out = self.ok("new-spec", "--title", "T")
         self.assertTrue(out.startswith(f"Created {self.repo}/work/specs/{TODAY}-t.md\n"))
-        self.assertNotIn("brain", out.replace("clear-coding", ""))
+        self.assertNotIn("brain", out.replace(str(self.repo), ""))
 
     def test_check_spec_publishes(self):
         self.brain()
@@ -146,7 +146,7 @@ class BrainSpecTest(WorkTest):
 
     def test_new_plan_refuses_with_real_cause(self):
         self.feature()
-        self.fails("Brain is off, so work.py cannot ask Brain", "new-plan", "--spec", FEATURE_REL)
+        self.fails("written with the Brain plugin, which is not loaded here", "new-plan", "--spec", FEATURE_REL)
         self.brain(replies={"status": (1, "ERROR: No feature at x. If it was written in another worktree, run brain publish there.\n")})
         out = self.fails("brain status failed: No feature at x", "new-plan", "--spec", FEATURE_REL)
         self.assertNotIn("there.. Fix", out)
@@ -168,7 +168,7 @@ class BrainSpecTest(WorkTest):
         self.feature()
         self.write_plan(*valid_tasks())
         self.plan.write_text(self.plan.read_text().replace(SPEC_REL, FEATURE_REL))
-        self.assertIn("Brain is off, so work.py cannot ask Brain", self.work("check", PLAN_REL).stdout)
+        self.assertIn("written with the Brain plugin, which is not loaded here", self.work("check", PLAN_REL).stdout)
         self.brain(7, "this repo is linked to no KB. Fix: brain link.")
         self.assertIn("Brain is unavailable: this repo is linked to no KB. Fix: brain link, so work.py cannot ask Brain", self.work("check", PLAN_REL).stdout)
         self.brain(replies={"status": (1, "ERROR: bad\n")})
@@ -232,7 +232,7 @@ class BrainSpecTest(WorkTest):
         self.assertIn("is not in this worktree's .brain/kb", self.work("check", PLAN_REL).stdout)
 
     def test_missing_feature_file_when_brain_off_or_unavailable(self):
-        self.fails("Brain is off, so work.py cannot get it", "new-plan", "--spec", FEATURE_REL)
+        self.fails("is not in this worktree: this spec was written with the Brain plugin", "new-plan", "--spec", FEATURE_REL)
         self.brain(7, "the KB worktree .brain/kb could not be created: offline")
         self.write_plan(*valid_tasks())
         self.plan.write_text(self.plan.read_text().replace(SPEC_REL, FEATURE_REL))

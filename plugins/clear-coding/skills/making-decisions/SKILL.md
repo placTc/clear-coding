@@ -58,6 +58,7 @@ Choose between options with a fixed list of checks, then state the result in thr
    - If it matches no example in either row: treat it as one-way.
 
 6. Present the result in the format shown in "Output". Done when: the reply has the Decision block (you decide), or the options table, one "I recommend X because Y." line and one question (the user decides). The whole reply is under 150 words, with no headings and no background lecture.
+   - If `clear-coding:brainstorming` or `clear-coding:writing-specs` opened this skill: stop after step 5 and use that skill's question format, not the formats of "Output".
    - Write only the lines of the template. No lead-in before it, and no notes, offers or extra questions after it.
    - Put the edge case your pick must handle (criterion 1 in step 4) in the Con cell of your pick, with its `path:line`.
 

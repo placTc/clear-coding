@@ -55,7 +55,7 @@ This skill sits between `clear-coding:brainstorming` and `clear-coding:writing-p
    - Open questions is exactly `None.`, with nothing after it.
    - Every existing path you named is in `git ls-files`. Every other path says `(new)`.
    - If a check fails: fix the spec and check again, at most 2 times. Then stop and report what still fails.
-8. Read the settings: `python3 "${CLAUDE_PLUGIN_ROOT}/scripts/work.py" settings`. Line 1 is json with three keys, for example `{"auto_execute": true, "spec_review": "parallel", "spec_review_rounds": 2}`. Done when: you have the three values from line 1 of this run. Never guess them or reuse them from an earlier turn.
+8. Read the settings: `python3 "${CLAUDE_PLUGIN_ROOT}/scripts/work.py" settings`. Line 1 is json with three keys, for example `{"auto_execute": true, "spec_review": "parallel", "spec_review_rounds": 2}`. Done when: you have the three values from line 1 of a run in this turn. Never guess them or reuse them from an earlier turn.
    - If it prints `ERROR:`: stop and ask (see "Stop and ask").
    - If `spec_review` is `off`: go to step 11. The review line of the approval message is `Review: off`.
    - People change these settings in the control bar (above the prompt in the CLI and desktop app), with `/clear-coding-settings` (shows the same buttons on every surface, VS Code included), or with `work.py settings set`. Never change them yourself unless the user asks.
@@ -76,9 +76,9 @@ This skill sits between `clear-coding:brainstorming` and `clear-coding:writing-p
     |---|---|
     | `changes meaning: yes` | If its section is Design or Acceptance checks: those lines follow the requirements, so never ask; go on with the rows below as if it said `changes meaning: no`. Otherwise never apply it: stop and ask only if it shows two lines of Requirements, Out of scope or Decisions that cannot both be true, or a requirement that cannot be tested as written, and drop it in every other case. |
     | It adds or deletes a line in the Requirements, Out of scope or Decisions section | Treat it as `changes meaning: yes` (row above). |
-    | It changes the same line as a C finding you applied in this round | Drop it. Consistency wins. |
+    | `parallel` mode only: it changes the same line as a C finding you applied in this round | Drop it. Consistency wins. |
     | Its replacement adds a number, name, path or command that is not already in `<spec>` or the decisions of the reviewer prompts | Drop it. |
-    | Anything else | Apply it with one Edit call for this finding: old_string is the quote, new_string is the replacement. `ADD AFTER: <line>` adds that line after the quoted line. `DELETE` removes the quote. If Edit says the quote is not found or not unique, drop the finding. Never rewrite the spec with Write: a rewrite can change lines that no finding named. |
+    | Anything else | Apply it with one Edit call for this finding: old_string is the quote, new_string is the replacement. `ADD AFTER: <line>` adds that line after the quoted line. `DELETE` removes the quote. If Edit says the quote is not found or not unique, drop the finding. If an Edit fails for any other reason, send it again before you write the `Round` line: a finding counts as applied only when its Edit succeeded. Never rewrite the spec with Write: a rewrite can change lines that no finding named. |
 
 11. Run `python3 "${CLAUDE_PLUGIN_ROOT}/scripts/work.py" check-spec <spec>`. It runs the same checks as `approve-spec` and does not change the spec; with Brain on it also publishes the feature to the KB. Done when: it printed `Spec OK: <path>`.
     - If it prints `ERROR:` lines: fix each listed problem and run it again. After 2 fixes that still fail: stop and ask.
@@ -99,10 +99,10 @@ This skill sits between `clear-coding:brainstorming` and `clear-coding:writing-p
 14. Apply the change. Edit the line the user named, then every other line that states the same fact: Design, Decisions, Acceptance checks. Change each line with its own Edit call, never with Write. If the change replaces a choice, add `Chose <new> over <old> because the user asked.` to Decisions. Change nothing the user did not ask for. Done when: for each old phrase, `grep -n -i -F "<old phrase>" <spec>` prints nothing (exit code 1 is expected then), or only that new Decisions bullet.
     - Grep whole old phrases as they were written, not a fragment that also sits inside other words: `30 days`, not `30` (it also matches `300`).
     - If the change is unclear or conflicts with another requirement: ask one question first (see "Stop and ask").
-    - Then do step 7, step 8, one review round (step 9, ending with the line `Round 1: <a> applied, <d> dropped`; none if `spec_review` is `off`), step 11 and step 12. Fill the `Changed:` line of the approval message.
+    - Then do step 7, step 8 (a `work.py settings` run anywhere in this turn before the reviewers counts), one review round (step 9, ending with the line `Round 1: <a> applied, <d> dropped`; none if `spec_review` is `off`), step 11 and step 12. Fill the `Changed:` line of the approval message.
 15. Approve the spec. A person confirms a prompt before it runs. Done when: it printed `status = approved` (a spec in `work/specs/`), or `status = waiting` or `status = accepted` (a Brain feature).
     - `<spec>` is in `work/specs/`: run `python3 "${CLAUDE_PLUGIN_ROOT}/scripts/work.py" approve-spec <spec>`.
-    - Otherwise (a Brain feature): run `python3 "${CLAUDE_PLUGIN_ROOT}/scripts/work.py" brain`. Line 2 is `brain bin: <brain bin>`. If its first line is not `brain: on`: stop (show that line only if you did not show it earlier in this session): a Brain feature cannot be approved without Brain (see "Stop and ask"). Otherwise run `"<brain bin>" accept "<spec>"` as its own Bash call: no `cd`, no `&&`, no pipe.
+    - Otherwise (a Brain feature): run `python3 "${CLAUDE_PLUGIN_ROOT}/scripts/work.py" brain`. Line 2 is `brain bin: <brain bin>`. If it is `brain: off`: stop and say that this spec was written with the Brain plugin, which is not loaded here (see "Stop and ask"). If it starts with `brain: unavailable`: stop (show that line only if you did not show it earlier in this session): a Brain feature cannot be approved without Brain (see "Stop and ask"). Otherwise run `"<brain bin>" accept "<spec>"` as its own Bash call: no `cd`, no `&&`, no pipe.
     - If it prints `ERROR:`: fix each problem it lists. If a fix edits `<spec>`, run step 11 after it. If the fix changes what a requirement, the scope or the design says, then do step 12 (the user sees the spec again). Otherwise run the same approval command again. After 2 failures, stop and report the errors.
     - If the person declined the confirmation prompt: do not run it again. Say the spec is still a draft, then do step 12 again.
     - After approval, do not edit the spec.
@@ -118,7 +118,8 @@ Ask one question, give 2-4 options, say which one you recommend, end the message
 - A review finding in step 10 shows two lines of Requirements, Out of scope or Decisions that cannot both be true, or an untestable requirement: quote the spec lines and ask which one is right, or for the exact value. `Next: waiting for your answer, then step 10`
 - `work.py settings` printed `ERROR:`: show its `ERROR:` lines and ask the user to run the `Fix:` command in them, or to correct or delete `work/settings.json`. `Next: waiting for your answer, then step 8`
 - The user wants to change a spec that is already approved: ask whether to reopen it (the plan is then redone) or to leave it and start new work. `Next: waiting for your answer, then step 14`
-- `<spec>` is a Brain feature and `work.py brain` does not print `brain: on` in step 15: ask the user to fix Brain (or to start the spec again with Brain off). `Next: waiting for your answer, then step 15`
+- `<spec>` is a Brain feature and `work.py brain` starts with `brain: unavailable` in step 15: ask the user to fix Brain (or to start the spec again with Brain off). `Next: waiting for your answer, then step 15`
+- `<spec>` is a Brain feature and `work.py brain` prints `brain: off` in step 15: ask the user to install Brain, or to get the text from the author so you make your own spec with `work.py new-spec`. `Next: waiting for your answer, then step 3`
 - `check-spec` failed after 2 fixes, or `approve-spec` or `accept` failed twice: show its `ERROR:` lines and ask how to go on. `Next: waiting for your answer, then step 11`
 
 ## Hard rules

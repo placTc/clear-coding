@@ -141,6 +141,8 @@ def spec_in_kb(arg):
             run_brain(bin_, "status", str(p))  # every Brain command but enabled and publish pulls first, so a behind .brain/kb catches up
         if p.is_file():
             return None
+        if state == "off":
+            return f"{arg} is not in this worktree: this spec was written with the Brain plugin, which is not loaded here. Fix: install Brain, or ask the author for the text and make your own spec with work.py new-spec."
         if state != "on":
             return f"{arg} is not in this worktree and Brain is {state}{': ' + reason.rstrip('.') if reason else ''}, so work.py cannot get it. Fix: make Brain work (work.py brain), then run the same command again."
         return f"{arg} is not in this worktree's .brain/kb. Fix: run brain publish in the worktree where it was written, then run the same command again."
@@ -155,6 +157,8 @@ def spec_approved(arg):
     if not feature_arg(path.as_posix()):
         return False, f"{arg} is not under work/specs/. Fix: pass the spec path that new-spec printed."
     state, bin_, reason = brain_state()
+    if state == "off":
+        return False, "this spec was written with the Brain plugin, which is not loaded here. Fix: install Brain, or ask the author for the text and make your own spec with work.py new-spec."
     if state != "on":
         return False, f"the spec is not under work/specs/ and Brain is {state}{': ' + reason.rstrip('.') if reason else ''}, so work.py cannot ask Brain whether it is approved. Fix: make Brain work (work.py brain), then run the same command again."
     code, out, err = run_brain(bin_, "status", str(path))  # stdout only: a stderr warning must not hide the word
@@ -656,6 +660,11 @@ def cmd_report(args):
                 else:
                     line = line.replace(slot, "; ".join(value))
         out.append(line)
+    if args.skill == "finishing-a-development-branch":  # only here: brain_state() may clone the KB
+        state = brain_state()[0]
+        if state != "off":
+            docs = "<one line from brain:update-docs>" if state == "on" else "brain: unavailable"
+            out.insert(next(i for i, l in enumerate(out) if l.startswith("Tests:")) + 1, f"Docs: {docs}")
     print(MARKER.format(args.skill))
     print("\n".join(out))
     print(REPORT_END)

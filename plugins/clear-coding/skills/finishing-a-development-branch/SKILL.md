@@ -37,14 +37,14 @@ A worktree is a second checkout of the same repo in its own folder, with its own
 4. Check for uncommitted work. Run `git status --short`. Done when: it prints nothing, or each path it prints is committed by the rule below or written down for the menu.
    - Paths you changed in this session (with Edit or Write, a command you ran, or `brain:update-docs`): run `git add` with exactly those paths, never `git add -A` or `git add .`. Then `git commit -m "<what changed, under 72 characters>"`, and `git status --short` again.
    - Every other path is not yours. Never stage, commit, stash or delete it. Write it down with what it is: `modified` (` M`), `new file` (`??`) or `deleted` (` D`).
-5. Show the menu and end your turn. Fill in the template below. Leave out the `Not committed:` line if step 4 left nothing, the `Worktree:` line if worktree: no, and the `Unpublished KB edits` line unless the last `work.py brain` call of this session printed `brain: on`. Done when: your last message is the filled template and nothing else (no other block, no text before or after it); it ends with the line `Reply with 1, 2, 3 or 4.`, and you made no tool call after it.
+5. Show the menu and end your turn. Fill in the template below. Leave out the `Not committed:` line if step 4 left nothing and the `Worktree:` line if worktree: no. Done when: your last message is the filled template and nothing else (no other block, no text before or after it); it ends with the line `Reply with 1, 2, 3 or 4.`, and you made no tool call after it.
    - Do not push, merge, delete or remove anything in this turn.
+   - Only if the last `work.py brain` call of this session printed `brain: on` and worktree: yes: add the line `Unpublished KB edits keep the worktree until you publish or discard them.` right after the `Worktree:` line.
 
    ```
    Branch <branch>: <n> commits ahead of <base>. Tests: `<test command>` -> <summary line>.
    Not committed: <path> (<what it is>); <path> (<what it is>). Options 1 and 2 do not include these.
    Worktree: <top>. Options 1 and 4 also remove this folder, and option 2 does if the push works.
-   Unpublished KB edits keep the worktree until you publish or discard them.
 
    What should I do with this branch?
    1. Merge it into <base> here, on this machine. The branch is kept.
@@ -93,6 +93,7 @@ A worktree is a second checkout of the same repo in its own folder, with its own
     - If worktree: no: run `git checkout <base>`.
     - Run `git -C "<main path>" branch -D <branch>`.
 11. Remove the worktree. Do this only if worktree: yes and the option was 1, 2 with a successful push, or 4. Done when: `git -C "<main path>" worktree list` no longer shows `<top>`, or you skipped this step.
+    - If `ls -d "<top>/.brain/kb"` prints the folder and the last `work.py brain` call of this session did not print `brain: on`: do not remove the worktree. Write `Worktree: kept <top>` and under `Open:` `worktree kept: <top>/.brain/kb may hold unpublished edits, and nothing can check them now`, skip the rest of this step and go to step 12.
     - Options 1 and 2, only if the last `work.py brain` call of this session printed `brain: on`: first run `cd "<top>" && python3 "${CLAUDE_PLUGIN_ROOT}/scripts/work.py" brain publish`. Go on only if it printed `Published:` or `Nothing to publish`. Otherwise do not remove the worktree: write `Worktree: kept <top>` and under `Open:` `worktree kept: unpublished KB edits (<Brain's ERROR line>)`, skip the rest of this step and go to step 12.
     - Run `git -C "<top>" status --short`. If it prints anything: do not remove the worktree. List those paths under `Open:` in the report.
     - Run `git -C "<main path>" worktree remove "<top>"`. Never add `--force`, even when git's error message suggests it.
@@ -116,18 +117,17 @@ Ask one question, give the options, say which one you recommend, end the message
 - Never use a force option (`--force`, `-f`, `--force-with-lease`), `git reset --hard`, `git clean` or `git stash`, even when git's error message suggests one, and never add or change a remote. The only exception is `git branch -D` in step 10.
 - Report what happened from command output. A failed command is reported as failed, with its error line. Say a merge request exists only if the push succeeded and you copied its link from the push output.
 - Never stage, commit or delete uncommitted work you did not make in this session. Stage paths by name only.
-- Never remove a worktree whose KB edits are not published: removing it deletes them.
+- If `<top>/.brain/kb` exists: never remove the worktree while its KB edits are not published, because removing it deletes them. When `work.py brain` did not print `brain: on`, nothing can check them: keep the worktree and say why.
 
 ## Output
 
-The report, written when the skill ends: after the chosen option, or when tests failed in step 2. Step 12 prints it with `work.py report`: it is your final reply.
+The report, written when the skill ends: after the chosen option, or when tests failed in step 2. Step 12 prints it with `work.py report`: it is your final reply. The block and the example show a run without Brain. When `work.py brain` printed `brain: on` or `brain: unavailable`, the printed report also has a `Docs:` line after `Tests:`: keep it and fill it.
 
 ```
 Result: <one sentence: what happened; a failure comes first>
 Option: <1 merge | 2 push and merge request | 3 keep | 4 discard | none: tests failed>
 Branch: <branch> -> <base>
 Tests: `<test command>` -> <summary line>; after merge: <summary line, option 1 only>
-Docs: <one line from brain:update-docs | brain: off | brain: unavailable>
 Commands:
 - `<command>` -> <ok | failed: exit <code>, "<error line>" | failed: denied, "<the denial message, copied>">
 Merge request: <link | `glab mr create ...` for you to run | not created: <reason> | not asked>
@@ -146,7 +146,6 @@ Result: The push failed, so no merge request was created.
 Option: 2 push and merge request
 Branch: feature/csv-export -> main
 Tests: `python3 -m unittest discover -s tests` -> Ran 12 tests ... OK
-Docs: brain: off
 Commands:
 - `git push -u origin feature/csv-export` -> failed: exit 128, "fatal: 'origin' does not appear to be a git repository"
 Merge request: not created: the push failed
