@@ -247,7 +247,7 @@ def main():
             die("--reply needs --out <folder of the saved run>.")
         return continue_run(args)
     if not args.eval or not args.model:
-        die("give the eval file and --model, e.g. eval_run.py testing/evals/clear-coding/x.md --model small-model")
+        die("give the eval file and --model, e.g. eval_run.py testing/evals/clear-coding/x.md --model <model>")
     eval_path = Path(args.eval).resolve()
     if not eval_path.is_file():
         die(f"{args.eval} not found.")

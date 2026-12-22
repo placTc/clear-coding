@@ -21,7 +21,7 @@ Two plugins:
 | `plugins/clear-coding/templates/` | Spec and plan templates. |
 | `plugins/clear-coding/reference/workflow.md` | How the skills hand work to each other. |
 | `plugins/clear-coding/reference/docs-step.md` | How a docs step follows the project's own docs instructions when Brain is off. |
-| `plugins/clear-coding/reference/target-model.md` | The only model-specific file: which model we target and its known failure modes. |
+| `plugins/clear-coding/reference/target-model.md` | How to set up a small model, and the weak spots of such models this repo guards against. |
 | `plugins/clear-coding-bar/` | The control bar: `hooks/register.tsx` and its tests in `tests/`. |
 | `testing/` | Unit tests, skill evals and their fixtures, and the real-world trial. See [testing/README.md](testing/README.md). |
 | `.claude/skills/testing/` | Maintainer skill: how to test this repo. |
@@ -30,12 +30,12 @@ Two plugins:
 
 You need git and Python 3.11 or newer, available as `python3`.
 
-In the repo where you want the workflow, commit this as `.claude/settings.json`. The URL is your team's GitLab mirror of this repo:
+In the repo where you want the workflow, commit this as `.claude/settings.json`. If your team uses its own copy of this repo, put that URL there instead:
 
 ```json
 {
   "extraKnownMarketplaces": {
-    "clear-coding": { "source": { "source": "git", "url": "https://gitlab.example.com/your-group/clear-coding.git" } }
+    "clear-coding": { "source": { "source": "git", "url": "https://github.com/placTc/clear-coding.git" } }
   },
   "enabledPlugins": { "clear-coding@clear-coding": true, "clear-coding-bar@clear-coding": true },
   "permissions": {
@@ -52,12 +52,12 @@ The committed file registers the marketplace and enables the plugins, but it doe
 Or from the command line, inside that repo:
 
 ```sh
-claude plugin marketplace add https://gitlab.example.com/your-group/clear-coding.git --scope project
+claude plugin marketplace add https://github.com/placTc/clear-coding.git --scope project
 claude plugin install clear-coding@clear-coding --scope project
 claude plugin install clear-coding-bar@clear-coding --scope project
 ```
 
-To try it without a mirror, use `https://github.com/placTc/clear-coding.git` (private) instead. `clear-coding-bar` is optional.
+`clear-coding-bar` is optional.
 
 ## Workflow settings
 
@@ -81,7 +81,7 @@ What each one does: [SKILLS.md](SKILLS.md#settings). Change them with the contro
 
 clear-coding works alone. Before each Brain step, a skill runs `work.py brain`, which prints one of three states:
 
-- `brain: on`: the Brain plugin (your team's mirror `your-group/brain`) is loaded in this session, and the repo is a Brain product whose KB is on this machine (Brain clones a missing KB first). The Brain steps run: product context first, doc updates before finishing, ADRs for lasting decisions. clear-coding also runs Brain's commands: the spec is a Brain feature in `.brain/kb`, approved with Brain's `accept` (a person confirms it), and finishing publishes the KB edits before options 1 and 2 remove a worktree, and keeps the worktree when publish fails; on discard it does not publish, and while `.brain/kb` holds unpublished edits it keeps the worktree and asks you to run `brain discard-edits` (or `brain publish`) first.
+- `brain: on`: Brain, a separate plugin that keeps a team's docs, is loaded in this session, and the repo is a Brain product whose KB is on this machine (Brain clones a missing KB first). The Brain steps run: product context first, doc updates before finishing, ADRs for lasting decisions. clear-coding also runs Brain's commands: the spec is a Brain feature in `.brain/kb`, approved with Brain's `accept` (a person confirms it), and finishing publishes the KB edits before options 1 and 2 remove a worktree, and keeps the worktree when publish fails; on discard it does not publish, and while `.brain/kb` holds unpublished edits it keeps the worktree and asks you to run `brain discard-edits` (or `brain publish`) first.
 - `docs: follow this project's own docs instructions; ...` (Brain is off): the plugin is not loaded, the repo has no Brain settings, or it is the KB repo. The docs steps follow [your own docs instructions](#your-own-docs), if you have any, and Brain is not mentioned. A `brain` command on `PATH` alone does not turn Brain on. Finishing keeps a worktree that has a `.brain/kb` folder, because nothing can check it for unpublished edits.
 - `brain: unavailable. ...`: Brain is on for this repo but cannot be used, for example its KB cannot be cloned. The line gives Brain's reason and fix. It is shown once, the Brain steps are skipped and the rest of the work goes on; a new spec goes to `work/specs/` with the `brain new-feature` command that moves it into the KB later. Finishing keeps a worktree that has a `.brain/kb` folder, because nothing can check it for unpublished edits.
 
@@ -123,3 +123,7 @@ The skills do not name a model. To run Claude Code with another provider that ha
   `--out` must be a new or empty folder. It builds a sandbox, runs the scenario headlessly and saves `summary.json`, `transcript.jsonl` and `diff.txt`. Then check each "Pass criteria" line in the eval against those files. `clear-coding:diagnosing-skills` explains how to find why a skill was not followed. Results vary between runs: judge a model on at least 3 runs.
 
 - CI (`.gitlab-ci.yml`) runs the unit tests and the skill lint on merge requests and on the default branch.
+
+## License
+
+[MIT](LICENSE)

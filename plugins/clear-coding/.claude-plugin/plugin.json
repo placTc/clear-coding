@@ -1,6 +1,7 @@
 {
   "name": "clear-coding",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Coding workflow skills for smaller models: clarify, plan, test first, debug, verify, review, finish. Clear steps, explicit decisions, short answers.",
-  "author": { "name": "placTc" }
+  "author": { "name": "placTc" },
+  "license": "MIT"
 }

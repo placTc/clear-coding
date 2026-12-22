@@ -13,15 +13,16 @@ export const meta = {
 //   repo   absolute path of the clear-coding checkout under test. The Fix phase edits it (no commit),
 //          so nothing else may edit or run evals from it while this runs.
 //   runs   absolute path of the folder that receives the run folders
-//   model  optional model under test (default 'small-model')
+//   model  model under test
 const A = args || {}
 for (const k of ['repo', 'runs']) {
   if (!A[k] || !A[k].startsWith('/')) throw new Error(`args.${k} must be an absolute path. Pass {repo: '<clear-coding checkout>', runs: '<run folder>'}; see testing/realworld/README.md.`)
 }
+if (!A.model) throw new Error('args.model is missing: the model under test.')
 const REPO = A.repo
 const CC = REPO + '/plugins/clear-coding'
 const ROUND = { scriptPath: REPO + '/testing/realworld/workflow-round.js' }
-const CTX = `Repo ${REPO} holds the clear-coding Claude Code plugins (brainstorming -> writing-specs with reviewer subagents -> user approval -> writing-plans -> subagent-driven-development -> verification -> code review -> finishing menu). They are written for a SMALL, FAST model; ${A.model || 'small-model'} is the stand-in. We test them on a real project: sqlite-utils 4.4, one feature per run, driven by a simulated user and graded (testing/realworld/README.md).`
+const CTX = `Repo ${REPO} holds the clear-coding Claude Code plugins (brainstorming -> writing-specs with reviewer subagents -> user approval -> writing-plans -> subagent-driven-development -> verification -> code review -> finishing menu). They are written for a SMALL, FAST model; ${A.model} is under test. We test them on a real project: sqlite-utils 4.4, one feature per run, driven by a simulated user and graded (testing/realworld/README.md).`
 
 phase('Round 1')
 const r1 = await workflow(ROUND, { repo: REPO, runs: A.runs, round: 'r1', model: A.model })

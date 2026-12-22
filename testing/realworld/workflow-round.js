@@ -11,10 +11,10 @@ export const meta = {
 //   features  optional list of feature names (default: all 10)
 //   prev      optional {<feature>: <grade from an earlier round>}, shown to that feature's driver
 //   changes   optional text: what changed in the plugins since the last round
-//   model     optional model under test (default 'small-model')
+//   model     model under test
 const A = args || {}
-for (const k of ['repo', 'runs', 'round']) {
-  if (!A[k]) throw new Error(`args.${k} is missing. Pass {repo: '<frozen copy of this repo>', runs: '<run folder>', round: 'r1'}; see testing/realworld/README.md.`)
+for (const k of ['repo', 'runs', 'round', 'model']) {
+  if (!A[k]) throw new Error(`args.${k} is missing. Pass {repo: '<frozen copy of this repo>', runs: '<run folder>', round: 'r1', model: '<model>'}; see testing/realworld/README.md.`)
 }
 for (const k of ['repo', 'runs']) {
   if (!A[k].startsWith('/')) throw new Error(`args.${k} must be an absolute path; got '${A[k]}'.`)
@@ -24,7 +24,7 @@ const CC = REPO + '/plugins/clear-coding'
 const RW = REPO + '/testing/realworld'
 const RUNS = A.runs
 const TAG = A.round
-const MODEL = A.model || 'small-model'
+const MODEL = A.model
 const PREV = A.prev || {}
 const FEATURES = A.features || ['01-delete-rows', '02-rows-exclude', '03-rename-column', '04-partial-index', '05-dump-tables', '06-duplicate-where', '07-tables-size', '08-default-db', '09-export-csv', '10-analyze-json']
 
@@ -75,7 +75,7 @@ ${prev}1. Read ${RW}/features/${f}.md (setup, prompt) and skim ${CC}/reference/w
 }
 
 phase('Round')
-const grades = await parallel(FEATURES.map(f => () => agent(drive(f), { label: `${TAG}:${f}`, phase: 'Round', schema: GRADE, model: 'mid-model' })))
+const grades = await parallel(FEATURES.map(f => () => agent(drive(f), { label: `${TAG}:${f}`, phase: 'Round', schema: GRADE })))
 const brief = g => g && { verdict: g.verdict, fails: (g.criteria || []).filter(c => c.result === 'fail').map(c => c.id), failures: g.failures, nudges: g.nudges, stats: g.stats, notes: g.notes }
 const rows = FEATURES.map((f, i) => ({ f, ...brief(grades[i]) }))
 log(`Round ${TAG}: ${rows.filter(r => r.verdict === 'pass').length}/${FEATURES.length} pass; ${rows.filter(r => !r.verdict).length} without a grade`)

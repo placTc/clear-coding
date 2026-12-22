@@ -73,8 +73,8 @@ def lint(repo):
             errors.append(f"{rel}: description must start with 'Use when' and say when to use the skill.")
         if len(desc) > 400:
             errors.append(f"{rel}: description is {len(desc)} characters; keep it under 400.")
-        if re.search(r"(?im)^model:\s*.*large-model", text):
-            errors.append(f"{rel}: do not pin an large-model model in a skill.")
+        if "model" in meta:
+            errors.append(f"{rel}: do not pin a model in a skill.")
         for heading in REQUIRED:
             if not re.search(rf"(?m)^{re.escape(heading)}", text):
                 errors.append(f"{rel}: missing section '{heading}'.")
