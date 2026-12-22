@@ -326,7 +326,7 @@ def simple_commands(command):
                         skip = True
                     elif not word.startswith("-"):
                         args.append(word)
-                out.append((words[0], args))
+                out.append((words[0].removesuffix(".py"), args))
             words, redirect = [], False
         elif redirect:
             redirect = False
@@ -335,9 +335,21 @@ def simple_commands(command):
     return out
 
 
+# `W=/x/work.py` and its uses `$W`, `"$W"`, `${W}`. A value with `$` in it is left alone; the length cap bounds growth.
+ASSIGNED = re.compile(r"""(?<![^\s;&|(])(\w+)=(["'])?((?(2)[^"'$`]{0,300}|[^\s;&|()<>"'$`]{0,300}))(?(2)\2)(?![^\s;&|)])""")
+USED = re.compile(r'("?)\$(\{)?(\w+)(?(2)\})\1')
+
+
+def expanded(command):
+    """The command with the variables it sets itself put in."""
+    values = {name: value for name, _, value in ASSIGNED.findall(command)}
+    return USED.sub(lambda m: values.get(m[3], m[0]), command)
+
+
 def was_run(claim, ran):
     """True if one Bash command holds, for every simple command of the claim, the same program, subcommand and main
     argument. Flags, message texts and `&&` parts the report left out do not matter. When in doubt: True."""
+    ran = [*ran, *map(expanded, ran)]
     if any(plain(claim) in plain(r) for r in ran):
         return True
     try:
