@@ -352,13 +352,15 @@ def unfinished_reason(entries, last):
 
 NESTED = ("verification-before-completion", "update-docs", "explaining-clearly")  # skills that finishing opens on its way
 MENU_REASON = (f"clear-coding: the finishing menu is missing. {AUTO}clear-coding:{FINISH} was opened in this turn, but the turn "
-               "ended before its menu, so the user has nothing to choose from. Go on with its next step now, until `work.py menu` "
-               "printed the menu and your reply shows it. If the user told you to stop, send your last message again, unchanged.")
+               "ended before its menu, so the user has nothing to choose from. Go on with its next step now, until your reply shows "
+               "the menu that `work.py menu` printed, or the report of its step 12 if the tests fail. If the user told you to "
+               "stop, send your last message again, unchanged.")
 
 
 def menu_missing(entries, last):
-    """True if finishing was opened in this turn and the turn ends without its menu, its report or a question."""
-    is_open = shown = False
+    """True if finishing was opened in this turn, went on to a skill of NESTED (before that its step 1 may stop and say
+    there is nothing to finish), and the turn ends without its menu, its report or a question."""
+    is_open = went_on = shown = False
     for entry in entries:
         content = (entry.get("message") or {}).get("content") if entry.get("type") in MESSAGE_TYPES else None
         if user_typed(entry):
@@ -372,11 +374,12 @@ def menu_missing(entries, last):
             if part.get("name") == "Skill":
                 skill = str((part.get("input") or {}).get("skill")).rsplit(":", 1)[-1]
                 is_open = not shown if skill == FINISH else is_open and skill in NESTED
+                went_on = is_open and skill != FINISH
             elif "ERROR: " in out and "there is no menu" in out:  # printed by work.py menu
                 is_open = False
             elif any(m.group(1, 2) == ("clear-coding", FINISH) for m in MARKER.finditer(out)):
                 is_open = shown = False
-    return is_open and "?" not in re.sub(r"(?s)```.*?```|`[^`\n]*`", "", last) and not is_question(last)
+    return is_open and went_on and "?" not in re.sub(r"(?s)```.*?```|`[^`\n]*`", "", last) and not is_question(last)
 
 
 def plain(command):

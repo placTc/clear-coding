@@ -374,14 +374,15 @@ class MenuTest(unittest.TestCase):
     def test_finishing_that_ends_without_its_menu_is_sent_on(self):
         nested = [use("s2", "Skill", {"skill": "clear-coding:verification-before-completion"}),
                   use("s3", "Skill", {"skill": "brain:update-docs"})]
-        for lines in ([OPENED], [OPENED, SKILL_BODY, *nested]):
+        for lines in ([OPENED, nested[0]], [OPENED, SKILL_BODY, *nested]):
             with self.subTest(lines=lines):
                 self.assertIn("finishing menu is missing", self.reason(lines, "Step 2 is done and I am moving on to its step 3."))
 
     def test_finishing_may_end_with_a_menu_a_question_a_report_or_another_skill(self):
         other = use("s2", "Skill", {"skill": "clear-coding:requesting-code-review"})
         no_menu = [use("m2", "Bash", {"command": "work.py menu"}), result("m2", "ERROR: nothing to finish, so there is no menu. ...")]
-        for lines, last in (([OPENED], MENU_REPLY), ([OPENED], "The branch is on main. Which branch do you mean?"),
+        for lines, last in (([OPENED], "feature/x has nothing that main does not have."),  # its step 1 stops here
+                            ([OPENED], MENU_REPLY), ([OPENED], "The branch is on main. Which branch do you mean?"),
                             ([OPENED], "Tests: UNKNOWN\nNext: waiting for your answer, then step 2"),
                             ([OPENED, *FINISHED], "Result: x"), ([OPENED, other], "Not ready: 1 critical finding."),
                             ([OPENED, *no_menu], "The branch has nothing that main does not have."),
