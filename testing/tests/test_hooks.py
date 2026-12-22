@@ -170,6 +170,12 @@ class StopNudgeTest(unittest.TestCase):
     def test_blocks_after_plan_done_without_finishing(self):
         self.assert_blocks(self.run_stop(plan_done(), raw="not json\n{}\n"))
 
+    def test_blocks_when_work_py_was_called_through_a_variable(self):  # runs fc1 and e1
+        for command in ('W="/p/scripts/work.py"; python3 "$W" set work/plans/a.md 2 done', "cd /r && python3 $W set a.md 2 done"):
+            with self.subTest(command=command):
+                self.assert_blocks(self.run_stop([use("t1", "Bash", {"command": command}), result("t1", PLAN_DONE_OUT)],
+                                                 last="The branch stays as it is."))
+
     def test_silent_once_the_finishing_menu_was_shown(self):
         menu = {"type": "assistant", "message": {"content": [{"type": "text", "text": "4. Discard\n\nReply with 1, 2, 3 or 4."}]}}
         self.assertEqual(self.run_stop(plan_done() + [menu]), "")
@@ -183,7 +189,8 @@ class StopNudgeTest(unittest.TestCase):
         self.assertEqual(self.run_stop(plan_done(), active=True), "")
 
     def test_silent_without_a_finished_plan(self):
-        cat = [use("t1", "Bash", {"command": "cat work.py | grep set"}), result("t1", PLAN_DONE_OUT)]
+        source = '582:        print("All tasks done: plan status = done.")'  # the line as grep or cat shows it in work.py
+        cat = [use("t1", "Bash", {"command": "grep -n done work.py"}), result("t1", source)]
         not_done = [use("t2", "Bash", {"command": SET_CMD}), result("t2", "Task 2: status = done")]
         self.assertEqual(self.run_stop(cat + not_done, last="Done."), "")
         self.assertEqual(run_hook(CC_GATE, "stop", event={"hook_event_name": "Stop"}), "")

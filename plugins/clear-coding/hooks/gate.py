@@ -29,7 +29,6 @@ GATED = re.compile(r"work\.py\b.*\bapprove-spec\b", re.S)  # re.S: multi-line co
 SHELL_CHARS = re.compile(r"[|;&<>()$`\n]")
 INTERPRETER = re.compile(r"(.*/)?python[0-9.]*$")
 FEATURE_ARG = re.compile(r"(^|/)\.brain/kb/")  # the same test as work.py feature_arg()
-WORK_SET = re.compile(r"work\.py[\"']?\s+set\s")  # `work.py set <plan> <n> <status>`, not a cat or grep of work.py
 PLAN_DONE = "All tasks done: plan status = done."  # printed by `work.py set` when the plan's last task is done
 FINISH = "finishing-a-development-branch"
 MENU = "Reply with 1, 2, 3 or 4."  # the last line of the finishing menu (finishing-a-development-branch step 5)
@@ -42,7 +41,8 @@ SUBAGENT = ("You are a subagent. Your prompt is your whole task: do only that, t
 MAX_NUDGES = 3  # per finished plan: a real Stop-and-ask question costs one nudge, so a stuck session is not nagged forever
 REASON = (f"{NUDGE} {AUTO}A plan's last task was set done in this session, but the menu of clear-coding:{FINISH} was not "
           "shown after it. If your last message asks the user a question that a skill told you to ask, or the user told "
-          "you to stop, send that message again, unchanged. Otherwise go on now: if clear-coding:" + FINISH + " is open, "
+          "you to stop, send that message again, unchanged. A choice such as 'keep the branch' or 'I will merge it' is not "
+          f"an order to stop: clear-coding:{FINISH} carries it out. Otherwise go on now: if clear-coding:" + FINISH + " is open, "
           "do its next step until its menu is shown; else open the first skill of this list that has not run "
           "since the plan's last task was set done (never run one twice): clear-coding:verification-before-"
           "completion, clear-coding:requesting-code-review (with clear-coding:receiving-code-review for its critical "
@@ -71,7 +71,8 @@ def skips_approval(command):
 
 
 def needs_nudge(path):
-    """True if a `work.py set` call printed PLAN_DONE, then neither the model wrote the finishing MENU nor `work.py
+    """True if a Bash call printed PLAN_DONE as a whole line (however `work.py set` was spelled; a cat or grep of work.py
+    has more on that line), then neither the model wrote the finishing MENU nor `work.py
     report` printed the finishing report, and fewer than MAX_NUDGES nudges were sent since. Claude Code records each nudge as a user message holding the reason."""
     sets, is_open, nudges = set(), False, 0
     with open(path, encoding="utf-8", errors="replace") as f:
@@ -92,11 +93,10 @@ def needs_nudge(path):
                 if part.get("type") == "text" and entry.get("type") == "assistant" and MENU in str(part.get("text")):
                     is_open = False  # only the model's own text: the opened skill's file holds the menu line too
                 elif part.get("type") == "tool_use":
-                    tool_input = part.get("input") or {}
-                    if part.get("name") == "Bash" and WORK_SET.search(str(tool_input.get("command", ""))):
+                    if part.get("name") == "Bash":
                         sets.add(part.get("id"))
                 elif part.get("type") == "tool_result" and part.get("tool_use_id") in sets \
-                        and PLAN_DONE in json.dumps(part.get("content")):
+                        and PLAN_DONE in texts(part.get("content")).splitlines():
                     is_open, nudges = True, 0
                 elif part.get("type") == "tool_result" and any(
                         m.group(1, 2) == ("clear-coding", FINISH) for m in MARKER.finditer(texts(part.get("content")))):
