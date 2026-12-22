@@ -297,7 +297,7 @@ def simple_commands(command):
                 words = words[1:]
             if words and INTERPRETER.match(words[0]):
                 words = words[1:]
-                while words and words[0].startswith("-") and words[0] not in ("-m", "-c"):  # python3 -u run.py
+                while len(words) > 1 and words[0].startswith("-") and words[0] not in ("-m", "-c"):  # python3 -u run.py
                     words = words[2:] if words[0] in ("-W", "-X") else words[1:]
                 words = words[1:] if words[:1] == ["-m"] else words
             if words and words[0] != "cd":

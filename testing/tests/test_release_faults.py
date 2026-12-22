@@ -88,7 +88,7 @@ class NotRunTest(StopCase):
                              ("git add other.py", COMMIT), ("git add manual/behaviour.md && git push", COMMIT),
                              ("python3 -m unittest discover", "python3 -m pytest"),
                              ("npm test", "# don't forget\npytest tests/test_a.py"),
-                             ("python3 run.py", "python3 -u other.py"),
+                             ("python3 run.py", "python3 -u other.py"), ("python3 --version", "ls"),
                              ("pytest tests/test_b.py", "pytest -k foo tests/test_a.py")):
             with self.subTest(claimed=claimed):
                 self.assertIn("Not run:", self.claim(claimed, ran))
