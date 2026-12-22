@@ -44,7 +44,8 @@ Rules:
   that change anything (commit, checkout, switch, stash, reset, merge, rebase, push).
 - You may run: git diff, git log, git show, git grep, the test command, and commands that
   only print, for example python3 -c "..." to call a function with one input.
-- Files under work/ are the spec and the plan with its status lines. Read them, but
+- Files under work/ are the spec and the plan with its status lines. Files under
+  .brain/ are marks that a tool committed for the project's docs. Read them, but
   never report a change in them.
 - Base every finding on code you read or a command you ran. If you cannot tell
   whether something is wrong, write UNKNOWN in the problem field. Never guess.

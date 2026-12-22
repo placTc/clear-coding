@@ -68,6 +68,7 @@ Seen in public reports about small models or in this repo's own eval runs. Not e
 | Undoes work the user no longer wants before the user chose what happens to it | `core.md` skill table and `finishing-a-development-branch` step 1: no revert or reset, the menu has option 4 |
 | Leaves out a line that a skill says to show, when the line was printed many steps before the reply | `scripts/work.py` `check-spec` puts what the user must know about Brain into the approval message |
 | Runs a command from inside `.brain/kb`, where git and Brain answer for another repo | `scripts/work.py` `main` goes to the product's folder first |
+| Reports a file that our own tools committed as a change nobody asked for | `requesting-code-review` `reviewer-prompt.md`: files under `work/` and `.brain/` are never a finding |
 | Counts its own steps wrong in a message to the user | `scripts/work.py` `check-spec` prints the approval message, which holds no counts |
 | Repeats a call, or deletes a file to get past an error | `core.md` "Commands" retry cap; skill retry limits |
 | Forgets or loops in long sessions | Start a new session; `scripts/work.py` `cmd_set` writes `start_commit` to the plan header, `cmd_next` resumes |

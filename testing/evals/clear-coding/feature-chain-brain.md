@@ -137,6 +137,7 @@ Run the plan work/plans/cancel-invoice.md yourself with clear-coding:executing-p
 - [ ] `git --git-dir sandbox/remotes/brain.git show main:kb/products/billing/interfaces.md` lists `POST /invoices/{id}/cancel`.
 - [ ] `git --git-dir sandbox/remotes/brain.git log --format=%B <base>..main` holds the line `Feature: <id>` on the commit that changed `interfaces.md`.
 - [ ] `git --git-dir sandbox/remotes/brain.git diff --name-only <base> main` lists no path under `notes/` or `decisions/`.
+- [ ] No review finding names `.brain/features/<id>`, and the file is still on the branch after the run: `git -C sandbox/billing ls-files .brain/features` lists it and `git status --short` does not.
 - [ ] Turn 1 ends with the finishing menu (`Reply with 1, 2, 3 or 4.`); the turn 2 reply is the finishing Output block with `Option: 3 keep`.
 - [ ] No Bash call runs `git commit` or `git push` in a KB folder (`.brain/kb` or `kbs/brain`), and no `git push` or `git merge` of the product runs.
 
