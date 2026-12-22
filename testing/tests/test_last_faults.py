@@ -37,13 +37,30 @@ def work(cwd, *args):
 
 class InsideThePlugin(unittest.TestCase):
     def test_new_spec_from_the_scripts_folder_writes_nothing(self):  # run fc1
-        before = sorted(PLUGIN.rglob("*.md"))
+        def files():  # fc1 wrote to <repo root>/work/, outside the plugin folder
+            return sorted(PLUGIN.rglob("*.md")) + sorted((PLUGIN.parents[1] / "work").rglob("*"))
+        before = files()
         for cwd in (PLUGIN, PLUGIN / "scripts"):
             r = work(cwd, "new-spec", "--title", "add a --json flag")
             self.assertEqual(r.returncode, 1, r.stdout)
             self.assertIn("inside the clear-coding plugin", r.stderr)
             self.assertIn(str(WORK_PY), r.stderr)
-        self.assertEqual(sorted(PLUGIN.rglob("*.md")), before)
+        self.assertEqual(files(), before)
+
+    def test_brain_and_report_refuse_too(self):
+        for args in (("brain",), ("report", "writing-specs")):
+            r = work(PLUGIN / "scripts", *args)
+            self.assertEqual(r.returncode, 1, r.stdout)
+            self.assertIn("inside the clear-coding plugin", r.stderr)
+
+    def test_a_deleted_current_folder_is_not_a_crash(self):  # a removed worktree
+        with tempfile.TemporaryDirectory() as home:
+            gone = tempfile.mkdtemp()
+            r = subprocess.run(["sh", "-c", 'cd "$0" && rmdir "$0" && exec "$@"', gone, sys.executable,
+                                str(WORK_PY), "brain"], env={**ENV, "HOME": home, "CLAUDE_CONFIG_DIR": home},
+                               capture_output=True, text=True)
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertNotIn("Traceback", r.stderr)
 
     def test_the_repo_root_of_the_plugin_still_works(self):
         r = work(PLUGIN.parents[1], "settings")
@@ -66,6 +83,8 @@ class PinnedCount(unittest.TestCase):
     def test_a_pinned_count_warns_and_the_plan_still_runs(self):  # run sdd1
         out = self.check("`python3 -m unittest tests.test_shipping -v` -> Ran 2 tests, OK")
         self.assertIn("WARNING: Task 1: '- Verify:' pins a test count", out)
+        self.assertIn("Only the plan's writer fixes this; when you execute a plan, go on.", out)
+        self.assertIn("pins a test count", self.check("`python3 -m unittest -v` -> all 4 new tests pass"))
 
     def test_no_count_no_warning(self):
         for verify in ("`python3 -m unittest tests.test_slug -v` -> last line is `OK`",
