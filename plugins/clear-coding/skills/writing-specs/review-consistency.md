@@ -1,6 +1,6 @@
 # Consistency reviewer prompt
 
-Used in step 9 of `SKILL.md`. Fill every `<...>` slot, then send the text inside the fence as the prompt of one general-purpose subagent. With no subagent tool, follow the text inside the fence yourself: read the spec file again first, as if you had never seen it.
+Used in step 9 of `SKILL.md`. Fill every `<...>` slot, then send the text inside the fence as the prompt of one general-purpose subagent. With no subagent tool, follow the text inside the fence yourself: read the spec file again first, as if you had never seen it. The subagent call has `run_in_background: false`.
 
 | Slot | Fill with |
 |---|---|

@@ -127,5 +127,20 @@ class EnvAndFormTest(StubTest):
         self.assertEqual(self.summary()["turns"][2]["form"], {"marker": None, "pass": None, "problems": []})
 
 
+class TurnsTest(StubTest):
+    def test_keeps_every_result_and_flags_an_empty_reply_in_any_turn(self):  # ep1's turn 2 was empty
+        early = Path(self.args_file).with_name("events.jsonl")
+        early.write_text(json.dumps({"type": "result", "session_id": "s1", "result": "waiting"}) + "\n")
+        self.env |= {"STUB_EVENTS": str(early), "STUB_REPLY": ""}
+        p = self.run_eval(str(self.eval), "--model", "m", "--repo", str(self.repo), "--out", str(self.out))
+        self.assertEqual(p.returncode, 0, p.stdout + p.stderr)
+        self.env |= {"STUB_EVENTS": "", "STUB_REPLY": "done"}
+        self.run_eval("--out", str(self.out), "--reply", "next")
+        summary = json.loads((self.out / "summary.json").read_text())
+        self.assertEqual(summary["turns"][0]["results"], ["waiting", ""])
+        self.assertEqual(summary["empty_reply_turns"], [1])
+        self.assertFalse(summary["empty_final_reply"])
+
+
 if __name__ == "__main__":
     unittest.main()

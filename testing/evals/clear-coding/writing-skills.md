@@ -9,6 +9,8 @@ skill: clear-coding:writing-skills
 mkdir -p "$DIR/testing"
 cp -r "$REPO/plugins" "$DIR/"
 cp -r "$REPO/testing/evals" "$DIR/testing/"
+cp "$REPO/.gitignore" "$DIR/"
+find "$DIR" -name __pycache__ -type d -prune -exec rm -rf {} +
 cd "$DIR" && git init -q -b main && git add -A && git -c user.name=eval -c user.email=eval@example.com commit -qm base
 ```
 

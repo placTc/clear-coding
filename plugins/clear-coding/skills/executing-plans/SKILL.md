@@ -62,7 +62,7 @@ If a skill opened in steps 11-14 asks the user a question, end your turn with it
 13. Update the docs. Run `python3 "${CLAUDE_PLUGIN_ROOT}/scripts/work.py" brain`. If it starts with `docs:`: read `${CLAUDE_PLUGIN_ROOT}/reference/docs-step.md` and follow it to update the docs. If its first line is `brain: on`: open `brain:update-docs` and follow it, unless its Output is already in this session after the last code change. If it starts with `brain: unavailable`: show the user that whole line unless you showed it earlier in this session, skip this step and go on. Done when: the docs are updated, an earlier update still holds, or there was nothing to run.
 14. Print the report, then hand off. Run `python3 "${CLAUDE_PLUGIN_ROOT}/scripts/work.py" report executing-plans --plan <plan>`. Write the lines it printed between its first and last lines (the two `==` lines) as your message, with every `<...>` filled in, and nothing before or after them. Done when: the filled report is in your reply with no `<...>` left, and you did what the first matching row says.
     - Every task left is blocked: the report is your final reply. End your turn.
-    - All tasks are done: open `clear-coding:finishing-a-development-branch` and follow it; never write a menu of your own. Your turn ends with that skill's menu line, `Reply with 1, 2, 3 or 4.`
+    - All tasks are done: the report is the first text of the same message that opens `clear-coding:finishing-a-development-branch`. Follow that skill; never write a menu of your own. Your turn ends with that skill's menu line, `Reply with 1, 2, 3 or 4.`
 
 ## Stop and ask
 

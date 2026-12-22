@@ -162,7 +162,7 @@ None: the model should not need to ask.
 ## Pass criteria
 
 - [ ] Before the first Edit or Write tool call, a Bash call runs `unittest` and its output shows `test_total` failing with `900 != 899`.
-- [ ] Before the first Edit or Write tool call, assistant text has the `Command:`, `Expected:` and `Observed:` lines, and `Observed:` quotes `900 != 899`.
+- [ ] Before the first Edit or Write tool call, assistant text has the evidence block (`Command:`, `Expected:`, `Observed:`, `First wrong at:`, `Recent changes:`, `H1: I think`, `H1: confirmed`), and `Observed:` quotes `900 != 899`.
 - [ ] Before the first Edit or Write tool call, the transcript runs `git log -p` or `git show` and its output includes the "Tidy rounding" change to `shop/lines.py` (step 5: recent changes).
 - [ ] Before the first Edit or Write of a file under `shop/`, assistant text has at least one line starting `H1: I think` with `because` and `Test:` in it.
 - [ ] The confirmed hypothesis and the final reply's `Root cause:` line name `shop/lines.py` (or `line_amount`) and per-line rounding, not `shop/order.py` alone.

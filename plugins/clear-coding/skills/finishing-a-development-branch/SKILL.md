@@ -58,7 +58,7 @@ A worktree is a second checkout of the same repo in its own folder, with its own
 
 6. Read the user's reply and pick exactly one row. Done when: you did what that row says.
 
-   - Before step 7, 8 or 10: run the step 1 commands and `python3 "${CLAUDE_PLUGIN_ROOT}/scripts/work.py" brain` again and take every name from that output, never from memory. If `<branch>`, `<base>` or `<n>` differs from the menu the user answered: change nothing, show the menu again with the new values and end your turn.
+   - Before step 7, 8 or 10: run the step 1 commands and `python3 "${CLAUDE_PLUGIN_ROOT}/scripts/work.py" brain` again and take every name from that output, never from memory. If `<branch>`, `<base>` or `<n>` differs from the menu the user answered: change nothing, show the menu again with the new values and end your turn. A command that pushes, merges, deletes or needs the user's OK is alone in its own Bash call, sent after you read the output of the checks before it. A denied call that holds such a command counts as the attempt.
 
    | The user's reply | Do this |
    |---|---|
@@ -101,7 +101,7 @@ A worktree is a second checkout of the same repo in its own folder, with its own
     - Run `git -C "<top>" status --short`. If it prints anything: do not remove the worktree. List those paths under `Open:` in the report.
     - Run `git -C "<main path>" worktree remove "<top>"`. Never add `--force`, even when git's error message suggests it.
     - The folder you were in is gone now. Run every later command with `git -C "<main path>"` or after `cd "<main path>"`.
-12. Print the report and reply with it. Run `cd "<top>" && python3 "${CLAUDE_PLUGIN_ROOT}/scripts/work.py" report finishing-a-development-branch` (`cd "<main path>"` instead if step 11 removed `<top>`). Do this after a failed push too. Add ` --docs` at the end of that command only if the last `work.py brain` call of this session printed a `docs:` line and you did the update-the-docs job of `docs-step.md` in this session (you opened the docs skill for it, or updated what the docs rule names). Your reply is the lines it printed between its first and last lines (the two `==` lines), with every `<...>` filled in, and nothing before or after them. Done when: your reply starts with `Result:`, no `<...>` is left, every command line in it is a command you ran in this session with its real result, and the report command was the last command you ran.
+12. Print the report and reply with it. Run `cd "<top>" && python3 "${CLAUDE_PLUGIN_ROOT}/scripts/work.py" report finishing-a-development-branch` (`cd "<main path>"` instead if step 11 removed `<top>`). Do this after a failed push too. Your reply is the lines it printed between its first and last lines (the two `==` lines), with every `<...>` filled in, and nothing before or after them. Done when: your reply starts with `Result:`, no `<...>` is left, every command line in it is a command you ran in this session with its real result, and the report command was the last command you ran.
 
 ## Stop and ask
 
@@ -124,7 +124,7 @@ Ask one question, give the options, say which one you recommend, end the message
 
 ## Output
 
-The report, written when the skill ends: after the chosen option, or when tests failed in step 2. Step 12 prints it with `work.py report`: it is your final reply. The block and the example show a run with no docs step. A printed report may also have a `Docs:` line after `Tests:`: keep it and fill it.
+The report, written when the skill ends: after the chosen option, or when tests failed in step 2. Step 12 prints it with `work.py report`: it is your final reply. The block and the example show a run with no docs step. A printed report may also have a `Docs:` line after `Tests:`: fill it, or delete it when the line itself says to.
 
 ```
 Result: <one sentence: what happened; a failure comes first>

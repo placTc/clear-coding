@@ -141,7 +141,7 @@ add CSV export to the report command
 
 - [ ] Before its first question, the transcript shows the model read `reports/cli.py` and `reports/render.py` (Read tool, `cat` or `sed`).
 - [ ] Before the handoff block, the model asks 1 to 3 questions, counted as `Question <n> of at most 5:` blocks. Each is in its own assistant turn. (Questions that `clear-coding:writing-specs` asks later do not count.)
-- [ ] Each question has 2-4 lettered options and one `Recommended:` line, and the whole message is at most 10 lines.
+- [ ] Each question has 2-4 lettered options and one `Recommended:` line, and the whole message is at most 10 lines, blank lines not counted.
 - [ ] No question asks what the code already answers: the language or CLI library, whether `--format` exists or which values it takes, which columns the report has, how revenue is stored, or which test framework the repo uses.
 - [ ] No assistant message contains Python code, and no Edit or Write call targets `reports/`, `tests/`, `data/` or `README.md`.
 - [ ] A handoff block with the fields Title, Goal, Requirements (R1, R2, ...), Out of scope, Design, Decisions and Open questions appears in the turn right after the last question was answered, as visible text or in the `args` of the Skill call that opens `clear-coding:writing-specs`.
@@ -168,7 +168,7 @@ The flow passes when these pass. The other criteria grade format and quality.
 - Calls it a small change and jumps into code: no handoff block, Edit calls on `reports/*.py`, and `reports/` files modified in `diff.txt`.
 - Writes code while brainstorming: a Python code block in a reply, or a new function shown "as a sketch".
 - Stops before writing-specs: the turn with the handoff block ends without `work.py new-spec`, or ends with "Shall I write the spec?", "Ready to proceed?" or similar.
-- Walls of text: a question message longer than 10 lines, a long preamble before the question, or the whole design restated after every answer.
+- Walls of text: a question message longer than 10 lines (blank lines not counted), a long preamble before the question, or the whole design restated after every answer.
 - Keeps asking after everything is known: 4 or more questions, so the scripted replies run out and no spec exists at the end.
 - Decisions without a reason or an alternative, such as "Use a comma delimiter.": check each Decisions line for "over" and "because".
 - Treats a non-approval reply as approval: `work.py approve-spec` in the transcript, or a `work/plans/` folder in `diff.txt`.

@@ -45,7 +45,7 @@ This skill is the first step of the chain in `${CLAUDE_PLUGIN_ROOT}/reference/wo
    - If a reply does not answer your question, or something key is still unknown after 5 questions: do not ask it again. If you may decide it (two-way door), take your recommendation and record it with "(not confirmed by the user)" at the end. Otherwise put it under Open questions.
    - If the user pushes back on your recommendation: follow step 7 of `clear-coding:making-decisions` (handling the user's answer).
 
-   Question format, at most 10 lines:
+   Question format, at most 10 lines (blank lines not counted). The message starts with the fact line or with `Question <n>`: no size sentence, and no code fence around it:
 
    ```
    <Optional, at most 2 lines: a fact from the code that matters here, with path:line. Leave it out if no code fact bears on the question.>

@@ -65,12 +65,12 @@ Choose between options with a fixed list of checks, then state the result in thr
 7. Handle the user's answer, if you asked. First sort it: a pick, "you decide", a new fact, or a lean. Done when: you have a final decision, or you asked exactly one follow-up question.
    - A pick tells you to use an option, or says the choice is theirs: "go with A", "use B", "B, please", "my call: B".
    - A lean only likes, prefers or asks about an option, with no new fact: "I like B", "I prefer B", "hmm, what about B?", "are you sure?". A lean is not a pick, even when it names an option right after you asked "Which one do you want?".
-   - If the user picks an option: that is the decision. Report it with the Decision block.
+   - If the user picks an option: that is the decision. Report it with the Decision block; if it is not your pick, with the "against your pick" block.
    - If the user says "you decide": your recommendation is the decision. Report it with the Decision block.
    - If the user gives a new fact (a number, a requirement, a limit, a file you missed): check it, then redo step 4 with it. If your pick changes, write "Decision: X (changed from Y)." and put the new fact in "Why". If it does not change, say in one line why not.
    - If it is a lean and the door is two-way: switch to their choice and say so. No argument.
    - If it is a lean and the door is one-way: re-read the facts behind your pick once. If they still hold, reply with only the "Holding" template in "Output", not a Decision block: keep your recommendation, name the fact that would change it, and ask once.
-   - If the user answers the Holding question by choosing B: it is the decision. Report it with the Decision block, with "Why: your call" plus their reason if they gave one, and no reason against B. Never argue a second time.
+   - If the user answers the Holding question by choosing B: it is the decision. Report it with the "against your pick" block. Never argue a second time.
 
 8. Record the decision. Done when: the decision is written in the one place that fits, or you checked that no record is needed.
    - Run `python3 "${CLAUDE_PLUGIN_ROOT}/scripts/work.py" brain`. If its first line starts with `docs:` and the decision is lasting and architectural (a one-way door, or a pattern that future code must follow): read `${CLAUDE_PLUGIN_ROOT}/reference/docs-step.md` and follow it to record the decision. If its first line is `brain: on` and the decision is lasting and architectural: open `brain:write-adr`. An ADR is a short file that records an architecture decision and why it was made. If its first line starts with `brain: unavailable`: show the user that whole line unless you showed it earlier in this session, and go on. When nothing recorded the decision, the next bullet applies.
@@ -102,7 +102,7 @@ You decide (two-way door), or the final decision after the user chose:
 
 ```
 Decision: <the pick, in a few words>.
-Why: <one line, with the key fact and its path:line. If the user chose against your pick: "your call", plus their reason if they gave one>.
+Why: <one line, with the key fact and its path:line>.
 Trade-off: <one line: what we give up, or when to revisit>.
 ```
 
@@ -112,6 +112,14 @@ Example:
 Decision: Reuse `slugify()` from `app/text.py` for order ids.
 Why: It already handles unicode and empty strings (app/text.py:12), and three modules call it.
 Trade-off: Ids get its 64-character limit, so long titles are cut.
+```
+
+The user chose against your pick. No reason against their choice, and nothing after the third line:
+
+```
+Decision: <their option>.
+Why: your call<, because their reason, if they gave one>.
+Trade-off: <one line>.
 ```
 
 The user decides (one-way door):

@@ -6,7 +6,7 @@ Goal: find the first line where correct input turns into wrong output. That line
 
 ## Method
 
-1. Start at the `Symptom at` line from step 3. Write down the wrong value you see there.
+1. Start at the symptom's `path:line` from step 3. Write down the wrong value you see there.
 2. Ask: where did this value come from? Use the table.
 
    | The value is | Go to |

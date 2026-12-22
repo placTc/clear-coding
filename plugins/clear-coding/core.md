@@ -64,7 +64,7 @@ A person must confirm a spec approval (`work.py approve-spec`, or the approval c
 | Approved spec, need a plan | `clear-coding:writing-plans` |
 | Plan ready to run | `clear-coding:subagent-driven-development` (no subagents available: `clear-coding:executing-plans`) |
 | Need an isolated workspace | `clear-coding:using-git-worktrees` |
-| Several independent problems at once | `clear-coding:dispatching-parallel-agents` |
+| Two or more failing tests or bugs | `clear-coding:dispatching-parallel-agents` |
 | Bug, failing test, unexpected behaviour | `clear-coding:systematic-debugging` |
 | New feature or behaviour change | `clear-coding:brainstorming` (it chains to `clear-coding:writing-specs`, then `clear-coding:writing-plans` and execution) |
 | Writing or changing code that has behaviour | `clear-coding:test-driven-development` |

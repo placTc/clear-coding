@@ -84,9 +84,9 @@ Replies and routing:
 
 ## Steps
 
-All files you create go in the repo you are working in (the folder `git rev-parse --show-toplevel` prints). `${CLAUDE_PLUGIN_ROOT}` is where the installed plugin lives: read from it, never write to it.
-
-1. Read `${CLAUDE_PLUGIN_ROOT}/reference/target-model.md`. Done when: you can name the failure modes this skill must guard against.
+1. Find the target folder: run `find "$(git rev-parse --show-toplevel)" -maxdepth 3 -type d -name skills`. Then read `${CLAUDE_PLUGIN_ROOT}/reference/target-model.md`. Done when: you wrote the path the skill goes in, it is not under `${CLAUDE_PLUGIN_ROOT}` (the installed plugin: read from it, never write to it), and you can name the failure modes to guard against.
+   - `find` lists a `plugins/<plugin>/skills` folder: write there.
+   - It lists no `plugins/` folder: write in `<repo root>/.claude/skills/`, with the eval in `testing/evals/project/`. Skip step 6 (it needs a plugin); the linter's `no skill found` error is expected.
 2. Write the eval first. Copy `${CLAUDE_SKILL_DIR}/eval-template.md` to `testing/evals/<plugin>/<skill>.md` and fill it in. Done when: "Traps" names at least two concrete mistakes a model makes without the skill.
 3. Write SKILL.md in the shape above. Done when: every section exists and every step ends with "Done when".
 4. For each step that computes, counts, dates or validates something, use an existing script command. If none exists, stop and ask the user before adding one. Done when: each such step names a script command, or you have asked the user.

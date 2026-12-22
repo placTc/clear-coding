@@ -3,7 +3,7 @@
 Read this file in step 4 of `clear-coding:requesting-code-review`. It has two parts:
 
 - "Fill the slots": where each value comes from.
-- "Brief": the text you send as the reviewer subagent's prompt. It is also your checklist for a self-review (step 5, no subagent tool).
+- "Brief": the text you send as the reviewer subagent's prompt, in a call with `run_in_background: false`. It is also your checklist for a self-review (step 5, no subagent tool).
 
 Copy the brief exactly and replace every `<...>` slot. Add no other text. The reviewer must judge the code on its own, so the brief holds no summary of the change and no view of its quality: not yours, not the user's, not one from a commit message.
 
