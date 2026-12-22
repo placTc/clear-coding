@@ -5,7 +5,7 @@
                      plain `work.py approve-spec <.brain/kb/ path>` (which work.py refuses anyway) is not asked twice.
                      It also denies `cat -n` on several files, whose line numbers run on across files, and names the
                      `grep -n ""` command to use, and it denies deleting a branch while finishing-a-development-branch is
-                     open and the user has not typed `discard` or "delete"; CLEAR_CODING_GATE does not switch these two off.
+                     open and the user has not typed `discard`; CLEAR_CODING_GATE does not switch these two off.
   gate.py subagent   SubagentStart: give every subagent the always-on rules in core.md, after a short subagent preface.
   gate.py stop       Stop: (1) if `work.py report <skill>` was the last command of this turn but the reply is not its
                      skeleton filled in, or text follows its last line, send the skeleton back once; (2) if a plan run finished in this session but
@@ -96,8 +96,9 @@ BRANCH = re.compile(r"""\bgit(?:[ \t]+-[cC][ \t]+(?:"[^"]*"|'[^']*'|[^\s;&|"']+)
 
 
 def deletes_kept_branch(command, path):
-    """True if `command` deletes a branch while finishing-a-development-branch is open and the user has not typed `discard`
-    (or "delete"). Finishing opens with the skill or its menu: a small model may skip the menu. It ends with its report."""
+    """True if `command` deletes a branch while finishing-a-development-branch is open and the user has not typed `discard`.
+    "delete" is not enough: "don't delete it" holds it too. Finishing opens with the skill or its menu, because a small
+    model may skip the menu, and ends with its report."""
     if not any(re.fullmatch(r"-[a-zA-Z]*[dD][a-zA-Z]*|--delete", w)
                for m in unquoted(BRANCH, expanded(command)) for w in m.group(1).split()):
         return False  # most commands: the session file is not read
@@ -106,7 +107,7 @@ def deletes_kept_branch(command, path):
         content = (entry.get("message") or {}).get("content") if entry.get("type") in MESSAGE_TYPES else None
         parts = [p for p in content if isinstance(p, dict)] if isinstance(content, list) else []
         if user_typed(entry):
-            state = "allowed" if re.search("discard|delet", texts(content), re.I) else state
+            state = "allowed" if "discard" in texts(content).lower() else state
         elif entry.get("type") == "assistant" and MENU in texts(content):  # only the model's text: the skill's file holds it too
             state = "open"
         elif state != "allowed" and any(p.get("name") == "Skill" and FINISH in str(p.get("input")) for p in parts):

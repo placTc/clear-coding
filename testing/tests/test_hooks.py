@@ -297,6 +297,7 @@ class KeptBranchTest(unittest.TestCase):
         for lines in ([say(MENU_TEXT)], [say(MENU_TEXT), user("4")], [*FINISHED, *kept],
                       [say(MENU_TEXT), user("discard"), say(MENU_TEXT), user("1")],
                       [user("finish"), OPENED, SKILL_BODY, say("Moving on to step 3."), user("1")],  # no menu was shown
+                      [say(MENU_TEXT), user("1, but don't delete the branch")], [say(MENU_TEXT), user("1, then delete it")],
                       [OPENED, say("1. Merge it\n4. Discard it\nWhich one?"), user("1"), OPENED]):
             with self.subTest(lines=lines):
                 self.assertIn("deny", self.gate(self.DELETE, lines))
@@ -305,7 +306,6 @@ class KeptBranchTest(unittest.TestCase):
         for lines in ([say(MENU_TEXT), user("4"), say("Type discard."), user("Discard")],
                       [say(MENU_TEXT), user([{"type": "text", "text": "4, discard"}])],
                       [OPENED, say(MENU_TEXT), user("4"), say("Type discard."), user("discard"), OPENED, SKILL_BODY],
-                      [say(MENU_TEXT), user("1, then delete the branch")],
                       [say(MENU_TEXT), user("1"), *FINISHED, say("Result: x"), user("get rid of it now")],
                       [user("clean up my branches")], [SKILL_BODY, user("finish")],
                       [use("s2", "Skill", {"skill": "clear-coding:brainstorming"}), user("ok")], []):
