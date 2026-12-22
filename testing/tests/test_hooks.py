@@ -337,9 +337,7 @@ MENU_LINES = ["Branch feature/x: 2 commits ahead of main. Tests: `<test command>
               "What should I do with this branch?", "1. Merge it into main here, on this machine. The branch is kept.",
               "4. Discard it: delete the branch and its 2 commits for good. You must type the word discard.", "",
               "Reply with 1, 2, 3 or 4."]
-PRINTED = [use("m1", "Bash", {"command": "python3 work.py menu"}), result("m1", "\n".join(
-    ["== clear-coding menu: your reply is the lines below, with every <...> filled in ==", *MENU_LINES,
-     "== end of clear-coding menu: your reply ends with the line above =="]))]
+PRINTED = [use("m1", "Bash", {"command": "python3 work.py menu"}), result("m1", "\n".join([*MENU_LINES, "EXIT CODE: 0"]))]
 MENU_REPLY = "\n".join(MENU_LINES).replace("<test command>", "make test").replace("<summary line>", "12 passed")
 
 

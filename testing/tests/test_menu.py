@@ -8,8 +8,6 @@ from pathlib import Path
 import test_hooks as th
 from test_brain_gate import make_fake_plugin, work
 
-START = "== clear-coding menu: your reply is the lines below, with every <...> filled in =="
-END = "== end of clear-coding menu: your reply ends with the line above =="
 PUBLISH = ("Options 1 and 2 also publish the KB edits in this worktree to the shared KB, also edits from earlier "
            "sessions. If that fails, the worktree is kept. Option 4 keeps it until the KB edits are published or discarded.")
 BRAIN_WORDS = re.compile(r"(?i)brain|\bKB\b")
@@ -18,7 +16,6 @@ BRAIN_WORDS = re.compile(r"(?i)brain|\bKB\b")
 def menu(*facts, base="main", n=2):
     its = f"its {n} commit{'' if n == 1 else 's'}"
     return "\n".join([
-        START,
         f"Branch feature: {n} commit{'' if n == 1 else 's'} ahead of {base}. Tests: `<test command>` -> <summary line>.",
         *facts,
         "",
@@ -28,8 +25,7 @@ def menu(*facts, base="main", n=2):
         "3. Keep it as it is. Nothing changes.",
         f"4. Discard it: delete the branch and {its} for good. You must type the word discard.",
         "",
-        "Reply with 1, 2, 3 or 4.",
-        END, ""])
+        "Reply with 1, 2, 3 or 4.", ""])
 
 
 class MenuTest(unittest.TestCase):
@@ -79,7 +75,7 @@ class MenuTest(unittest.TestCase):
         code, out = self.run_menu(*args, cwd=cwd)
         self.assertEqual(code, 1, out)
         self.assertTrue(out.startswith("ERROR: "), out)
-        self.assertNotIn(START, out)
+        self.assertNotIn("Reply with", out)
         for word in words:
             self.assertIn(word, out)
         self.assert_no_brain_words(out)
@@ -154,7 +150,7 @@ class MenuTest(unittest.TestCase):
             th.user("finish"), th.OPENED, th.use("m", "Bash", {"command": "work.py menu"}), th.result("m", out), th.say(last)], last=last)
         wt = self.worktree()
         printed = self.run_menu(cwd=wt)[1]
-        reply = printed.split("\n", 1)[1].split(END)[0].replace("<test command>", "make test").replace("<summary line>", "OK")
+        reply = printed.replace("<test command>", "make test").replace("<summary line>", "OK")
         self.assertEqual(run_stop(printed, reply), "")
         self.assertIn(f"Worktree: {wt}", run_stop(printed, reply.replace("Worktree: ", "Folder: ")))
         self.git("worktree", "remove", str(wt))

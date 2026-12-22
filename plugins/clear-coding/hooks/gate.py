@@ -155,9 +155,9 @@ def needs_nudge(path):
 # A report command prints this as a line of its own, then the skeleton: `== <plugin> report <skill>: ... ==`.
 MARKER = re.compile(r"(?m)^== ([a-z0-9-]+) report ([a-z0-9-]+): your reply is exactly the lines below, "
                     r"with every <\.\.\.> filled in ==[ \t]*$")
-# `work.py menu` prints this line, then the finishing menu. The groups are as in MARKER: plugin, name.
-MENU_START = re.compile(r"(?m)^== (clear-coding) (menu): your reply is the lines below, with every <\.\.\.> filled in ==[ \t]*$")
-END = re.compile(r"(?m)^== end of [a-z0-9-]+ (?:report|menu)\b.*$")  # the line that ends a skeleton; output after it is not part of it
+# What `work.py menu` prints: from the branch line with its two open slots to the last line.
+MENU_BLOCK = re.compile(r"(?m)^Branch .+: `<test command>` -> <summary line>\.\n(?:.*\n)*?" + re.escape(MENU) + "$")
+END = re.compile(r"(?m)^== end of [a-z0-9-]+ report\b.*$")  # the line that ends a skeleton; output after it is not part of it
 SLOT = re.compile(r"<[^<>\n]+>")
 # work.py's finishing report without Brain: the one skeleton line a reply may leave out (global-0012 p3).
 DOCS_OPTIONAL = "Docs: <what you updated by the project's docs instructions; delete this line if nothing>"
@@ -211,11 +211,14 @@ def report_check(entries, plugin=None):
                     bash.add(part.get("id"))
             elif part.get("type") == "tool_result" and part.get("tool_use_id") in bash:
                 out = texts(part.get("content"))
-                for m in (*MARKER.finditer(out), *MENU_START.finditer(out)):
+                for m in MARKER.finditer(out):
                     if plugin in (None, m.group(1)):
                         e = END.search(out, m.end())
                         due = {"marker": m.group(0).strip(), "plugin": m.group(1), "skill": m.group(2),
                                "skeleton": out[m.end():e.start() if e else len(out)].strip("\n").splitlines(), "blocked": False}
+                if plugin in (None, "clear-coding") and (m := MENU_BLOCK.search(out)):
+                    due = {"marker": "work.py menu", "plugin": "clear-coding", "skill": "menu",
+                           "skeleton": m.group(0).splitlines(), "blocked": False}
             elif part.get("type") == "text" and entry.get("type") == "assistant":
                 last_text = str(part.get("text", ""))
     if due:

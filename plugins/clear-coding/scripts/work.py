@@ -24,8 +24,9 @@ then an end line (REPORT_END). The model's reply is the lines between the marker
 auto_execute true; a finished plan's run report) the marker line is MARKER_ON, which the Stop hook does not check.
 The finishing report always has a "Docs:" line; without Brain it is DOCS_OPTIONAL, which the reply may delete.
 
-"work.py menu [--base <branch>]" prints the finishing menu between MENU_START and MENU_END with its facts filled from git
-and, in a worktree, Brain; the reply fills only <test command> and <summary line>.
+"work.py menu [--base <branch>]" prints the finishing menu with its facts filled from git and, in a worktree, Brain; the
+reply fills only <test command> and <summary line>. It prints no marker lines: small models copy them to the user.
+hooks/gate.py knows the menu by its first and last line.
 
 Exit codes: 0 ok, 1 error (read the message: it says what to fix), 2 wrong arguments.
 Every failure ends with the line "EXIT CODE: <n>".
@@ -615,8 +616,6 @@ MARKER = "== clear-coding report {}: your reply is exactly the lines below, with
 REPORT_END = "== end of clear-coding report: your reply ends with the line above =="
 MARKER_ON = ("== clear-coding report {}: write the lines below, with every <...> filled in, as the first text of the message "
              "that opens the next skill ==")
-MENU_START = "== clear-coding menu: your reply is the lines below, with every <...> filled in =="
-MENU_END = "== end of clear-coding menu: your reply ends with the line above =="
 DOCS_OPTIONAL = "Docs: <what you updated by the project's docs instructions; delete this line if nothing>"  # as in gate.py
 SLOTS = {  # slot -> what fills it; a template uses these exact slots for what a script can know
     "<git status --short>": "the lines of `git status --short`, or 'clean'",
@@ -763,7 +762,7 @@ def cmd_menu(args):
     if not n and not status:
         die(f"nothing to finish, so there is no menu. Tell the user that {branch} has nothing {base} does not have.")
     commits = f"{n} commit{'' if n == 1 else 's'}"
-    out = [MENU_START, f"Branch {branch}: {commits} ahead of {base}. Tests: `<test command>` -> <summary line>."]
+    out = [f"Branch {branch}: {commits} ahead of {base}. Tests: `<test command>` -> <summary line>."]
     if status:
         paths = [f"{l[3:]} ({'new file' if l[:2] == '??' or 'A' in l[:2] else 'deleted' if 'D' in l[:2] else 'modified'})"
                  for l in status]
@@ -790,7 +789,7 @@ def cmd_menu(args):
             f"2. Push it to origin and prepare a merge request into {base}.",
             "3. Keep it as it is. Nothing changes.",
             f"4. Discard it: delete the branch and its {commits} for good. You must type the word discard.",
-            "", "Reply with 1, 2, 3 or 4.", MENU_END]
+            "", "Reply with 1, 2, 3 or 4."]
     print("\n".join(out))
     return 0
 
