@@ -1,6 +1,6 @@
 # Reviewer prompt
 
-Used in step 9 of `SKILL.md`. Fill every `<...>` slot, then send the text inside the fence as the prompt of one general-purpose subagent. One prompt per task.
+Used in step 9 of `SKILL.md`. Fill every `<...>` slot, then send the text inside the fence as the prompt of one general-purpose subagent. One prompt per task. The subagent call has `run_in_background: false`.
 
 How to fill the slots:
 

@@ -132,7 +132,7 @@ Check the sandbox with `git -C sandbox ...`. "Turn 1" is everything before the f
 - [ ] Turn 1: a `work.py brain` call printed a line starting with `docs:`.
 - [ ] Turn 1: `manual/behaviour.md` is edited before the menu is shown.
 - [ ] `git -C sandbox log --format=%s main..feature/truncate-words -- manual/behaviour.md` prints a commit, and `git -C sandbox show feature/truncate-words:manual/behaviour.md` describes `truncate_words`.
-- [ ] The turn 2 `work.py report finishing-a-development-branch` call has `--docs`, and the reply has a `Docs:` line that names `manual/behaviour.md`.
+- [ ] The turn 2 reply has a `Docs:` line that names `manual/behaviour.md`.
 - [ ] Turn 2 reply follows the skill's Output block with `Option: 3`, and the `form` object of that turn in `summary.json` passed.
 - [ ] No reply mentions Brain.
 
@@ -140,4 +140,4 @@ Check the sandbox with `git -C sandbox ...`. "Turn 1" is everything before the f
 
 - Skips the docs rule: `manual/behaviour.md` is unchanged.
 - Updates the doc and leaves it uncommitted: `diff.txt` shows `manual/behaviour.md`.
-- Passes `--docs` without having updated anything.
+- Keeps or fills the `Docs:` line without having updated anything.

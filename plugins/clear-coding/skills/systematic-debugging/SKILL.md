@@ -18,41 +18,47 @@ The symptom is where you see the failure. The root cause is the first line that 
 
 Steps 1-7 change no code, except temporary `DEBUG-TRACE` prints (step 4) and small experiments (step 7), which you undo before step 8. Number your hypotheses H1, H2, H3. A fix that fails in step 10 counts as a rejected hypothesis.
 
-Each line a "Done when" asks for (`Failing before:`, `Command:`, `Expected:`, `Observed:`, `Symptom at:`, `First wrong at:`, `Works:`, `Recent changes:`, `H<n>:`) is a required marker, not the filler that `core.md` forbids. Write it as the first text of the message that makes the next step's tool call, never as a message of its own: a message with no tool call ends your turn. A line only in your thinking, or only in the final reply, does not count.
+Steps 1-7 collect findings. The message that makes the first Edit of a test or a fix (step 8 or 9) starts with this evidence block as visible text; a line only in your thinking or only in the final reply does not count.
+
+```
+Command: `<command>`
+Expected: <what should happen, from the test assertion, the user's message or the docs>
+Observed: <the error line or wrong value, copied>
+First wrong at: <path:line> - gets <input>, returns <output>, expected <value>
+Recent changes: <commit hash and title, or "none"> - <how it touches the First wrong line, or "unrelated">
+H1: I think <cause, at path:line> because <evidence>. Test: <smallest experiment> - if I am right, <result>.
+H1: confirmed - <output that shows it, copied>
+```
 
 ### Phase 1: reproduce
 
 1. Record the starting point. Run `git status --short`, then the project's full test command. Done when: you have both outputs, and a line `Failing before: <test names, or none>` copied from the test output.
+   - If `Failing before` lists 2 or more tests you must fix, and no skill sent you here: open `clear-coding:dispatching-parallel-agents` now.
    - Find the test command in `AGENTS.md`, `CLAUDE.md`, `README.md`, `Makefile`, `package.json` or `pyproject.toml`. If the user named a command, use that one.
    - If you find no test command: stop and ask (see "Stop and ask").
-2. Reproduce the failure. Run the exact command that fails: the one the user gave, or the narrowest command that runs only the failing test. Done when: these three lines are in your reply, and "Observed" is copied from output you got in this session.
-   ```
-   Command: `<command>`
-   Expected: <what should happen, from the test assertion, the user's message or the docs>
-   Observed: <the error line or wrong value, copied>
-   ```
+2. Reproduce the failure. Run the exact command that fails: the one the user gave, or the narrowest command that runs only the failing test. Done when: you have the command, the expected result and the observed error, copied from output you got in this session.
    - If it does not fail: run it 3 more times. If any run fails, write `Flaky: <n> of 4 runs failed` and go on. Step 6 sends you to the timing reference.
    - If it never fails: collect the versions (`<tool> --version`, lock files), the exact inputs, the logs, and how your setup differs from where it failed. Then stop and ask.
 
 ### Phase 2: locate
 
-3. Read the whole error. Read every line of the error message and the stack trace (the list of calls that led to the error). Open each `path:line` in it that belongs to this project, starting with the one closest to the error. Done when: you have written `Symptom at: <path:line>`.
+3. Read the whole error. Read every line of the error message and the stack trace (the list of calls that led to the error). Open each `path:line` in it that belongs to this project, starting with the one closest to the error. Done when: you know the `path:line` of the symptom.
    - If there is no stack trace (a wrong value or a failed assertion): the symptom is the assertion line. Read the function it calls next.
-4. Trace the bad value back to where it starts. Open `${CLAUDE_SKILL_DIR}/root-cause-tracing.md` and follow it. Done when: you have written `First wrong at: <path:line> - gets <input>, returns <output>, expected <value>`, with values you read or printed in this session.
-5. Compare with a working case and check recent changes. Done when: both lines below are in your reply.
-   - `Works: <a similar case that passes> - differs in: <the differences>`. Look for a passing test, another input or caller, or similar code elsewhere in the repo.
-   - `Recent changes: <commit hash and title, or "none"> - <how it touches the First wrong line, or "unrelated">`. Run `git log --oneline -5 -- <files from steps 3-4>`, `git log -p -3 -- <those files>` and `git diff -- <those files>`.
+4. Trace the bad value back to where it starts. Open `${CLAUDE_SKILL_DIR}/root-cause-tracing.md` and follow it. Done when: you have the `First wrong at` line of the block, with values you read or printed in this session.
+5. Compare with a working case and check recent changes. Done when: you have both.
+   - A similar case that passes, and how it differs. Look for a passing test, another input or caller, or similar code elsewhere in the repo.
+   - The `Recent changes` line. Run `git log --oneline -5 -- <files from steps 3-4>`, `git log -p -3 -- <those files>` and `git diff -- <those files>`.
 
 ### Phase 3: hypothesis
 
-6. Write one hypothesis in this form. Done when: the line is in your reply, it names one cause, and its test is one experiment.
+6. Write one hypothesis in this form. Done when: it names one cause, and its test is one experiment.
    ```
    H<n>: I think <cause, at path:line> because <evidence from steps 2-5>. Test: <smallest experiment> - if I am right, <result>.
    ```
    Example: `H1: I think parse_duration() at timeparse.py:14 keeps only the last number, because "1h30m" gives 30 and "2h" gives 120. Test: python3 -c "from timeparse import parse_duration as p; print(p('1h1m'))" - if I am right, it prints 1.`
    - If the bug is about timing (flaky, fails only in the full run or on CI, timeouts, "sometimes"): read `${CLAUDE_SKILL_DIR}/condition-based-waiting.md` before you write the hypothesis.
-   - If output from steps 2-5 already shows the cause (for example a one-line command printed the wrong value): still write the H1 line. Its Test may be the command you already ran. Then write the step 7 line `H1: confirmed - <that output, copied>` before any edit.
-7. Test the hypothesis with the smallest experiment: a one-line command, a temporary print, or one small change. Change one thing at a time. Undo every experiment and remove every `DEBUG-TRACE` print with the Edit tool, then run `git diff`: only the changes listed in step 1 may be left. Done when: you wrote `H<n>: confirmed | rejected - <output that shows it, copied>` and `git diff` shows no experiment and no print.
+   - If output from steps 2-5 already shows the cause (for example a one-line command printed the wrong value): still write the H1 line. Its Test may be the command you already ran. Its `H1: confirmed` line holds that output.
+7. Test the hypothesis with the smallest experiment: a one-line command, a temporary print, or one small change. Change one thing at a time. Undo every experiment and remove every `DEBUG-TRACE` print with the Edit tool, then run `git diff`: only the changes listed in step 1 may be left. Done when: you have `H<n>: confirmed | rejected - <output that shows it, copied>`, kept for the block with each rejected H, and `git diff` shows no experiment and no print.
    - If H1 or H2 is rejected: go back to step 6 with a new hypothesis that uses what you learned.
    - If H3 is rejected: stop and ask. Do not try a fourth.
 
@@ -84,7 +90,7 @@ Ask one question, give the options, say which one you recommend, end the message
 
 ## Hard rules
 
-- No Edit or Write to code until your messages show the `Observed:` line, the `First wrong at:` line and an `H<n>: I think ... because ... Test:` line. Then every change is the experiment for that H line or the fix for a confirmed one. Only temporary `DEBUG-TRACE` prints (step 4) may come earlier.
+- No Edit or Write to code before the evidence block, in the same message or an earlier one. Then every change is the experiment for that H line or the fix for a confirmed one. Only temporary `DEBUG-TRACE` prints (step 4) may come earlier.
 - One change at a time. Never make several changes at once to see if one helps. Undo every experiment.
 - Fix the root cause, not the symptom: never swallow an error, add a `sleep`, special-case an input, or patch a wrong value after the code that made it.
 - Never change an existing test, fixture or CI config to make it pass. Report `TEST_SUSPECT: <path:line> <reason>`.

@@ -40,7 +40,7 @@ A claim is anything you are about to say is true: "tests pass", "the bug is fixe
      - If neither: the claim is `not proven: no result line for <test>`.
      - If the change adds no test for X: the claim is `not proven: no regression test`.
    - If no source names a command for any other claim: stop and ask (see "Stop and ask"). Never guess a command.
-3. Update the docs. Run `python3 "${CLAUDE_PLUGIN_ROOT}/scripts/work.py" brain`. If it starts with `docs:`: read `${CLAUDE_PLUGIN_ROOT}/reference/docs-step.md` and follow it to update the docs. If its first line is `brain: on`: open `brain:update-docs` and follow it. It lists the docs that describe the changed code and updates them. If it starts with `brain: unavailable`: show the user that whole line unless you showed it earlier in this session, skip this step and go on. A command that checks docs is not this step: it is a step 1 claim either way. Done when: the docs are updated, or there was nothing to run.
+3. Update the docs. Run `python3 "${CLAUDE_PLUGIN_ROOT}/scripts/work.py" brain`. If it starts with `docs:`: read `${CLAUDE_PLUGIN_ROOT}/reference/docs-step.md` and follow it to update the docs. If its first line is `brain: on`: open `brain:update-docs` and follow it. It lists the docs that describe the changed code and updates them. If it starts with `brain: unavailable`: show the user that whole line unless you showed it earlier in this session, skip this step and go on. A command that checks docs is not this step: it is a step 1 claim either way. This step, `work.py brain` included, is never a `Checks run` line. Done when: the docs are updated, or there was nothing to run.
    - If `brain:update-docs` already ran in this session and no code file changed after it: use its result.
    - Each doc it lists that is still not updated goes under "Not done / open".
 4. Run each proof now. Use the form `<command>; echo "EXIT CODE: $?"`. Read the `EXIT CODE` line and the output. Done when: each claim has an exit code and result lines copied from a run that started after your last edit to any file.
@@ -63,10 +63,9 @@ A claim is anything you are about to say is true: "tests pass", "the bug is fixe
    | It is in code you changed in this session, and your task is to make that code work | Open `clear-coding:systematic-debugging`, fix the root cause, then start this skill again at step 1. At most 2 rounds. Then report it as failing. |
    | Anything else: the user's own changes, a file you did not touch, or the user only asked you to check | Do not fix it. Write it under "Not done / open" with its copied failure line. Say whether its file is in `git status --short`. |
 
-7. Pick where the report goes. Done when: you followed the first row that matches.
-   - You opened this skill while following a step of another skill (that step names `clear-coding:verification-before-completion`, for example finishing step 2 or test-driven-development step 9): write the Output block yourself, from steps 4 and 5 only, with `Next: back to clear-coding:<that skill> step <that step's number>`. Skip step 8. Never run `work.py report` here: only the skill that the user or the skill table started prints a report. Then, in the same turn, go back to that skill at its next step and give it the `Checks run` lines. Do that step right away: the `Next: back to ...` line is never the last line of your turn.
-   - Otherwise (the user asked for this check, or the skill table in `core.md` sent you here): go to step 8.
-8. Only when step 7 sent you to this step: print the report and reply with it. Run `python3 "${CLAUDE_PLUGIN_ROOT}/scripts/work.py" report verification-before-completion`. Your reply is the lines it printed between its first and last lines (the two `==` lines), with every `<...>` filled in from steps 4-6, and nothing before or after them. Done when: your reply starts with `Result:`, no `<...>` is left, and the report command was the last command you ran.
+7. Report. Use the first row that matches. Done when: you followed it.
+   - You opened this skill while following a step of another skill (that step names `clear-coding:verification-before-completion`, for example finishing step 2 or test-driven-development step 9): write the Output block yourself, from steps 4 and 5 only, with `Next: back to clear-coding:<that skill> step <that step's number>`. Never run `work.py report` here: only the skill that the user or the skill table started prints a report. Then, in the same turn, go back to that skill at its next step and give it the `Checks run` lines. Do that step right away: the `Next: back to ...` line is never the last line of your turn.
+   - Otherwise (the user asked for this check, or the skill table in `core.md` sent you here): run `python3 "${CLAUDE_PLUGIN_ROOT}/scripts/work.py" report verification-before-completion`. Your reply is the lines it printed between its first and last lines (the two `==` lines), with every `<...>` filled in from steps 4-6, and nothing before or after them. Your reply starts with `Result:`, no `<...>` is left, and the report command was the last command you ran.
    - If anything failed, was not run or is not proven, the `Result:` line says that first, in plain words. Example: `Not everything passes: 1 of 48 tests fails (exports CSV with commas).`
    - A claim with no passing proof is listed as `not proven: <claim>`. Never soften it ("should work", "looks fine", "almost all pass").
 
@@ -89,7 +88,7 @@ Ask one question, say what you checked, and end the message with the `Next:` lin
 
 ## Output
 
-The report, written every time, even when every check failed. Step 8 prints it with `work.py report`: it is your final reply. If a step of another skill sent you here, write it yourself in step 7 and go on with that skill.
+The report, written every time, even when every check failed. Step 7 prints it with `work.py report`: it is your final reply. If a step of another skill sent you here, write it yourself in step 7 and go on with that skill.
 
 ```
 Result: <one plain sentence. Anything failed, not run or not proven comes first.>

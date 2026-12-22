@@ -43,7 +43,7 @@ A subagent is a helper model you start with a tool call. It sees only the brief 
 4. Form groups. Problems with the verdict "same group" share a group, and groups join: P1 with P2 and P2 with P3 make one group of three. Every other problem is a group of its own. Done when: each problem is in exactly one group, and no source file belongs to two groups.
    - If there is only one group: do not dispatch. Fix it yourself with `clear-coding:systematic-debugging`, then do steps 8 and 10.
 5. Write one brief per group from the template below. Allowed files are that group's source files from step 2. Done when: every field is filled, no `<...>` placeholder is left (write the real absolute path, not `<repo>`), and no file is in the Allowed files of two briefs.
-6. Send all briefs in one message: one subagent tool call per brief, side by side in the same reply, each with `run_in_background` set to false when the tool has that option. In Claude Code the subagent tool is named `Agent` or `Task`. Done when: every brief has a reply, or is marked `rejected: no reply`.
+6. Send all briefs in one message: one subagent tool call per brief, side by side in the same reply, each with `run_in_background: false` when the tool has that option. In Claude Code the subagent tool is named `Agent` or `Task`. Done when: every brief has a reply, or is marked `rejected: no reply`.
    - Before you send: the step 2 list and the step 3 table must already be in your reply text. If they are not, write them first.
    - Never send one brief, wait for its result, and then send the next.
    - If only some calls went out: send all the missing ones in your next message, and repeat until every brief was sent. This is the only case where briefs go out in more than one message. If a reply came back empty: send that brief again, once.
@@ -59,7 +59,7 @@ A subagent is a helper model you start with a tool call. It sees only the brief 
 8. Run the proof yourself: every brief's Verify command, then the full test command. Do this even if every reply says the tests pass. Done when: you have the real output of each run and know which tests fail now.
 9. Fix what is left. Look at every rejected result, every problem that still fails, and every test that fails now but passed in step 1. Use the traceback or the rejected change to find which group's Allowed files it points to. Done when: the full test command passes, or each remaining failure is marked blocked or TEST_SUSPECT.
    - If a reply says TEST_SUSPECT: do not retry that group. Go to "Stop and ask".
-   - If the failure is inside one group's Allowed files: send a new subagent with the same brief, and put the failure output in "Previous attempt". Send all retries of a round in one message, also with `run_in_background` set to false.
+   - If the failure is inside one group's Allowed files: send a new subagent with the same brief, and put the failure output in "Previous attempt". Send all retries of a round in one message, also with `run_in_background: false`.
    - If the failure touches the files of two groups: those groups were not independent. Fix it yourself with `clear-coding:systematic-debugging`.
    - If a reply says NEEDS_FILE: if no other brief has that file, add it to this brief and retry. If another brief has it, fix it yourself after that group is accepted.
    - A group gets at most 2 attempts in total. After that, mark it blocked with its last error.

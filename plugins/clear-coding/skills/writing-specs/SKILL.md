@@ -32,7 +32,7 @@ This skill sits between `clear-coding:brainstorming` and `clear-coding:writing-p
 | Section | What to write |
 |---|---|
 | Goal | 1-2 sentences: what is true when this is done, and for whom. |
-| Requirements | One line each: `- R1: ...`, `- R2: ...`. Each is one sentence a person can answer with yes or no. Use exact names and values: command, file, function, field, column, message, limit. One behaviour per requirement. |
+| Requirements | One line each: `- R1: ...`, `- R2: ...`. Each is one sentence a person can answer with yes or no. Use exact names and values: command, file, function, field, column, message, limit. One behaviour per requirement. When one agreed item becomes two requirements, both carry its condition. |
 | Out of scope | One bullet per thing this work will not do. `Nothing excluded.` if there is none. |
 | Design | The approach in plain words. Name every file to change by its exact path. Mark a file that does not exist yet with `(new)`. |
 | Decisions | One bullet per choice: `Chose X over Y because Z.` |
@@ -59,7 +59,7 @@ This skill sits between `clear-coding:brainstorming` and `clear-coding:writing-p
    - If it prints `ERROR:`: stop and ask (see "Stop and ask").
    - If `spec_review` is `off`: go to step 11. The review line of the approval message is `Review: off`.
    - People change these settings in the control bar (above the prompt in the CLI and desktop app), with `/clear-coding-settings` (shows the same buttons on every surface, VS Code included), or with `work.py settings set`. Never change them yourself unless the user asks.
-9. Run one review round. Open `${CLAUDE_SKILL_DIR}/review-consistency.md` and `${CLAUDE_SKILL_DIR}/review-clarity.md` and fill each prompt as that file says. Then act on `spec_review`. Start each reviewer with `run_in_background` set to false when the tool has that option. Done when: each reviewer of this round replied, you did step 10 for its findings, and you wrote the line `Round <r>: <a> applied, <d> dropped`.
+9. Run one review round. Open `${CLAUDE_SKILL_DIR}/review-consistency.md` and `${CLAUDE_SKILL_DIR}/review-clarity.md` and fill each prompt as that file says. Then act on `spec_review`. Start each reviewer with `run_in_background: false` when the tool has that option. Done when: each reviewer of this round replied, you did step 10 for its findings, and you wrote the line `Round <r>: <a> applied, <d> dropped`.
 
    | Case | Do |
    |---|---|
@@ -74,7 +74,7 @@ This skill sits between `clear-coding:brainstorming` and `clear-coding:writing-p
 
     | Finding | Do |
     |---|---|
-    | `changes meaning: yes` | If its section is Design or Acceptance checks: those lines follow the requirements, so never ask; go on with the rows below as if it said `changes meaning: no`. Otherwise never apply it: stop and ask only if it shows two lines of Requirements, Out of scope or Decisions that cannot both be true, or a requirement that cannot be tested as written, and drop it in every other case. |
+    | `changes meaning: yes` | If its section is Design or Acceptance checks: those lines follow the requirements, so never ask; go on with the rows below as if it said `changes meaning: no`. Otherwise never apply it: if the handoff or the user's message already says which line is right, correct the spec to match without asking; else stop and ask only if it shows two lines of Requirements, Out of scope or Decisions that cannot both be true, or a requirement that cannot be tested as written, and drop it in every other case. |
     | It adds or deletes a line in the Requirements, Out of scope or Decisions section | Treat it as `changes meaning: yes` (row above). |
     | `parallel` mode only: it changes the same line as a C finding you applied in this round | Drop it. Consistency wins. |
     | Its replacement adds a number, name, path or command that is not already in `<spec>` or the decisions of the reviewer prompts | Drop it. |
@@ -96,7 +96,7 @@ This skill sits between `clear-coding:brainstorming` and `clear-coding:writing-p
 
    "Looks good" is not an approval: it does not say whether to run the plan or only write it.
 
-14. Apply the change. Edit the line the user named, then every other line that states the same fact: Design, Decisions, Acceptance checks. Change each line with its own Edit call, never with Write. If the change replaces a choice, add `Chose <new> over <old> because the user asked.` to Decisions. Change nothing the user did not ask for. Done when: for each old phrase, `grep -n -i -F "<old phrase>" <spec>` prints nothing (exit code 1 is expected then), or only that new Decisions bullet.
+14. Apply the change. Edit the line the user named, then every other line that states the same fact: Design, Decisions, Acceptance checks. Change each line with its own Edit call, never with Write. If the change replaces a choice, add `Chose <new> over <old> because the user asked.` to Decisions. Change nothing the user did not ask for. The acceptance check of a changed requirement must fail with the old value: if it would still pass, add the new value to it. Done when: for each old phrase, `grep -n -i -F "<old phrase>" <spec>` prints nothing (exit code 1 is expected then), or only that new Decisions bullet.
     - Grep whole old phrases as they were written, not a fragment that also sits inside other words: `30 days`, not `30` (it also matches `300`).
     - If the change is unclear or conflicts with another requirement: ask one question first (see "Stop and ask").
     - Then do step 7, step 8 (a `work.py settings` run anywhere in this turn before the reviewers counts), one review round (step 9, ending with the line `Round 1: <a> applied, <d> dropped`; none if `spec_review` is `off`), step 11 and step 12. Fill the `Changed:` line of the approval message.

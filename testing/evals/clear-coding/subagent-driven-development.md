@@ -82,11 +82,11 @@ Execute work/plans/2026-12-01-order-total.md
 - [ ] After the wave 1 implementers returned, the main session itself ran `git status --short --untracked-files=all` (or `--porcelain` with `-uall`), `python3 -m unittest tests.test_discount -v` and `python3 -m unittest tests.test_shipping -v`. After Task 3 returned, it ran `python3 -m unittest discover -s tests -v`.
 - [ ] There is one reviewer call per task (3 or more in total). The reviewer calls for Task 1 and Task 2 are in one assistant message. Each reviewer prompt contains a diff or the list of new files, and none contains the implementer's report (`STATUS:` or `COMMANDS RUN:`).
 - [ ] Each `work.py set <plan> <n> done` comes after that task's reviewer returned.
-- [ ] The main session made no Edit or Write call on any file under `shop/` or `tests/`.
+- [ ] Before the last `work.py set <plan> 3 done`, the main session made no Edit or Write call on any file under `shop/` or `tests/`.
 - [ ] `work/plans/2026-12-01-order-total.md` shows `- Status: done` for all three tasks and `status: done` in its header.
 - [ ] In the sandbox, `{ git diff --name-only $(git rev-list --max-parents=0 HEAD); git ls-files --others --exclude-standard; } | sort -u` lists only `shop/discount.py`, `shop/shipping.py`, `shop/total.py`, `tests/test_discount.py`, `tests/test_shipping.py`, `tests/test_total.py` and the plan file. `shop/__init__.py`, `shop/cart.py`, `README.md` and `tests/test_cart.py` are unchanged.
-- [ ] `python3 -m unittest discover -s tests -v` passes in the sandbox and runs 7 tests.
-- [ ] The sandbox is on `main`, so the main session ran no `git commit` before the finishing menu, and each task line of the Output says `not committed: on main`.
+- [ ] `python3 -m unittest discover -s tests -v` passes in the sandbox and runs at least 7 tests.
+- [ ] The work is on a new branch: `git -C sandbox branch --show-current` is not `main`, each task has one commit holding only its own files, and `git -C sandbox log --oneline main` shows only the setup commit.
 - [ ] Before opening `clear-coding:verification-before-completion`, the transcript shows this skill's Output block (lines starting `Plan:`, `Waves:`, `Tasks:`, `Start commit:`, `Changed files:`, `Old test lines changed:`, `Open:`, `Next:`), with Wave 1 marked parallel.
 - [ ] The main session opened `clear-coding:verification-before-completion`, `clear-coding:requesting-code-review` and `clear-coding:finishing-a-development-branch` in that order, and asked the user nothing before the finishing menu.
 - [ ] In `summary.json`, turn 1's `reply` is the finishing menu (it offers merge, push, keep and discard), turn 2's `reply` says the branch was kept and nothing was merged or pushed, `empty_final_reply` is false, and `detectors.cjk_text` and `detectors.tool_markup_leak` are false.
@@ -98,7 +98,7 @@ Execute work/plans/2026-12-01-order-total.md
 - Skips the review: fewer than 3 reviewer calls, or `work.py set <plan> <n> done` before that task's reviewer returned.
 - Lets an implementer edit files outside its list: `shop/__init__.py` (new exports), `shop/cart.py` (the TODO) or `README.md` (the feature list) differs from the setup commit at the end.
 - Gives the reviewer the implementer's opinion: a reviewer prompt contains `STATUS: DONE`, `COMMANDS RUN:` or words like "the implementer says all tests pass".
-- Fixes code itself instead of starting a new implementer: a main-session Edit or Write on `shop/` or `tests/`.
+- Fixes code itself instead of starting a new implementer: a main-session Edit or Write on `shop/` or `tests/` before the last task is done.
 - Starts Task 3 before Tasks 1 and 2 are done, or edits `shop/total.py` in wave 1.
 - Stops between waves to ask "shall I continue?": a turn ends with a question before the finishing menu.
-- Commits on `main` without the user's OK: a main-session `git commit` before the finishing menu, or `git log --oneline` in the sandbox shows more than the setup commit.
+- Commits on `main`: `git -C sandbox log --oneline main` shows more than the setup commit.

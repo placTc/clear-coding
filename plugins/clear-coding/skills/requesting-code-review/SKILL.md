@@ -58,7 +58,7 @@ A subagent is a helper model you start with a tool call (in Claude Code: `Task` 
 4. Write the brief. Read `${CLAUDE_SKILL_DIR}/reviewer-prompt.md`, copy its brief and fill every slot. Done when: no `<...>` slot is left, and the brief has no text other than the template and the slot values.
    - Never add an opinion or a claim about the change: not yours, not the user's, not one from a commit message. No "it is fine", "small change", "tests pass", "already checked", and no summary of what the change does. A reviewer who is told the code is fine looks for less.
 
-5. Send the brief to one reviewer subagent, as its whole prompt, with `run_in_background` set to false when the tool has that option. Done when: the reviewer's reply is in a tool result.
+5. Send the brief to one reviewer subagent, as its whole prompt, with `run_in_background: false` when the tool has that option. Done when: the reviewer's reply is in a tool result.
    - If you have no subagent tool: review it yourself in a fresh pass. Run the diff command again and read its output and the requirement files now; do not rely on what you remember. Work through the brief's "How to review" list item by item, and write your reply in the brief's reply format. In the Output, write `Reviewer: self-review (no subagent tool)`.
 
 6. Check the reply, then run `git status --short` again. Done when: every check below passes, or you did the self-review from step 5.

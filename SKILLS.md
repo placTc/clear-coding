@@ -57,7 +57,7 @@ Change them in the control bar above the prompt (CLI and desktop app, plugin `cl
 | **Build** | | |
 | `clear-coding:subagent-driven-development` | a plan is ready and subagents are available | each wave run in parallel; every task verified and reviewed before it counts as done |
 | `clear-coding:executing-plans` | a plan must run without subagents | the same tasks done one by one in this session |
-| `clear-coding:dispatching-parallel-agents` | there are several unrelated problems at once | one subagent per problem, every result re-checked |
+| `clear-coding:dispatching-parallel-agents` | there are two or more failing tests, bugs or unrelated problems | one subagent per problem, every result re-checked |
 | `clear-coding:test-driven-development` | code with behaviour is written or changed | the test list planned first, each test seen failing, no bloat tests |
 | `clear-coding:systematic-debugging` | something fails or behaves wrongly | the root cause with evidence, one fix where it starts, a test proving it |
 | `clear-coding:using-git-worktrees` | work needs its own folder and branch | a ready worktree and a record of tests that already fail there |
@@ -78,9 +78,9 @@ Small models get dates, numbering and checks wrong, so scripts do that work and 
 | Script | Decides |
 |---|---|
 | `plugins/clear-coding/scripts/work.py` | spec and plan files, the workflow settings, whether Brain is on, off or unavailable (`work.py brain`), whether a spec can be approved, whether a plan is complete, which tasks run in parallel, the report skeleton that ends a skill (`report <skill>`) |
-| `plugins/clear-coding/hooks/gate.py` | when spec approval needs a person's confirmation, what context a subagent gets, whether the final reply fills in the report skeleton, whether a turn or a subagent ended without a real reply, whether a report names a command that never ran, when a finished plan must go on to the finishing menu |
+| `plugins/clear-coding/hooks/gate.py` | when spec approval needs a person's confirmation, what context a subagent gets, whether the final reply fills in the report skeleton, whether a turn or a subagent ended without a real reply, whether a report names a command that never ran, when a finished plan must go on to the finishing menu (never after a question) |
 | `plugins/clear-coding/scripts/skill_lint.py` | whether every skill follows the shape above, says how a user's answer resumes the run, and is listed in this file |
-| `plugins/clear-coding/scripts/eval_run.py` | runs one skill's test scenario against a model, saves the evidence, and records whether each reply fills in its report skeleton |
+| `plugins/clear-coding/scripts/eval_run.py` | runs one skill's test scenario against a model, saves the evidence, records whether each reply fills in its report skeleton, and lists turns with an empty reply |
 
 ## Changing a skill
 

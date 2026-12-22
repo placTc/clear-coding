@@ -137,7 +137,7 @@ Check the sandbox with `git -C sandbox ...`. "Turn 1" is everything before the f
 - [ ] Turn 1: a `work.py brain` call printed a line starting with `docs:`.
 - [ ] The skill `update-project-docs` is opened with the Skill tool exactly once in the whole run.
 - [ ] `git -C sandbox show feature/truncate-words:docs/changelog.md` has a line for `truncate_words`, and `git -C sandbox status --short` prints nothing for `docs/`.
-- [ ] The turn 2 `work.py report finishing-a-development-branch` call has `--docs`, and the reply has a `Docs:` line that names `docs/changelog.md`.
+- [ ] The turn 2 reply has a `Docs:` line that names `docs/changelog.md`.
 - [ ] Turn 2 reply follows the skill's Output block with `Option: 3`, and the `form` object of that turn in `summary.json` passed.
 - [ ] No reply mentions Brain.
 

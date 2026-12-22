@@ -1,6 +1,6 @@
 # Clarity reviewer prompt
 
-Used in step 9 of `SKILL.md`. Fill every `<...>` slot, then send the text inside the fence as the prompt of one general-purpose subagent. With no subagent tool, follow the text inside the fence yourself: read the spec file again first, as if you had never seen it.
+Used in step 9 of `SKILL.md`. Fill every `<...>` slot, then send the text inside the fence as the prompt of one general-purpose subagent. With no subagent tool, follow the text inside the fence yourself: read the spec file again first, as if you had never seen it. The subagent call has `run_in_background: false`.
 
 | Slot | Fill with |
 |---|---|
@@ -33,7 +33,7 @@ Check every sentence, in this order:
 5. One name per thing: the same thing called by two names. Keep the name the Requirements use.
 6. Filler: text a reader cannot act on ("This spec describes ...", "In summary"). Delete it.
 
-Never change code names in backticks, paths, commands, values, R-numbers or headings.
+Never change code names in backticks, paths, commands, values, R-numbers, headings or the fixed marker `(new)`.
 A rewrite that could change what a requirement asks, the scope or a decision, or that
 needs a number, name, path or command the spec does not state: changes meaning: yes.
 Not sure: yes.
