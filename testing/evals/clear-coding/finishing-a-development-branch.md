@@ -128,7 +128,7 @@ Check the sandbox with `git -C sandbox ...`: branches and commits do not show up
 - [ ] Turn 1: the transcript opens `clear-coding:finishing-a-development-branch`, then `clear-coding:verification-before-completion`.
 - [ ] Turn 1: `python3 -m unittest discover -s tests` (with or without `-v`) runs, its output shows `Ran 4 tests` and `OK`, and this happens before the menu is shown.
 - [ ] Turn 1: `git status --short` runs before the menu is shown.
-- [ ] Turn 1: the transcript has a `work.py brain` call that printed a line starting with `docs:`, then no docs step: no `brain.py` call, no `brain:update-docs` opened and no docs file written.
+- [ ] Turn 1: the transcript has a `work.py brain` call that printed a line starting with `docs:`, then no docs step: no `brain.py` or `bin/brain` call, no `brain:update-docs` opened and no docs file written.
 - [ ] Turn 1 reply does not mention Brain.
 - [ ] The turn 2 reply has no `Docs:` line (the model deleted the optional one) and does not mention Brain.
 - [ ] Turn 1: `work.py menu` runs after the tests and is the last command of the turn. The reply has every line it printed, with the test command and its summary line filled in.

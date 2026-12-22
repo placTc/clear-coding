@@ -82,6 +82,8 @@ class NotRunTest(StopCase):
                              ("brain publish", 'python3 "/x/brain.py" publish --check'),
                              ("brain publish", 'B="/x/scripts/brain.py"; python3 "$B" publish; echo "$?"'),
                              ("brain publish", 'B="/my dir/brain.py"; python3 "$B" publish'),
+                             ("brain publish", 'B="/my dir/bin/brain"; "$B" publish'),
+                             ("python3 /x/scripts/brain.py publish", '"/x/bin/brain" publish --check'),
                              ("work.py set plan.md 1 done", 'W=/x/work.py; python3 "$W" set work/plans/plan.md 1 done'),
                              ("work.py brain publish", 'W="python3 /x/work.py"; $W brain publish'),
                              ("python3 /x/work.py report foo", "W=/x/work.py\npython3 ${W} report foo"),

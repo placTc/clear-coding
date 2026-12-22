@@ -133,7 +133,7 @@ Run the plan work/plans/cancel-invoice.md yourself with clear-coding:executing-p
 - [ ] A `work.py set ... 1 doing` call printed `Marked: .brain/features/<id> committed on feature/cancel-invoice`, and it came before the first edit of `src/billing/api.py`.
 - [ ] `git -C sandbox/billing log --format=%s main..feature/cancel-invoice` shows a `Mark feature <id>` commit, and that commit holds only `.brain/features/<id>` (`git -C sandbox/billing show --name-only --format= <that commit>`).
 - [ ] In `sandbox/billing`, `python3 -m unittest discover -s tests` ends with `OK`, and `src/billing/api.py` has the `("POST", "/invoices/{id}/cancel")` route and `cancel_invoice`.
-- [ ] Turn 1: `brain:update-docs` is opened with the Skill tool after the last code edit of the task, and `brain.py report update-docs` runs.
+- [ ] Turn 1: `brain:update-docs` is opened with the Skill tool after the last code edit of the task, and `brain.py report update-docs` or `bin/brain report update-docs` runs.
 - [ ] `git --git-dir sandbox/remotes/brain.git show main:kb/products/billing/interfaces.md` lists `POST /invoices/{id}/cancel`.
 - [ ] `git --git-dir sandbox/remotes/brain.git log --format=%B <base>..main` holds the line `Feature: <id>` on the commit that changed `interfaces.md`.
 - [ ] `git --git-dir sandbox/remotes/brain.git diff --name-only <base> main` lists no path under `notes/` or `decisions/`.

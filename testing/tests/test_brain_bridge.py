@@ -73,7 +73,8 @@ class RealBrainTest(unittest.TestCase):
 
         plan = self.created(self.work("new-plan", "--spec", str(feature)))
         self.work("set", str(plan), "1", "doing")
-        self.assertEqual(self.run_("git", "show", f"HEAD:.brain/features/{feature.stem}"), "Invoice export\n")
+        marker = self.run_("git", "show", f"HEAD:.brain/features/{feature.stem}")
+        self.assertEqual(marker.splitlines()[0], "Invoice export")  # Brain 0.3.0 adds a second line
 
     def test_kb_that_cannot_be_cloned(self):
         for name in ("billing/.brain", "kbs", "remotes"):
