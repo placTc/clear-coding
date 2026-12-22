@@ -20,6 +20,7 @@ Two plugins:
 | `plugins/clear-coding/scripts/` | `work.py` (spec and plan files, settings, checks, the Brain state: `work.py brain`), `skill_lint.py` (skill shape), `eval_run.py` (runs an eval against a model). |
 | `plugins/clear-coding/templates/` | Spec and plan templates. |
 | `plugins/clear-coding/reference/workflow.md` | How the skills hand work to each other. |
+| `plugins/clear-coding/reference/docs-step.md` | How a docs step follows the project's own docs instructions when Brain is off. |
 | `plugins/clear-coding/reference/target-model.md` | The only model-specific file: which model we target and its known failure modes. |
 | `plugins/clear-coding-bar/` | The control bar: `hooks/register.tsx` and its tests in `tests/`. |
 | `testing/` | Unit tests, skill evals and their fixtures, and the real-world trial. See [testing/README.md](testing/README.md). |
@@ -79,10 +80,21 @@ What each one does: [SKILLS.md](SKILLS.md#settings). Change them with the contro
 clear-coding works alone. Before each Brain step, a skill runs `work.py brain`, which prints one of three states:
 
 - `brain: on`: the Brain plugin (your team's mirror `your-group/brain`) is loaded in this session, and the repo is a Brain product whose KB is on this machine (Brain clones a missing KB first). The Brain steps run: product context first, doc updates before finishing, ADRs for lasting decisions. clear-coding also runs Brain's commands: the spec is a Brain feature in `.brain/kb`, approved with Brain's `accept` (a person confirms it), and finishing publishes the KB edits before options 1 and 2 remove a worktree, and keeps the worktree when publish fails; on discard it does not publish, and while `.brain/kb` holds unpublished edits it keeps the worktree and asks you to run `brain discard-edits` (or `brain publish`) first.
-- `brain: off`: the plugin is not loaded, the repo has no Brain settings, or it is the KB repo. The Brain steps are skipped without a word. A `brain` command on `PATH` alone does not turn Brain on. Finishing keeps a worktree that has a `.brain/kb` folder, because nothing can check it for unpublished edits.
+- `docs: follow this project's own docs instructions; ...` (Brain is off): the plugin is not loaded, the repo has no Brain settings, or it is the KB repo. The docs steps follow [your own docs instructions](#your-own-docs), if you have any, and Brain is not mentioned. A `brain` command on `PATH` alone does not turn Brain on. Finishing keeps a worktree that has a `.brain/kb` folder, because nothing can check it for unpublished edits.
 - `brain: unavailable. ...`: Brain is on for this repo but cannot be used, for example its KB cannot be cloned. The line gives Brain's reason and fix. It is shown once, the Brain steps are skipped and the rest of the work goes on; a new spec goes to `work/specs/` with the `brain new-feature` command that moves it into the KB later. Finishing keeps a worktree that has a `.brain/kb` folder, because nothing can check it for unpublished edits.
 
 clear-coding runs only the `bin/brain` that `work.py brain` found: a folder on `PATH` (symlinks resolved) that is the `bin/` of a plugin whose `.claude-plugin/plugin.json` names `brain`. Beyond that `name`, it reads none of Brain's files.
+
+## Your own docs
+
+Without Brain, clear-coding reads, updates and records docs the way your project says: with a docs skill in the session (another plugin's, or one in `.claude/skills/`), or with a rule in `AGENTS.md` or `CLAUDE.md`, for example:
+
+```
+## Docs
+When a change alters behaviour, update `docs/behaviour.md` in the same branch.
+```
+
+The changed docs go in the same commit and review as the code, and the finishing report's `Docs:` line says what was updated. With neither, the docs steps are skipped. The full rule is in [docs-step.md](plugins/clear-coding/reference/docs-step.md).
 
 ## Use a different model
 

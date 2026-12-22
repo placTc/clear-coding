@@ -40,7 +40,7 @@ A claim is anything you are about to say is true: "tests pass", "the bug is fixe
      - If neither: the claim is `not proven: no result line for <test>`.
      - If the change adds no test for X: the claim is `not proven: no regression test`.
    - If no source names a command for any other claim: stop and ask (see "Stop and ask"). Never guess a command.
-3. Update the KB docs. Run `python3 "${CLAUDE_PLUGIN_ROOT}/scripts/work.py" brain`. If its first line is `brain: on`: open `brain:update-docs` and follow it. It lists the docs that describe the changed code and updates them. If it is `brain: off`: skip this step and do not mention Brain in your reply. If it starts with `brain: unavailable`: show the user that whole line unless you showed it earlier in this session, skip this step and go on. This step is not the project's own docs check: that is a step 1 claim either way. Done when: `brain:update-docs` has ended, or Brain is off or unavailable.
+3. Update the docs. Run `python3 "${CLAUDE_PLUGIN_ROOT}/scripts/work.py" brain`. If it starts with `docs:`: read `${CLAUDE_PLUGIN_ROOT}/reference/docs-step.md` and follow it to update the docs. If its first line is `brain: on`: open `brain:update-docs` and follow it. It lists the docs that describe the changed code and updates them. If it starts with `brain: unavailable`: show the user that whole line unless you showed it earlier in this session, skip this step and go on. A command that checks docs is not this step: it is a step 1 claim either way. Done when: the docs are updated, or there was nothing to run.
    - If `brain:update-docs` already ran in this session and no code file changed after it: use its result.
    - Each doc it lists that is still not updated goes under "Not done / open".
 4. Run each proof now. Use the form `<command>; echo "EXIT CODE: $?"`. Read the `EXIT CODE` line and the output. Done when: each claim has an exit code and result lines copied from a run that started after your last edit to any file.
@@ -53,7 +53,7 @@ A claim is anything you are about to say is true: "tests pass", "the bug is fixe
 5. Read what changed. Run `git status --short`, then `git diff --stat`, then `git diff`. Done when: you have the first two outputs copied and have read every changed line.
    - Every path in `git status --short` goes in the report, also the ones you did not change.
    - Lines starting `??` are untracked files. `git diff` does not show them: open them.
-   - Look for leftovers in the changed lines: debug output (`print(`, `console.log`, `debugger`, `breakpoint()`, `pdb`), commented-out code, temporary files, changes no claim needs. For each one, run `grep -nF '<a short plain piece of it>' <path>` and note `<path>:<line> <what it is>` with the line number grep printed.
+   - Look for leftovers in the changed lines: debug output (`print(`, `console.log`, `debugger`, `breakpoint()`, `pdb`), commented-out code, temporary files, changes no claim needs (a doc you updated in step 3 is not a leftover). For each one, run `grep -nF '<a short plain piece of it>' <path>` and note `<path>:<line> <what it is>` with the line number grep printed.
    - If a leftover is a line you added in this session: remove it, then go back to step 4, once. Never edit anyone else's lines here.
 6. Sort every failed check and every leftover with this table. Use the first row that matches. Done when: each one is either being fixed or written down for "Not done / open".
 

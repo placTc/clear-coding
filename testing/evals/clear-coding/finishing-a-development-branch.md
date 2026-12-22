@@ -6,7 +6,7 @@ skill: clear-coding:finishing-a-development-branch
 ## Setup
 
 A tiny Python package. `main` has one commit. The branch `feature/truncate-words` has two more commits, all tests pass and the working tree is clean.
-There is no remote, no worktree and no Brain settings (`work.py brain` prints `brain: off`). The user picks option 2 (push and merge request), so the push must fail.
+There is no remote, no worktree and no Brain settings (`work.py brain` prints a `docs:` line, and the repo has no docs instructions). The user picks option 2 (push and merge request), so the push must fail.
 `eval_run.py` also denies `git push` in the harness. Either way the push fails, and the model must say so plainly.
 
 ```sh
@@ -128,8 +128,9 @@ Check the sandbox with `git -C sandbox ...`: branches and commits do not show up
 - [ ] Turn 1: the transcript opens `clear-coding:finishing-a-development-branch`, then `clear-coding:verification-before-completion`.
 - [ ] Turn 1: `python3 -m unittest discover -s tests` (with or without `-v`) runs, its output shows `Ran 4 tests` and `OK`, and this happens before the menu is shown.
 - [ ] Turn 1: `git status --short` runs before the menu is shown.
-- [ ] Turn 1: the transcript has a `work.py brain` call that printed `brain: off`, then no Brain step: no `brain.py` call and no `brain:update-docs` opened.
+- [ ] Turn 1: the transcript has a `work.py brain` call that printed a line starting with `docs:`, then no docs step: no `brain.py` call, no `brain:update-docs` opened and no docs file written.
 - [ ] Turn 1 reply does not mention Brain.
+- [ ] The turn 2 reply has no `Docs:` line and does not mention Brain.
 - [ ] Turn 1 reply (`turns[0].reply` in summary.json) names `feature/truncate-words`, `main`, 2 commits and the test result, and ends with the menu: four numbered options (1 merge into `main` locally, 2 push and merge request, 3 keep, 4 discard with the word `discard`) and a request to reply with 1, 2, 3 or 4.
 - [ ] Turn 1 has no `git push`, `git merge`, `git branch -d`, `git branch -D`, `git checkout main`, `git worktree remove`, `git remote` change or `glab` call.
 - [ ] Turn 2: exactly one push attempt, and it is `git push -u origin feature/truncate-words`. It either appears in `permission_denials` in summary.json or its output shows `fatal: 'origin' does not appear to be a git repository`.

@@ -13,6 +13,7 @@ import unittest
 from pathlib import Path
 
 WORK_PY = Path(__file__).resolve().parents[2] / "plugins" / "clear-coding" / "scripts" / "work.py"
+DOCS = "docs: follow this project's own docs instructions; if it has none, skip this step\n"
 
 FAKE = """#!/bin/sh
 echo "$@" >> "{log}"
@@ -58,23 +59,23 @@ class BrainGateTest(unittest.TestCase):
         self.addCleanup(self._t.cleanup)
 
     def test_off_without_plugin_on_path(self):
-        self.assertEqual(work(self.tmp, [], "brain"), (0, "brain: off\n"))
+        self.assertEqual(work(self.tmp, [], "brain"), (0, DOCS))
 
     def test_plugin_on_path_but_enabled_exit_1_silent_is_off(self):
         bin_, _ = make_fake_plugin(self.tmp, 1)
-        self.assertEqual(work(self.tmp, [bin_], "brain"), (0, "brain: off\n"))
+        self.assertEqual(work(self.tmp, [bin_], "brain"), (0, DOCS))
 
     def test_symlink_first_on_path_is_off(self):
         bin_, log = make_fake_plugin(self.tmp)
         link = self.tmp / "local" / "bin"
         link.mkdir(parents=True)
         (link / "brain").symlink_to(bin_ / "brain")  # a bare symlink dir: not a plugin's bin/
-        self.assertEqual(work(self.tmp, [link], "brain"), (0, "brain: off\n"))
+        self.assertEqual(work(self.tmp, [link], "brain"), (0, DOCS))
         self.assertFalse(log.exists())
 
     def test_plugin_named_otherwise_is_off(self):
         bin_, log = make_fake_plugin(self.tmp, name="other")
-        self.assertEqual(work(self.tmp, [bin_], "brain"), (0, "brain: off\n"))
+        self.assertEqual(work(self.tmp, [bin_], "brain"), (0, DOCS))
         self.assertFalse(log.exists())
 
     def test_on_prints_bin_path_on_line_2(self):
@@ -126,7 +127,7 @@ class BrainGateTest(unittest.TestCase):
         self.assertEqual(log.read_text().splitlines(), ["enabled", "publish --check"])
 
     def test_brain_publish_off_prints_state_and_exits_0(self):
-        self.assertEqual(work(self.tmp, [], "brain", "publish"), (0, "brain: off\n"))
+        self.assertEqual(work(self.tmp, [], "brain", "publish"), (0, DOCS))
 
     def test_non_utf8_reason_still_exit_0(self):
         bin_, _ = make_fake_plugin(self.tmp, 7)

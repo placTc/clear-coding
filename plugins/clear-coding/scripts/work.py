@@ -13,13 +13,14 @@ Settings live in work/settings.json (missing file or key = default):
 
 "work.py check-spec <spec>" runs approve-spec's checks without changing the file (run it after a review).
 
-"work.py brain" prints whether the Brain plugin is on, off or unavailable (always exit 0); "work.py brain publish
-[--check]" runs the found Brain's publish and relays its output and exit code.
+"work.py brain" prints whether the Brain plugin is on or unavailable, else one "docs:" line (always exit 0);
+"work.py brain publish [--check]" runs the found Brain's publish and relays its output and exit code.
 
 "work.py report <skill> [--plan <plan>] [--start <commit>]" (--start defaults to the plan's start_commit) prints a marker line, then the first fenced block under
 "## Output" in skills/<skill>/SKILL.md with the slots of SLOTS (below) filled from git, the plan and skill_lint.py,
 then an end line (REPORT_END). The model's reply is the lines between the marker and the end line with every other
-<...> filled in; hooks/gate.py checks that at Stop.
+<...> filled in; hooks/gate.py checks that at Stop. The finishing report has a "Docs:" slot when Brain is on or
+unavailable; without Brain only with --docs (the project's own docs instructions were followed).
 
 Exit codes: 0 ok, 1 error (read the message: it says what to fix), 2 wrong arguments.
 Every failure ends with the line "EXIT CODE: <n>".
@@ -683,8 +684,9 @@ def cmd_report(args):
         out.append(line)
     if args.skill == "finishing-a-development-branch":  # only here: brain_state() may clone the KB
         state = brain_state()[0]
-        if state != "off":
-            docs = "<one line from brain:update-docs>" if state == "on" else "brain: unavailable"
+        if state != "off" or args.docs:
+            docs = {"on": "<one line from brain:update-docs>", "unavailable": "brain: unavailable",
+                    "off": "<what you updated by the project's docs instructions>"}[state]
             out.insert(next(i for i, l in enumerate(out) if l.startswith("Tests:")) + 1, f"Docs: {docs}")
     print(MARKER.format(args.skill))
     print("\n".join(out))
@@ -732,7 +734,9 @@ def brain_state_lines(state, bin_, reason):
     if state == "unavailable":
         return [f"brain: unavailable. Brain is on for this project but cannot be used: {reason.rstrip('.')}. "
                 "Brain steps are skipped; the rest of the work goes on."]
-    return [f"brain: {state}"] + ([f"brain bin: {bin_}"] if state == "on" else [])
+    if state == "off":  # global-0012: a user without Brain never reads its name
+        return ["docs: follow this project's own docs instructions; if it has none, skip this step"]
+    return ["brain: on", f"brain bin: {bin_}"]
 
 
 def cmd_brain(args):
@@ -747,9 +751,9 @@ def cmd_brain(args):
 def main(argv=None):
     ap = argparse.ArgumentParser(prog="work.py", description=__doc__.split("\n\n")[0])
     sub = ap.add_subparsers(dest="cmd", required=True)
-    s = sub.add_parser("new-spec", help="create a spec: a Brain feature when Brain is on, else work/specs/<date>-<title>.md")
+    s = sub.add_parser("new-spec", help="create a spec file and print its path")
     s.add_argument("--title", required=True)
-    s = sub.add_parser("brain", help="print whether Brain is on, off or unavailable; 'brain publish [--check]' runs its publish")
+    s = sub.add_parser("brain", help="print how this project's docs steps run; 'brain publish [--check]' publishes them")
     s.add_argument("action", nargs="?", choices=["publish"])
     s.add_argument("--check", action="store_true")
     s = sub.add_parser("check-spec", help="run approve-spec's checks without changing the spec (after a review)")
@@ -774,6 +778,7 @@ def main(argv=None):
     s = sub.add_parser("report", help="print the skill's Output block with what a script can fill already filled; "
                        "your reply is those lines, every <...> filled in")
     s.add_argument("skill", help="the skill folder name, e.g. test-driven-development")
+    s.add_argument("--docs", action="store_true", help="finishing report: you followed the project's own docs instructions")
     s.add_argument("--plan", help="the plan file, for <plan> and <plan progress>")
     s.add_argument("--start", help="the commit the run started from (default: start_commit of --plan), for <start commit> and "
                    "<changed since start commit>")

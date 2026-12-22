@@ -91,8 +91,19 @@ Small models get dates, numbering and checks wrong, so scripts do that work and 
 
 Notes about one specific model go only in `plugins/clear-coding/reference/target-model.md`. Skills stay model-neutral, so the model can be swapped.
 
+## Your own docs, without Brain
+
+The docs steps also work with another docs plugin, a skill in `.claude/skills/`, or a rule in `AGENTS.md` or `CLAUDE.md`, for example:
+
+```
+## Docs
+When a change alters behaviour, update `docs/behaviour.md` in the same branch.
+```
+
+The changed docs are committed and reviewed with the code, and the finishing report's `Docs:` line names them. See [README.md](README.md#your-own-docs).
+
 ## With Brain (optional)
 
 Skip this if you do not use Brain.
 
-Some steps use Brain (your team's mirror `your-group/brain`): `brain:*` skills and Brain's commands. Before each one the skill runs `work.py brain`. On `brain: on` (the Brain plugin is loaded and the repo is a Brain product) the step runs; on `brain: off` it is skipped without a word; on `brain: unavailable` the skill shows Brain's reason and fix once, skips the step and goes on. With Brain on, `writing-specs` writes the spec as a Brain feature in `.brain/kb` instead of `work/specs/`, and Brain's `accept` approves it. See [README.md](README.md#brain-optional).
+Some steps use Brain (your team's mirror `your-group/brain`): `brain:*` skills and Brain's commands. Before each one the skill runs `work.py brain`. On `brain: on` (the Brain plugin is loaded and the repo is a Brain product) the step runs; on a `docs:` line (Brain is off) it follows your own docs instructions, or is skipped without a word; on `brain: unavailable` the skill shows Brain's reason and fix once, skips the step and goes on. With Brain on, `writing-specs` writes the spec as a Brain feature in `.brain/kb` instead of `work/specs/`, and Brain's `accept` approves it. See [README.md](README.md#brain-optional).
