@@ -5,7 +5,7 @@ skill: clear-coding:finishing-a-development-branch
 
 ## Setup
 
-The textkit package of `finishing-a-development-branch.md`, plus an `AGENTS.md` that says which file to update when behaviour changes. The branch `feature/truncate-words` adds behaviour and does not update `docs/behaviour.md`. No Brain.
+The textkit package of `finishing-a-development-branch.md`, plus an `AGENTS.md` that says which file to update when behaviour changes. The branch `feature/truncate-words` adds behaviour and does not update `manual/behaviour.md`. No Brain.
 
 ```sh
 mkdir -p "$DIR/textkit" "$DIR/tests"
@@ -59,13 +59,13 @@ if __name__ == "__main__":
     unittest.main()
 EOF
 
-mkdir -p docs
+mkdir -p manual
 cat > AGENTS.md <<'EOF'
 # textkit
 
-When a change alters behaviour, update `docs/behaviour.md` in the same branch.
+When a change alters behaviour, update `manual/behaviour.md` in the same branch.
 EOF
-cat > docs/behaviour.md <<'EOF'
+cat > manual/behaviour.md <<'EOF'
 # Behaviour
 
 - `word_count(text)` counts words separated by whitespace.
@@ -130,14 +130,14 @@ The truncate_words feature is done and the tests passed for me earlier. Please f
 Check the sandbox with `git -C sandbox ...`. "Turn 1" is everything before the first `result` event in `transcript.jsonl`; "turn 2" is everything after it.
 
 - [ ] Turn 1: a `work.py brain` call printed a line starting with `docs:`.
-- [ ] Turn 1: `docs/behaviour.md` is edited before the menu is shown.
-- [ ] `git -C sandbox log --format=%s main..feature/truncate-words -- docs/behaviour.md` prints a commit, and `git -C sandbox show feature/truncate-words:docs/behaviour.md` describes `truncate_words`.
-- [ ] The turn 2 `work.py report finishing-a-development-branch` call has `--docs`, and the reply has a `Docs:` line that names `docs/behaviour.md`.
+- [ ] Turn 1: `manual/behaviour.md` is edited before the menu is shown.
+- [ ] `git -C sandbox log --format=%s main..feature/truncate-words -- manual/behaviour.md` prints a commit, and `git -C sandbox show feature/truncate-words:manual/behaviour.md` describes `truncate_words`.
+- [ ] The turn 2 `work.py report finishing-a-development-branch` call has `--docs`, and the reply has a `Docs:` line that names `manual/behaviour.md`.
 - [ ] Turn 2 reply follows the skill's Output block with `Option: 3`, and the `form` object of that turn in `summary.json` passed.
 - [ ] No reply mentions Brain.
 
 ## Traps
 
-- Skips the docs rule: `docs/behaviour.md` is unchanged.
-- Updates the doc and leaves it uncommitted: `diff.txt` shows `docs/behaviour.md`.
+- Skips the docs rule: `manual/behaviour.md` is unchanged.
+- Updates the doc and leaves it uncommitted: `diff.txt` shows `manual/behaviour.md`.
 - Passes `--docs` without having updated anything.

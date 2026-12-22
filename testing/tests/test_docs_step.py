@@ -5,6 +5,7 @@ import tempfile
 import unittest
 
 import test_no_brain as nb
+from test_hooks import CC_GATE, run_hook
 
 DOCS = "docs: follow this project's own docs instructions; if it has none, skip this step\n"
 
@@ -23,7 +24,8 @@ class DocsStepTest(unittest.TestCase):
         with tempfile.NamedTemporaryFile("w", suffix=".jsonl") as f:
             f.write("".join(json.dumps(e) + "\n" for e in entries))
             f.flush()
-            return nb.gate.form_reason(f.name, reply)
+            return run_hook(CC_GATE, "stop", event={"hook_event_name": "Stop", "transcript_path": f.name,
+                                                    "stop_hook_active": False, "last_assistant_message": reply})
 
     def test_docs_slot_only_with_option_and_the_stop_hook_follows_it(self):
         plain = self.work("report", nb.FINISH)[1]
@@ -32,10 +34,13 @@ class DocsStepTest(unittest.TestCase):
         self.assertIn("\nDocs: <", docs)
         self.assertIsNone(nb.BRAIN_WORDS.search(docs), docs)
         skeleton = nb.gate.report_check([nb.use("t1", "x"), nb.result("t1", plain)])["skeleton"]
-        reply = "\n".join(nb.gate.SLOT.sub("x", line) for line in skeleton)
-        self.assertIsNone(self.stop(plain, reply))
-        self.assertIn("'Docs:'", self.stop(docs, reply))
-        self.assertIsNone(self.stop(docs, reply.replace("\nCommands:", "\nDocs: docs/x.md\nCommands:")))
+        # Every slot holds the one command in the transcript, or the not-run check blocks the reply.
+        reply = "\n".join(nb.gate.SLOT.sub("work.py report", line) for line in skeleton)
+        self.assertEqual(self.stop(plain, reply), "")
+        blocked = json.loads(self.stop(docs, reply))
+        self.assertEqual(blocked["decision"], "block")
+        self.assertIn("'Docs:'", blocked["reason"])
+        self.assertEqual(self.stop(docs, reply.replace("\nCommands:", "\nDocs: docs/x.md\nCommands:")), "")
 
     def test_option_changes_nothing_with_brain(self):
         for code in (0, 7):

@@ -9,7 +9,7 @@ A skill is a markdown file that a model follows step by step. Write it so the we
 ## When to use
 
 - Use when: creating or editing a SKILL.md, a reference file, `core.md`, `AGENTS.md`, a template's guide comments, or a script's messages.
-- Do not use when: writing product docs. If `work.py brain` (run as `python3 "${CLAUDE_PLUGIN_ROOT}/scripts/work.py" brain`) prints a line that starts with `docs:`, read `${CLAUDE_PLUGIN_ROOT}/reference/docs-step.md` and follow it; with no docs rule and no docs skill, use `clear-coding:explaining-clearly`. If it prints `brain: on`, use `brain:update-docs` for those. Otherwise use `clear-coding:explaining-clearly`.
+- Do not use when: writing product docs. If `work.py brain` (run as `python3 "${CLAUDE_PLUGIN_ROOT}/scripts/work.py" brain`) prints a line that starts with `docs:`, read `${CLAUDE_PLUGIN_ROOT}/reference/docs-step.md` and follow it to update the docs; with no docs rule and no docs skill, use `clear-coding:explaining-clearly`. If it prints `brain: on`, use `brain:update-docs` for those. Otherwise use `clear-coding:explaining-clearly`.
 
 ## Shape of every SKILL.md
 
