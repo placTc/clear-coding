@@ -1,6 +1,6 @@
 ---
 name: finishing-a-development-branch
-description: Use when work on a feature branch is done and the user wants to merge it, push it, open a merge request, keep it or throw it away, or when a plan run hands off at its end. The user gets proof that the tests pass, four fixed choices, and only the chosen one is done.
+description: Use when work on a feature branch is done and the user wants to merge it, push it, open a merge request, keep it or throw it away, or when a plan run hands off at its end. Not when the user asks for a review, even one that comes before a merge: that is clear-coding:requesting-code-review. The user gets proof that the tests pass, four fixed choices, and only the chosen one is done.
 ---
 # Finishing a development branch
 
@@ -20,6 +20,7 @@ This is the last skill of the chain in `${CLAUDE_PLUGIN_ROOT}/reference/workflow
 A worktree is a second checkout of the same repo in its own folder, with its own branch (`clear-coding:using-git-worktrees` makes them).
 
 1. Collect the facts. Run each command below and write down what it gives. Done when: you have `<branch>`, `<base>`, `<n>` commits, `<top>`, `<main path>`, and "worktree: yes" or "worktree: no".
+   - First: if the user's message asks for a review, even one that comes before a merge, run none of these commands. Open `clear-coding:requesting-code-review` now, follow it, and stop this skill.
    - `git branch --show-current` gives `<branch>`. If it prints `main`, `master` or nothing: stop and ask.
    - `git branch --list main master` gives `<base>`: the one name it lists (ignore a `*` or `+` in front). If the user named a base branch, use that one. If it lists both or neither: stop and ask.
    - `git log --oneline <base>..<branch>` gives the commits only this branch has. `<n>` is the number of lines. If it prints nothing and `git status --short` prints nothing too: stop and report that `<branch>` has nothing `<base>` does not have.
