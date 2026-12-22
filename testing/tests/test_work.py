@@ -184,6 +184,47 @@ class CheckSpecTest(WorkTest):
         self.assertEqual(self.spec.read_bytes(), before)
         self.assertEqual(self.work("approve-spec", SPEC_REL).stdout, out)  # same lines as approve-spec
 
+    def message(self):
+        """The lines between check-spec's two `==` lines."""
+        lines = self.ok("check-spec", SPEC_REL).splitlines()
+        self.assertEqual(lines[-1], f"Spec OK: {self.spec.resolve()}")
+        opening, closing = [i for i, l in enumerate(lines) if l.startswith("== ") and l.endswith(" ==")]
+        self.assertIn("with every <...> filled in", lines[opening])
+        body = lines[opening + 1:closing]
+        for slot in ("<spec>", "<spec_review value>", "<the approval question>"):
+            self.assertNotIn(slot, "\n".join(body))
+        return body
+
+    def test_prints_approval_message_for_default_settings(self):
+        body = self.message()
+        self.assertEqual(body[0], f"Spec: {SPEC_REL}")
+        self.assertIn("Review: parallel", body)
+        self.assertEqual(body[-1], 'Reply "approve" (I will write the plan and run it), "approve, plan only" '
+                                   "(I will write the plan and stop), or tell me what to change.")
+
+    def test_approval_message_follows_settings(self):
+        self.ok("settings", "set", "auto_execute", "false")
+        self.ok("settings", "set", "spec_review", "off")
+        body = self.message()
+        self.assertIn("Review: off", body)
+        self.assertEqual(body[-1], 'Reply "approve" (I will write the plan and stop, because auto-run is off), '
+                                   "or tell me what to change.")
+
+    def test_stop_hook_does_not_check_the_approval_message(self):
+        spec = importlib.util.spec_from_file_location("gate", WORK_PY.parents[1] / "hooks" / "gate.py")
+        gate = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(gate)
+        out = self.ok("check-spec", SPEC_REL)
+        self.assertIn("== ", out)
+        self.assertIsNone(gate.MARKER.search(out))
+        self.assertIsNone(gate.END.search(out))
+
+    def test_broken_settings_fail(self):
+        (self.repo / "work" / "settings.json").write_text("{bad")
+        out = self.fails("work/settings.json is not valid JSON", "check-spec", SPEC_REL)
+        self.assertNotIn("Spec:", out)
+        self.assertNotIn("Spec OK", out)
+
 
 class NewPlanTest(WorkTest):
     def plan_text(self):
@@ -325,6 +366,14 @@ class WavesTest(WorkTest):
         out = self.ok("waves", PLAN_REL)
         waves = [re.findall(r"Task (\d+)", line) for line in out.splitlines() if line.startswith("Wave ")]
         self.assertEqual(waves, [["1", "3"], ["2"], ["4"]], out)
+
+    def test_new_suffix_in_files_is_not_part_of_the_path(self):
+        for marked in ("tests/test_cli.py (new)", "`tests/test_cli.py (new)`", "`tests/test_cli.py` (new)"):
+            with self.subTest(files=marked):
+                self.write_plan(task(1, files=marked), task(2, files="tests/test_cli.py", req="R2"))
+                out = self.ok("waves", PLAN_REL)
+                waves = [re.findall(r"Task (\d+)", line) for line in out.splitlines() if line.startswith("Wave ")]
+                self.assertEqual(waves, [["1"], ["2"]], out)
 
     def test_cycle_is_an_error_in_waves_and_next(self):
         self.write_plan(task(1, deps="2"), task(2, files="src/b.py", req="R2", deps="1"))

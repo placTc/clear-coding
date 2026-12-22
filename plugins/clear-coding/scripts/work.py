@@ -11,7 +11,8 @@ Settings live in work/settings.json (missing file or key = default):
   auto_execute        true | false                 (default true): "approve" runs the plan once written
 "work.py settings" prints them as one JSON line; "work.py settings set <key> <value>" changes one.
 
-"work.py check-spec <spec>" runs approve-spec's checks without changing the file (run it after a review).
+"work.py check-spec <spec>" runs approve-spec's checks without changing the file and prints the approval message of
+writing-specs (run it after a review).
 
 "work.py brain" prints whether the Brain plugin is on or unavailable, else one "docs:" line (exit 0, except when run from inside the plugin folder, which every command refuses);
 "work.py brain publish [--check]" runs the found Brain's publish and relays its output and exit code.
@@ -231,16 +232,35 @@ def approvable_spec(arg):
     return path
 
 
+APPROVE_RUN = ('Reply "approve" (I will write the plan and run it), "approve, plan only" (I will write the plan and stop), '
+               "or tell me what to change.")
+APPROVE_NO_RUN = 'Reply "approve" (I will write the plan and stop, because auto-run is off), or tell me what to change.'
+
+
+def approval_message(spec):
+    """writing-specs' "## Output" block with the script's slots filled. Its `==` lines must not match MARKER or END
+    in hooks/gate.py: the Stop hook does not check this message."""
+    settings, _ = load_settings()
+    text = "\n".join(output_block("writing-specs"))
+    for slot, value in (("<the approval question>", APPROVE_RUN if settings["auto_execute"] else APPROVE_NO_RUN),
+                        ("<spec_review value>", settings["spec_review"]), ("<spec>", spec)):
+        text = text.replace(slot, value)
+    return ("== clear-coding approval message: your reply is the lines below with every <...> filled in ==\n"
+            f"{text}\n== end of approval message ==")
+
+
 def cmd_check_spec(args):
     if missing := spec_in_kb(args.spec):
         die(missing)
     path = approvable_spec(args.spec)
+    message = approval_message(args.spec)  # before the publish: broken settings must publish nothing
     state, bin_, _ = brain_state()
     if state == "on":  # a failed publish must not fail the check; "Spec OK" stays the last line
         code, out, err = run_brain(bin_, "publish")
         print(out + err, end="")
         if code:
             print(f"WARNING: brain publish failed (exit {code}). Fix: read the lines above, then run: work.py brain publish")
+    print(message)
     print(f"Spec OK: {path}")
 
 
@@ -344,7 +364,10 @@ class Task:
 
     @property
     def files(self):
-        return [f.strip().strip("`") for f in self.fields.get("Files", "").split(",") if f.strip()]
+        # A spec marks a file to create `path (new)`; models copy that here, and the suffix is not part of the path.
+        paths = (re.sub(r"\(new\)(?=`?$)", "", f.strip()).strip().strip("`").strip()
+                 for f in self.fields.get("Files", "").split(","))
+        return [p for p in paths if p]
 
 
 def plan_file(arg):
@@ -768,7 +791,7 @@ def main(argv=None):
     s = sub.add_parser("brain", help="print how this project's docs steps run; 'brain publish [--check]' publishes them")
     s.add_argument("action", nargs="?", choices=["publish"])
     s.add_argument("--check", action="store_true")
-    s = sub.add_parser("check-spec", help="run approve-spec's checks without changing the spec (after a review)")
+    s = sub.add_parser("check-spec", help="run approve-spec's checks without changing the spec, then print the approval message (after a review)")
     s.add_argument("spec")
     s = sub.add_parser("approve-spec", help="mark a spec approved (only after the user explicitly approves it)")
     s.add_argument("spec")

@@ -3,6 +3,8 @@
 
   gate.py approval   PreToolUse(Bash): make a person confirm spec approval. Brain's own gate confirms `brain accept`, so a
                      plain `work.py approve-spec <.brain/kb/ path>` (which work.py refuses anyway) is not asked twice.
+                     It also denies `cat -n` on several files, whose line numbers run on across files, and names the
+                     `grep -n ""` command to use; CLEAR_CODING_GATE does not switch this off.
   gate.py subagent   SubagentStart: give every subagent the always-on rules in core.md, after a short subagent preface.
   gate.py stop       Stop: (1) if `work.py report <skill>` was the last command of this turn but the reply is not its
                      skeleton filled in, or text follows its last line, send the skeleton back once; (2) if a plan run finished in this session but
@@ -68,6 +70,18 @@ def skips_approval(command):
         return False
     p = tokens[2]
     return bool(re.fullmatch(r"[A-Za-z0-9_./-]+", p)) and FEATURE_ARG.search(p) is not None and ".." not in Path(p).parts
+
+
+# `cat <flags> <two or more files>` as a whole simple command. Every alternative of a word starts with another character,
+# so matching stays linear. A pattern on purpose: what it cannot read (`bash -c`, `$(...)`, output to a file) passes.
+CAT = re.compile(r"""(?:^|[;&|\n])[ \t]*cat((?:[ \t]+-[A-Za-z]+)+)"""
+                 r"""((?:[ \t]+(?![-#]|\d*[<>])(?:[^\s;&|()<>"'`\\]|\\.|"[^"]*"|'[^']*')+){2,})[ \t]*(?=$|[;&|\n]|2>)""")
+
+
+def cat_numbered_files(command):
+    """The files, as written, of the first `cat -n` on two or more files, else None. A heredoc may hold any text: None."""
+    found = [] if "<<" in command else CAT.finditer(command.replace("\\\n", " "))
+    return next((m.group(2).strip() for m in found if "n" in m.group(1)), None)
 
 
 def needs_nudge(path):
@@ -383,7 +397,15 @@ def main(mode):
     event = json.load(sys.stdin)
     if mode == "approval":
         command = (event.get("tool_input") or {}).get("command", "")
-        if GATED.search(command) and not skips_approval(command) and os.environ.get("CLEAR_CODING_GATE") != "off":
+        if files := quiet(cat_numbered_files, command):
+            print(json.dumps({"hookSpecificOutput": {
+                "hookEventName": "PreToolUse",
+                "permissionDecision": "deny",
+                "permissionDecisionReason": "`cat -n` numbers lines on across files, so every line number after the first "
+                                            "file is wrong. Run this instead, which prints path:line:text with each "
+                                            f'file numbered on its own: grep -n "" {files}',
+            }}))
+        elif GATED.search(command) and not skips_approval(command) and os.environ.get("CLEAR_CODING_GATE") != "off":
             print(json.dumps({"hookSpecificOutput": {
                 "hookEventName": "PreToolUse",
                 "permissionDecision": "ask",

@@ -17,7 +17,7 @@ clear-coding:writing-specs
    │     sequential: consistency reviewer, apply; then clarity reviewer on the updated file, apply
    │     off:        no review
    │     reviewers only report; the main agent applies fixes that keep the meaning
-   │  W check-spec <spec>                  -> must print "Spec OK" (Brain on: it publishes the feature too)
+   │  W check-spec <spec>                  -> prints the approval message, then "Spec OK" (Brain on: it publishes the feature too)
    ▼
 STOP: the user must reply. clear-coding:writing-specs step 13 sorts the reply:
    "approve"                 -> W approve-spec <spec>, or for a Brain feature "<brain bin>" accept "<spec>"
@@ -57,7 +57,7 @@ clear-coding:finishing-a-development-branch   (docs first: brain:update-docs on 
 4. `auto_execute: false` in a plan means: stop after the plan is written and tell the user the command to start it. Start only when the user says so (`W next <plan> --force`).
 5. Parallel work is decided by `W next` and `W waves`, never by guessing. Two tasks that list the same file never run at the same time.
 6. Small changes skip the chain: one source file (its test file does not count), a request that names what triggers the change and what it does, no API or data change → go straight to `clear-coding:test-driven-development`. `clear-coding:brainstorming` decides this in its first step.
-7. "approve" writes the plan with `auto_execute` from the settings. "approve, plan only" always writes `auto_execute: false`. The approval question says which one "approve" will do, read from `W settings` in that turn.
+7. "approve" writes the plan with `auto_execute` from the settings. "approve, plan only" always writes `auto_execute: false`. The approval question says which one "approve" will do: `W check-spec` reads the settings and prints the question.
 8. Only the main agent edits a spec. A review finding that would change a user decision, what a requirement asks or the scope is never applied: two requirements, scope lines or decisions that cannot both be true become one question to the user, anything else is dropped. When two findings conflict, consistency wins.
 
 ## Settings

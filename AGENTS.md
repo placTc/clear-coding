@@ -41,7 +41,8 @@ This repo holds the clear-coding Claude Code plugins in `plugins/`, published th
 
 ### Hooks (`hooks/gate.py`)
 
-- `approval` (PreToolUse): a person confirms `approve-spec`. `CLEAR_CODING_GATE=off` is for eval runs only.
+- `approval` (PreToolUse on Bash): a person confirms `approve-spec`. `CLEAR_CODING_GATE=off` switches this off, for eval runs only. It also refuses `cat -n` on several files and gives the `grep -n ""` command to run instead.
+- `work.py check-spec` prints the approval message between two lines that the Stop hook does not know, on purpose: that message is never sent back.
 - `subagent` (SubagentStart): gives a subagent `core.md` with a preface that its prompt is its whole task.
 - `stop` (Stop, SubagentStop) sends a reply back when it is empty, only announces a step, leaks tool markup, is in another language, breaks the report skeleton that `work.py report` printed, or gives a result for a command that never ran. It also moves a finished plan on to the finishing menu, at most 3 times per plan. `CLEAR_CODING_REPLY_CHECKS=off` turns `stop` off; it is an environment value so the model cannot switch it off itself.
 - A wrong block is worse than a miss: when in doubt, let the reply pass. A question turn (`is_question`) and the finishing menu are never blocked. One block gives one instruction, and never tells the model to add nothing or to end its turn: that once gave the user an empty reply.
@@ -75,12 +76,9 @@ Seen in evals, not fixed yet. Each did no harm to the result:
 
 - The plan report is skipped when the user names the branch choice before the finishing menu. Idea: step 1 of finishing-a-development-branch prints it when a finished plan has none.
 - The Stop hook cannot see a report that is due in the middle of a run, nor that a helper skill's report was sent in place of the skill the user's task opened.
-- `work.py check` already prints the waves, so models skip `work.py next` and the `Wave:` line. Idea: one command prints it.
-- Wrong line numbers after `cat -n` on several files in one call. Idea: a check that a cited `path:line` exists.
-- Models put text before the finishing menu, and write approval messages and review counts by hand. Idea: `work.py` prints these skeletons and the reviewer prompts, and applies review findings.
+- `work.py check` already prints the waves, so models skip `work.py next`. Idea: one command prints both.
+- Models put text before the finishing menu. Idea: `work.py` prints the menu, and the reviewer prompts too, and applies review findings.
 - `work.py brain` shows up in texts to users without Brain. Idea: rename it to `work.py docs`, together with Brain.
 - `${PIPESTATUS[0]}` is empty in zsh, so a piped test command shows no exit code. Idea: tell models not to pipe the test command.
-- A reviewer can call a change the user approved "important" again. Idea: give the reviewer the approved changes as requirements.
-- The verification report has no line for what the change does.
 
 Planned: versions from commit messages (semantic-release or similar). CI is only `.gitlab-ci.yml`: nothing runs on GitHub.

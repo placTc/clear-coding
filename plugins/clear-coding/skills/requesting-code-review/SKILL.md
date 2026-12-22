@@ -53,6 +53,7 @@ A subagent is a helper model you start with a tool call (in Claude Code: `Task` 
    | `git log --oneline <BASE>..<HEAD>` lists commits | none written: the reviewer reads the commit messages |
    | none of these | Stop and ask |
 
+   - If the user approved a change in this conversation that the spec, the plan or the words above do not hold (for example "yes, fix that test" as an answer to a question): add it to the requirements as `Also approved by the user: <the change, as your question or their message named it> ("<their answer, copied exactly>")`. The reviewer cannot see this conversation, so it reports such a change as one nobody asked for.
    - Find the test command in `AGENTS.md`, `CLAUDE.md`, `README.md`, `Makefile`, `package.json` or `pyproject.toml`.
 
 4. Write the brief. Read `${CLAUDE_SKILL_DIR}/reviewer-prompt.md`, copy its brief and fill every slot. Done when: no `<...>` slot is left, and the brief has no text other than the template and the slot values.

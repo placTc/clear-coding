@@ -43,11 +43,7 @@ Terms used below:
 4. Decide how to run the wave. Read the `- Verify:` and `- Steps:` lines of each task in it. Pick `parallel`, `single task` or `one at a time, because <reason>`. Done when: you picked one.
    - Parallel is the default. Unit tests, linters and reading files do not collide.
    - Use one at a time only if two tasks would use the same fixed port, the same database, the same file outside their `- Files:` lines, or the same build output folder. Then do steps 5-11 for one task before you start the next. For a large wave, `clear-coding:using-git-worktrees` can give each task its own folder instead.
-5. Mark the wave started. Start the message that runs the commands below with your pick from step 4, as a line of its own. Example for a parallel wave:
-   ```
-   Wave: parallel
-   ```
-   Then run `python3 "${CLAUDE_PLUGIN_ROOT}/scripts/work.py" set <plan> <n> doing` for every task in the wave, written out in full each time. Done when: that message starts with the `Wave:` line and each run printed `Task <n>: status = doing`.
+5. Mark the wave started. Run `python3 "${CLAUDE_PLUGIN_ROOT}/scripts/work.py" set <plan> <n> doing` for every task in the wave, written out in full each time. Done when: each run printed `Task <n>: status = doing`.
 6. Start the implementers. Open `${CLAUDE_SKILL_DIR}/implementer-prompt.md` and fill one prompt per task. Send all implementer calls in a single message: one reply that holds one subagent call per task, each with `run_in_background: false` when the tool has that option. Do not wait for one implementer before you start the next. Done when: every task of the wave has a report, or its files are changed.
    - If calls did not go out: send all the missing ones in your next message, until every task was started. If a report is missing: run `git status --short`. If the task's files changed, go on to step 7, which checks them. If not, start that implementer again, once, then treat it as `STATUS: BLOCKED`.
 7. Check the changed files yourself. Do not trust the reports. Run `git status --short --untracked-files=all`. Done when: every changed file is an allowed file. Cache folders that a test run creates, such as `__pycache__/`, do not count.

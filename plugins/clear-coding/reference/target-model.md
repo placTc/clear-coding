@@ -61,6 +61,8 @@ Seen in public reports about small models or in this repo's own eval runs. Not e
 | Denies a command it ran, or reports a result it never got | `hooks/gate.py` `not_run_reason` (a result for a command that never ran; not a left-out action, which the `ask` rules cover); `scripts/work.py` `slot_value` fills file lists |
 | Guesses instead of "I don't know" | `core.md` "Facts" (cite `path:line`, write `UNKNOWN`) |
 | Drops a correct answer under pushback | `core.md` "Facts" doubt line; `receiving-code-review`, `making-decisions` |
+| Cites a `path:line` that does not exist, after `cat -n` on several files (it numbers them as one file) | `hooks/gate.py` refuses that command and gives the `grep -n "" <files>` that numbers each file on its own |
+| Counts its own steps wrong in a message to the user | `scripts/work.py` `check-spec` prints the approval message, which holds no counts |
 | Repeats a call, or deletes a file to get past an error | `core.md` "Commands" retry cap; skill retry limits |
 | Forgets or loops in long sessions | Start a new session; `scripts/work.py` `cmd_set` writes `start_commit` to the plan header, `cmd_next` resumes |
 | Sends one call where several were asked for | `dispatching-parallel-agents` and `subagent-driven-development` step 6 resend the missing calls |

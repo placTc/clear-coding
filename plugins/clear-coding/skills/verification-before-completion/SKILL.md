@@ -92,6 +92,7 @@ The report, written every time, even when every check failed. Step 7 prints it w
 
 ```
 Result: <one plain sentence. Anything failed, not run or not proven comes first.>
+Change: <one sentence from the diff you read in step 5: what the changed code does now | no change>
 Changed files (git status --short):
 <git status --short>
 <git diff --stat>
@@ -107,6 +108,7 @@ Example:
 
 ```
 Result: Not everything passes: 1 of 48 tests fails (exports CSV with commas). Its file is not in the changed files. The login fix is proven.
+Change: login() now refuses an expired token instead of refreshing it.
 Changed files (git status --short):
  M src/login.js
  M test/login.test.js

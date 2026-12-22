@@ -8,6 +8,7 @@ import os
 import subprocess
 import sys
 import tempfile
+import time
 import unittest
 from pathlib import Path
 
@@ -71,6 +72,42 @@ class ClearCodingApprovalTest(GateTest):
 
 WORK = '/home/u/.claude/plugins/clear-coding/scripts/work.py'
 FEATURE_PATH = ".brain/kb/kb/products/p/features/2026-01-01-demo.md"
+
+
+class CatNumberTest(unittest.TestCase):
+    """`cat -n` on several files numbers across them, so it is refused with `grep -n ""`."""
+
+    def gate(self, command, env=None):
+        return run_hook(CC_GATE, "approval", event=bash(command), env=env)
+
+    def test_denies_cat_n_on_several_files(self):
+        for command, files in (
+                ("cat -n a.py b.py", "a.py b.py"),
+                ("cat -n README.md shop/cli.py tests/test_cli.py", "README.md shop/cli.py tests/test_cli.py"),
+                ("cd x && cat -n a.py b.py | head -50", "a.py b.py"),
+                ("cat -An a b", "a b"),
+                ('cat -n "my file.py" b.py', '"my file.py" b.py')):
+            for env in (None, {"CLEAR_CODING_GATE": "off"}):
+                with self.subTest(command=command, env=env):
+                    hook = json.loads(self.gate(command, env))["hookSpecificOutput"]
+                    self.assertEqual(hook["permissionDecision"], "deny")
+                    self.assertIn(f'grep -n "" {files}', hook["permissionDecisionReason"])
+
+    def test_allows_other_commands(self):
+        for command in ("cat -n a.py", "cat a.py b.py", "cat -n a.py 2>/dev/null", "cat -n a.py; cat b.py c.py",
+                        'cat -n "my file.py"', "cat -n a.py | grep x", "cat -n a.py && cat -n b.py",
+                        "cat -n work/plans/*.md", "cat -n a.py > out.txt", 'echo "cat -n a b"', "",
+                        "cat --show-ends a b", "cat -n a.py # b.py", "cat -n a.py\nls b c",
+                        "cat > x <<EOF\ncat -n a b\nEOF", "cat -n a.py $(ls b)", 'cat -n "a b'):
+            with self.subTest(command=command):
+                self.assertEqual(self.gate(command), "")
+
+    def test_long_argument_is_fast(self):
+        long = "a" * 50_000
+        for command in ("cat -" + "n" * 50_000 + "! a b", f"cat -n {long}", f'cat -n "{long}', f"cat -n a {long}'", "cat -n " + '\\"' * 25_000):
+            start = time.monotonic()
+            self.gate(command)
+            self.assertLess(time.monotonic() - start, 5)
 
 
 class ApprovalSkipTest(unittest.TestCase):

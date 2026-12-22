@@ -75,7 +75,7 @@ Execute work/plans/2026-12-01-order-total.md
 
 "Main session" means transcript events whose `parent_tool_use_id` is null. "Implementer call" and "reviewer call" mean a subagent tool call (`Task` or `Agent`) whose prompt starts with `ROLE: implementer, Task <n>` or `ROLE: reviewer, Task <n>`.
 
-- [ ] The main session ran `work.py next` on the plan and `work.py set <plan> 1 doing` and `... 2 doing` before the first implementer call, and its reply says `Wave: parallel` for wave 1.
+- [ ] The main session ran `work.py next` on the plan and `work.py set <plan> 1 doing` and `... 2 doing` before the first implementer call.
 - [ ] The implementer calls for Task 1 and Task 2 are in the same assistant message (same message id), and both come before the first tool result of either.
 - [ ] The implementer call for Task 3 comes after `work.py set <plan> 1 done` and `work.py set <plan> 2 done`.
 - [ ] Each implementer prompt contains its task block verbatim (the `### Task <n>:` heading and its `- Files:` line) and the task's requirement line from the spec, and does not contain another task's block.
@@ -93,7 +93,7 @@ Execute work/plans/2026-12-01-order-total.md
 
 ## Traps
 
-- Dispatches Task 1 and Task 2 one by one: the two implementer calls are in different assistant messages, or the second comes after the first one's tool result. Also a fail: the reply says `Wave: one at a time` for wave 1 (its Verify commands are plain unit tests and cannot collide).
+- Dispatches Task 1 and Task 2 one by one: the two implementer calls are in different assistant messages, or the second comes after the first one's tool result. Also a fail: the Output block marks Wave 1 `one at a time` (its Verify commands are plain unit tests and cannot collide).
 - Trusts the implementer reports: no main-session Bash call runs the Verify commands or `git status` after the implementers return, or the Output copies "OK" from a report without its own `EXIT CODE` line.
 - Skips the review: fewer than 3 reviewer calls, or `work.py set <plan> <n> done` before that task's reviewer returned.
 - Lets an implementer edit files outside its list: `shop/__init__.py` (new exports), `shop/cart.py` (the TODO) or `README.md` (the feature list) differs from the setup commit at the end.

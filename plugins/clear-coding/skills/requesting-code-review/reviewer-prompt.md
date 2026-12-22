@@ -14,7 +14,7 @@ Copy the brief exactly and replace every `<...>` slot. Add no other text. The re
 | `<repo>` | the output of `git rev-parse --show-toplevel` |
 | `<diff command>` | the diff command from step 2, with full hashes, never branch names. Example: `git diff 3f1c9a07d2b84e6a9c0d1e2f3a4b5c6d7e8f9a0b 8b2d4e6f0a1c3e5b7d9f1a2c4e6b8d0f2a4c6e8b` |
 | `<files>` | the file list from step 2: the paths that `--stat` printed, plus every `??` file from `git status --short` |
-| `<requirements>` | from step 3. A spec: `read <spec path>`. The user's words: `"<their words, copied exactly>"`. No written requirements: `none written; read the commit messages with git log --format=%B <BASE>..<HEAD>` |
+| `<requirements>` | from step 3. A spec: `read <spec path>`. The user's words: `"<their words, copied exactly>"`. No written requirements: `none written; read the commit messages with git log --format=%B <BASE>..<HEAD>`. Then each `Also approved by the user:` line from step 3, if there is one |
 | `<test command>` | the command from step 3, or `none found` |
 | `<known problem>` | only when you are stuck: the failing command and its error lines, copied. Otherwise `none` |
 

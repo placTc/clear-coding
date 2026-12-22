@@ -91,6 +91,17 @@ class BrainSpecTest(WorkTest):
         self.assertIn("WARNING: brain publish failed (exit 1)", out)
         self.assertTrue(out.strip().splitlines()[-1].startswith("Spec OK: "))
 
+    def test_check_spec_message_comes_after_publish_warning(self):
+        self.brain(replies={"publish": (1, "boom\n")})
+        out = self.ok("check-spec", SPEC_REL)
+        self.assertLess(out.index("WARNING: brain publish failed"), out.index(f"Spec: {SPEC_REL}"))
+
+    def test_check_spec_broken_settings_publishes_nothing(self):
+        self.brain()
+        (self.repo / "work" / "settings.json").write_text("{bad")
+        self.fails("work/settings.json is not valid JSON", "check-spec", SPEC_REL)
+        self.assertNotIn("publish", self.calls())
+
     def test_approve_spec_refuses_feature_path_and_prints_accept_command(self):
         self.brain()
         self.feature()

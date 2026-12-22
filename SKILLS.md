@@ -62,8 +62,8 @@ Change them in the control bar above the prompt (CLI and desktop app, plugin `cl
 | `clear-coding:systematic-debugging` | something fails or behaves wrongly | the root cause with evidence, one fix where it starts, a test proving it |
 | `clear-coding:using-git-worktrees` | work needs its own folder and branch | a ready worktree and a record of tests that already fail there |
 | **Finish** | | |
-| `clear-coding:verification-before-completion` | the agent is about to say "done", "fixed" or "passes" | a report built from fresh command output and `git status`, failures first |
-| `clear-coding:requesting-code-review` | a branch or task is finished | an independent review: `severity \| path:line \| problem \| fix` |
+| `clear-coding:verification-before-completion` | the agent is about to say "done", "fixed" or "passes" | a report built from fresh command output and `git status`, failures first, with one line on what the change does |
+| `clear-coding:requesting-code-review` | a branch or task is finished | an independent review against the spec and what you approved since: `severity \| path:line \| problem \| fix` |
 | `clear-coding:receiving-code-review` | review comments come in | a verdict with evidence per comment; no agreeing just to be polite |
 | `clear-coding:finishing-a-development-branch` | the branch is ready | proof that the tests pass, then four choices: merge, push and open a merge request, keep, discard |
 | **Skills themselves** | | |
@@ -77,8 +77,8 @@ Small models get dates, numbering and checks wrong, so scripts do that work and 
 
 | Script | Decides |
 |---|---|
-| `plugins/clear-coding/scripts/work.py` | spec and plan files, the workflow settings, whether Brain is on, off or unavailable (`work.py brain`), whether a spec can be approved, whether a plan is complete, which tasks run in parallel, the report skeleton that ends a skill (`report <skill>`) |
-| `plugins/clear-coding/hooks/gate.py` | when spec approval needs a person's confirmation, what context a subagent gets, whether the final reply fills in the report skeleton, whether a turn or a subagent ended without a real reply, whether a report names a command that never ran, when a finished plan must go on to the finishing menu (never after a question) |
+| `plugins/clear-coding/scripts/work.py` | spec and plan files, the workflow settings, whether Brain is on, off or unavailable (`work.py brain`), whether a spec can be approved and the approval message the user then sees (`check-spec`), whether a plan is complete, which tasks run in parallel, the report skeleton that ends a skill (`report <skill>`) |
+| `plugins/clear-coding/hooks/gate.py` | when spec approval needs a person's confirmation, that `cat -n` runs on one file at a time, what context a subagent gets, whether the final reply fills in the report skeleton, whether a turn or a subagent ended without a real reply, whether a report names a command that never ran, when a finished plan must go on to the finishing menu (never after a question) |
 | `plugins/clear-coding/scripts/skill_lint.py` | whether every skill follows the shape above, says how a user's answer resumes the run, and is listed in this file |
 | `plugins/clear-coding/scripts/eval_run.py` | runs one skill's test scenario against a model, saves the evidence, records whether each reply fills in its report skeleton, and lists turns with an empty reply |
 
