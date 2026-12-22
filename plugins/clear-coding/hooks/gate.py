@@ -105,8 +105,7 @@ def deletes_kept_branch(command, path):
         return False  # most commands: the session file is not read
     state = None
     for entry in read_entries(path):
-        content = (entry.get("message") or {}).get("content") if entry.get("type") in MESSAGE_TYPES else None
-        parts = [p for p in content if isinstance(p, dict)] if isinstance(content, list) else []
+        content, parts = message_parts(entry)
         if user_typed(entry):
             state = "allowed" if "discard" in texts(content).lower() else state
         elif entry.get("type") == "assistant" and MENU in texts(content):  # only the model's text: the skill's file holds it too
@@ -123,32 +122,22 @@ def needs_nudge(path):
     has more on that line), then neither the model wrote the finishing MENU nor `work.py
     report` printed the finishing report, and fewer than MAX_NUDGES nudges were sent since. Claude Code records each nudge as a user message holding the reason."""
     sets, is_open, nudges = set(), False, 0
-    with open(path, encoding="utf-8", errors="replace") as f:
-        for line in f:
-            try:
-                entry = json.loads(line)
-                content = entry["message"]["content"]
-            except (ValueError, KeyError, TypeError):
-                continue
-            if entry.get("type") not in MESSAGE_TYPES:
-                continue
-            if isinstance(content, str):
-                nudges += NUDGE in content
-                continue
-            for part in content if isinstance(content, list) else []:
-                if not isinstance(part, dict):
-                    continue
-                if part.get("type") == "text" and entry.get("type") == "assistant" and MENU in str(part.get("text")):
-                    is_open = False  # only the model's own text: the opened skill's file holds the menu line too
-                elif part.get("type") == "tool_use":
-                    if part.get("name") == "Bash":
-                        sets.add(part.get("id"))
-                elif part.get("type") == "tool_result" and part.get("tool_use_id") in sets \
-                        and PLAN_DONE in texts(part.get("content")).splitlines():
-                    is_open, nudges = True, 0
-                elif part.get("type") == "tool_result" and any(
-                        m.group(1, 2) == ("clear-coding", FINISH) for m in MARKER.finditer(texts(part.get("content")))):
-                    is_open = False  # the user already chose: the finishing report was printed
+    for entry in read_entries(path):
+        content, parts = message_parts(entry)
+        if isinstance(content, str):
+            nudges += NUDGE in content
+        for part in parts:
+            if part.get("type") == "text" and entry.get("type") == "assistant" and MENU in str(part.get("text")):
+                is_open = False  # only the model's own text: the opened skill's file holds the menu line too
+            elif part.get("type") == "tool_use":
+                if part.get("name") == "Bash":
+                    sets.add(part.get("id"))
+            elif part.get("type") == "tool_result" and part.get("tool_use_id") in sets \
+                    and PLAN_DONE in texts(part.get("content")).splitlines():
+                is_open, nudges = True, 0
+            elif part.get("type") == "tool_result" and any(
+                    m.group(1, 2) == ("clear-coding", FINISH) for m in MARKER.finditer(texts(part.get("content")))):
+                is_open = False  # the user already chose: the finishing report was printed
     return is_open and nudges < MAX_NUDGES
 
 
@@ -177,12 +166,10 @@ def texts(content):
 
 def user_typed(entry):
     """True for a message of the user (text, or text with an image), not a tool result, an opened skill or hook feedback."""
-    message = entry.get("message")
-    content = message.get("content") if isinstance(message, dict) else None
-    parts = content if isinstance(content, list) else []
+    content, parts = message_parts(entry)
     return (entry.get("type") == "user" and bool(isinstance(content, str) or parts)
             and not entry.get("isMeta") and not entry.get("isSynthetic")
-            and not any(isinstance(x, dict) and x.get("type") == "tool_result" for x in parts)
+            and not any(x.get("type") == "tool_result" for x in parts)
             and not texts(content).startswith(HOOK_FEEDBACK))
 
 
@@ -194,17 +181,12 @@ def report_check(entries, plugin=None):
     Returns {"marker", "plugin", "skill", "skeleton" (lines), "blocked" (FORM feedback came after it), "last_text"}."""
     bash, due, last_text = set(), None, ""
     for entry in entries:
-        if entry.get("type") not in MESSAGE_TYPES:
-            continue
-        message = entry.get("message")
-        content = message.get("content") if isinstance(message, dict) else None
+        content, parts = message_parts(entry)
         if user_typed(entry):
             due = None  # a report before it is an earlier turn's
         elif entry.get("type") == "user" and due and FORM in texts(content):
             due["blocked"] = True
-        for part in content if isinstance(content, list) else []:
-            if not isinstance(part, dict):
-                continue
+        for part in parts:
             if part.get("type") == "tool_use":
                 due = due if part.get("name") in CHECKLIST else None
                 if part.get("name") == "Bash":
@@ -287,17 +269,27 @@ def is_question(reply):
                             or any(l.startswith("Reply with ") for l in lines))
 
 
+def json_lines(lines):
+    """The JSON objects among `lines`. A line that holds anything else is skipped."""
+    for line in lines:
+        try:
+            entry = json.loads(line)
+        except ValueError:
+            continue
+        if isinstance(entry, dict):
+            yield entry
+
+
 def read_entries(path):
-    entries = []
     with open(path, encoding="utf-8", errors="replace") as f:
-        for line in f:
-            try:
-                entry = json.loads(line)
-            except ValueError:
-                continue
-            if isinstance(entry, dict):
-                entries.append(entry)
-    return entries
+        return list(json_lines(f))
+
+
+def message_parts(entry):
+    """(content, the dicts in it) of a user or assistant message, else (None, [])."""
+    message = entry.get("message")
+    content = message.get("content") if entry.get("type") in MESSAGE_TYPES and isinstance(message, dict) else None
+    return content, [p for p in content if isinstance(p, dict)] if isinstance(content, list) else []
 
 
 def form_reason(path, last):
@@ -362,14 +354,12 @@ def menu_missing(entries, last):
     there is nothing to finish), and the turn ends without its menu, its report or a question."""
     is_open = went_on = shown = False
     for entry in entries:
-        content = (entry.get("message") or {}).get("content") if entry.get("type") in MESSAGE_TYPES else None
+        content, parts = message_parts(entry)
         if user_typed(entry):
             is_open = False
         elif entry.get("type") == "assistant" and MENU in texts(content):
             is_open, shown = False, True  # opened again after its menu, it goes on with the user's choice
-        for part in content if isinstance(content, list) else []:
-            if not isinstance(part, dict):
-                continue
+        for part in parts:
             out = texts(part.get("content"))
             if part.get("name") == "Skill":
                 skill = str((part.get("input") or {}).get("skill")).rsplit(":", 1)[-1]
@@ -467,10 +457,8 @@ def was_run(claim, ran):
 
 def bash_commands(entries):
     for entry in entries:
-        message = entry.get("message")
-        content = message.get("content") if entry.get("type") in MESSAGE_TYPES and isinstance(message, dict) else None
-        for part in content if isinstance(content, list) else []:
-            if isinstance(part, dict) and part.get("name") == "Bash":
+        for part in message_parts(entry)[1]:
+            if part.get("name") == "Bash":
                 yield str((part.get("input") or {}).get("command", ""))
 
 

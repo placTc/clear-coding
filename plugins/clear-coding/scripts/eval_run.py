@@ -115,15 +115,7 @@ def eval_env(sandbox):
 
 def form(stdout, reply):
     """The turn's report form: the marker its last command printed (any plugin), and whether the reply fills it in."""
-    events = []
-    for line in stdout.splitlines():
-        try:
-            event = json.loads(line)
-        except json.JSONDecodeError:
-            continue
-        if isinstance(event, dict):
-            events.append(event)
-    due = gate.report_check(events)
+    due = gate.report_check(gate.json_lines(stdout.splitlines()))
     if not due or gate.is_question(reply):
         return {"marker": None, "pass": None, "problems": []}
     problems = gate.form_problems(due["skeleton"], reply)
@@ -145,14 +137,7 @@ def run_turn(args, cwd, prompt, session, transcript, env):
         return None, {"is_error": True, "subtype": "timeout"}
     with open(transcript, "a", encoding="utf-8") as f:
         f.write(p.stdout)
-    results = []
-    for line in p.stdout.splitlines():
-        try:
-            event = json.loads(line)
-        except json.JSONDecodeError:
-            continue
-        if event.get("type") == "result":
-            results.append(event)
+    results = [event for event in gate.json_lines(p.stdout.splitlines()) if event.get("type") == "result"]
     result = results[-1] if results else {}
     if not result:
         result = {"is_error": True, "subtype": f"no result event (exit {p.returncode}): {p.stderr.strip()[-300:]}"}
@@ -163,14 +148,10 @@ def run_turn(args, cwd, prompt, session, transcript, env):
 
 def detectors(transcript):
     texts, tool_calls, lines = [], [], []
-    for raw in Path(transcript).read_text(encoding="utf-8").splitlines():
-        try:
-            event = json.loads(raw)
-        except json.JSONDecodeError:
-            continue
+    for event in gate.read_entries(transcript):
         if event.get("type") != "assistant":
             continue
-        for block in (event.get("message") or {}).get("content") or []:
+        for block in gate.message_parts(event)[1]:
             if block.get("type") == "text":
                 texts.append(block.get("text", ""))
                 lines += [l.strip() for l in block.get("text", "").splitlines() if len(l.strip()) >= 20]

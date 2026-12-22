@@ -298,7 +298,8 @@ class KeptBranchTest(unittest.TestCase):
                       [say(MENU_TEXT), user("discard"), say(MENU_TEXT), user("1")],
                       [user("finish"), OPENED, SKILL_BODY, say("Moving on to step 3."), user("1")],  # no menu was shown
                       [say(MENU_TEXT), user("1, but don't delete the branch")], [say(MENU_TEXT), user("1, then delete it")],
-                      [OPENED, say("1. Merge it\n4. Discard it\nWhich one?"), user("1"), OPENED]):
+                      [OPENED, say("1. Merge it\n4. Discard it\nWhich one?"), user("1"), OPENED],
+                      [OPENED, {"type": "user", "message": "x"}, {"type": "user", "message": {"content": ["x", None]}}]):  # odd entries
             with self.subTest(lines=lines):
                 self.assertIn("deny", self.gate(self.DELETE, lines))
 
