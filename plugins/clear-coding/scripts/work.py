@@ -13,7 +13,7 @@ Settings live in work/settings.json (missing file or key = default):
 
 "work.py check-spec <spec>" runs approve-spec's checks without changing the file (run it after a review).
 
-"work.py brain" prints whether the Brain plugin is on or unavailable, else one "docs:" line (always exit 0);
+"work.py brain" prints whether the Brain plugin is on or unavailable, else one "docs:" line (exit 0, except when run from inside the plugin folder, which every command refuses);
 "work.py brain publish [--check]" runs the found Brain's publish and relays its output and exit code.
 
 "work.py report <skill> [--plan <plan>] [--start <commit>]" (--start defaults to the plan's start_commit) prints a marker line, then the first fenced block under
@@ -53,6 +53,7 @@ SETTINGS = {  # key: (default, allowed values, allowed values as the user writes
     "spec_review": ("parallel", ("parallel", "sequential", "off"), "parallel, sequential or off"),
     "spec_review_rounds": (2, (1, 2, 3), "1, 2 or 3"),
 }
+PINNED_COUNT = re.compile(r"(?i)\bran \d+ tests?\b|\b\d+ (\w+ )?tests?\b|\b\d+ (passed|passing)\b")
 ALLOWED = "Allowed keys and values: " + "; ".join(f"{key}: {spec[2]}" for key, spec in SETTINGS.items())
 
 
@@ -510,6 +511,10 @@ def cmd_check(args):
         for p in problems:
             print(f"  - {p}")
         return 1
+    for t in tasks:  # a warning, not a problem: plans that already pin a count must still run
+        if t.status != "done" and PINNED_COUNT.search(t.fields.get("Verify", "").partition("->")[2]):
+            print(f"WARNING: Task {t.num}: '- Verify:' pins a test count. Write no count after `->`: a review fix may "
+                  "add a test, and more tests must still pass. Only the plan's writer fixes this; when you execute a plan, go on.")
     print(f"Plan OK: {len(tasks)} task(s).")
     return cmd_waves(args)
 
@@ -741,7 +746,8 @@ def brain_state_lines(state, bin_, reason):
         return [f"brain: unavailable. Brain is on for this project but cannot be used: {reason.rstrip('.')}. "
                 "Brain steps are skipped; the rest of the work goes on."]
     if state == "off":  # global-0012: a user without Brain never reads its name
-        return ["docs: follow this project's own docs instructions; if it has none, skip this step"]
+        return ["docs: follow this project's own docs instructions; if it has none, skip this step "
+                "and do not mention the skipped step in your reply"]
     return ["brain: on", f"brain bin: {bin_}"]
 
 
@@ -794,6 +800,14 @@ def main(argv=None):
     args = ap.parse_args(argv)
     if args.cmd == "settings" and (args.action is None) != (args.value is None):
         settings.error("'settings set' needs a key and a value, e.g.: work.py settings set spec_review parallel")
+    try:
+        inside = Path.cwd().resolve().is_relative_to(PLUGIN_ROOT)
+    except FileNotFoundError:
+        inside = False  # the current folder was deleted, for example a removed worktree
+    if inside:  # project files would be read and written in the plugin
+        die("the current folder is inside the clear-coding plugin, not your project, so nothing was read or written. "
+            "Fix: run the same command from your project's root folder, with the full script path: "
+            f'python3 "{Path(__file__).resolve()}" {args.cmd} ...')
     return globals()["cmd_" + args.cmd.replace("-", "_")](args) or 0
 
 

@@ -45,7 +45,7 @@ Run a plan's tasks yourself, one at a time: each task is built test-first, prove
 7. Check the scope. Run `git status --short`. Done when: every path it lists is on the task's `Files` line, is the plan file, or was in your list from step 2. Cache folders a test run creates, such as `__pycache__/`, do not count.
    - If another path changed and the task needs that change: stop and ask.
    - If another path changed and the task does not need it: undo it with `git checkout -- <path>` (delete the file instead if you created it), then repeat this step.
-8. Run the Verify command. Copy the command between the backticks on the task's `- Verify:` line and run it exactly as written. Read the exit code and the output, and compare them with the text after `->`. Done when: you can quote the lines that show pass or fail.
+8. Run the Verify command. Copy the command between the backticks on the task's `- Verify:` line and run it exactly as written. Read the exit code and the output, and compare them with the text after `->`. It passes when the exit code is 0 and the output matches that text. For a test run the `OK` line is enough: a test count there is a minimum, so more tests pass too and fewer do not. Done when: you can quote the lines that show pass or fail.
    - If it passed: go to step 10.
 9. Fix a failure, at most 2 attempts. Open `clear-coding:systematic-debugging` and find the root cause before you change code. One attempt is one change, then steps 7 and 8 again. Done when: Verify passes, or 2 attempts failed.
    - If the failing test is on no task's `Tests` list and the code it tests is in a file on no task's `Files` line: this plan did not break it, and it costs no attempt. Stop and ask (TEST_SUSPECT, see "Stop and ask").
