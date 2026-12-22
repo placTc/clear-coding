@@ -8,7 +8,8 @@
                      skeleton filled in, or text follows its last line, send the skeleton back once; (2) if a plan run finished in this session but
                      the finishing menu was not shown, send the model on to the next step instead of ending the turn
                      (small models stall between skills), unless the reply is a question or must be sent again; (3) if the turn ended without a real reply, or a report gives a
-                     result for a command that never ran, ask for it again. All reasons go in one block, once per stop.
+                     result for a command that never ran, ask for it again. All reasons go in one block, once per stop; the
+                     nudge of (2) is sent alone.
                      SubagentStop runs only the "no real reply" check, on the subagent's own last text.
 
 The approval gate turns "the model must wait for the user" into a real confirmation prompt.
@@ -242,11 +243,16 @@ CJK = re.compile(r"[\u3040-\u30ff\u3400-\u9fff\uac00-\ud7af]")
 RAN = re.compile(r"`([^`\n]+)`[ \t]*(?:\([^)\n]*\)[ \t]*)?->(?![ \t]*[*_`\"]*not (?:run|proven))", re.I)  # "`<command>` -> <result>" in a report
 
 
+def closing_text(entries):
+    """The text of the last message if the model wrote it, else "": for a Stop event without last_assistant_message."""
+    said = [e for e in entries if e.get("type") in MESSAGE_TYPES and not e.get("isMeta")][-1:]
+    return texts((said[0].get("message") or {}).get("content")) if said and said[0]["type"] == "assistant" else ""
+
+
 def unfinished_reason(entries, last):
     """The block reason when the turn ended without a real reply, else None. `entries` are read only when `last` is empty."""
     if not last.strip():
-        said = [e for e in entries if e.get("type") in MESSAGE_TYPES and not e.get("isMeta")][-1:]
-        last = texts((said[0].get("message") or {}).get("content")) if said and said[0]["type"] == "assistant" else ""
+        last = closing_text(entries)
     if is_question(last):
         return None
     prose = re.sub(r"(?s)```.*?```|`[^`\n]*`", "", last)  # quoted code may hold any markup or language
@@ -290,7 +296,10 @@ def simple_commands(command):
             while words and re.match(r"\w+=", words[0]):
                 words = words[1:]
             if words and INTERPRETER.match(words[0]):
-                words = words[2:] if words[1:2] == ["-m"] else words[1:]
+                words = words[1:]
+                while words and words[0].startswith("-") and words[0] not in ("-m", "-c"):  # python3 -u run.py
+                    words = words[2:] if words[0] in ("-W", "-X") else words[1:]
+                words = words[1:] if words[:1] == ["-m"] else words
             if words and words[0] != "cd":
                 args, skip = [], False
                 for word in words[1:]:
@@ -321,9 +330,11 @@ def was_run(claim, ran):
     for command in ran:
         try:
             have = simple_commands(command)
-        except ValueError:
+        except ValueError:  # an apostrophe in a comment or heredoc: look for the words instead
+            if all(w in plain(command) for program, args in wanted for w in (program, *args[:2])):
+                return True
             continue
-        if all(any(p == program and (not args or (a[:1] == args[:1] and set(args[1:2]) <= set(a))) for p, a in have)
+        if all(any(p == program and set(args[:2]) <= set(a) for p, a in have)
                for program, args in wanted):
             return True
     return False
@@ -399,14 +410,15 @@ def main(mode):
         if event.get("stop_hook_active") or not path or not Path(path).is_file():
             return 0
         unfinished = not_run = None
+        entries = read_entries(path)
         if not running and "last_assistant_message" in event:
-            entries = read_entries(path)
             unfinished = quiet(unfinished_reason, entries, last)
             not_run = quiet(not_run_reason, path, entries, last or "")
         form = None if unfinished else form_reason(path, last)
         # One block, one instruction: no nudge beside a "send the reply again" reason, after a question or after a choice.
-        nudge = not (form or not_run or MENU in last or is_question(last) or OPTION_LINE.search(last)) and needs_nudge(path)
-        reasons = [r for r in (unfinished or form, not_run, nudge and REASON) if r]
+        shown = last if last.strip() else quiet(closing_text, entries) or ""  # the reply, also when the event has none
+        nudge = not (form or not_run or MENU in shown or is_question(shown) or OPTION_LINE.search(shown)) and needs_nudge(path)
+        reasons = [REASON] if nudge else [r for r in (unfinished or form, not_run) if r]  # REASON replaces `unfinished`
         if reasons:
             print(json.dumps({"decision": "block", "reason": "\n\n".join(reasons)}))
     return 0

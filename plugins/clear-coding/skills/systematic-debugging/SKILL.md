@@ -90,7 +90,7 @@ Ask one question, give the options, say which one you recommend, end the message
 
 ## Hard rules
 
-- No Edit or Write to code before the evidence block, in the same message or an earlier one. Then every change is the experiment for that H line or the fix for a confirmed one. Only temporary `DEBUG-TRACE` prints (step 4) may come earlier.
+- No Edit or Write to a test or for a fix before the evidence block, in the same message or an earlier one. Earlier, only temporary `DEBUG-TRACE` prints (step 4) and the one small change that tests a written `H<n>: I think ... Test:` line (step 7), undone before step 8.
 - One change at a time. Never make several changes at once to see if one helps. Undo every experiment.
 - Fix the root cause, not the symptom: never swallow an error, add a `sleep`, special-case an input, or patch a wrong value after the code that made it.
 - Never change an existing test, fixture or CI config to make it pass. Report `TEST_SUSPECT: <path:line> <reason>`.

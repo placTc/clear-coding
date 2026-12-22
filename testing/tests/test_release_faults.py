@@ -7,7 +7,7 @@ import sys
 import unittest
 
 import test_no_brain as nb
-from test_hooks import PLAN_DONE_OUT, SET_CMD, plan_done, report, result, use
+from test_hooks import PLAN_DONE_OUT, SET_CMD, plan_done, report, result, say, use
 from test_model_fit import FILLED, StopCase
 from test_work import PLAN_REL, WorkTest, task
 
@@ -39,6 +39,16 @@ class NudgeTest(StopCase):
         later = finished + [use("t9", "Bash", {"command": SET_CMD}), result("t9", PLAN_DONE_OUT)]
         self.assertIn(NUDGE, self.stop(later))  # a second plan run
 
+    def test_a_reply_only_the_transcript_holds(self):
+        for reply in (EP1_QUESTION, EP1_REPORT):
+            with self.subTest(reply=reply):
+                self.assertEqual(self.stop(plan_done() + [say(reply)], last=""), "")
+
+    def test_an_empty_reply_after_a_finished_plan_gets_one_instruction(self):
+        reason = self.stop(plan_done(), last="")
+        self.assertIn(NUDGE, reason)
+        self.assertNotIn("turn is not finished", reason)
+
     def test_one_block_one_instruction(self):
         reason = self.stop(plan_done() + report(), last="Done. Here is the report.")
         self.assertIn("not the report skeleton", reason)
@@ -62,12 +72,24 @@ class NotRunTest(StopCase):
                         "git commit -am 'docs'", "git status", "git -C /repo add manual/behaviour.md 2>&1"):
             with self.subTest(claimed=claimed):
                 self.assertEqual(self.claim(claimed), "")
+        for claimed, ran in (("pytest tests/test_a.py", "pytest -k foo tests/test_a.py"),
+                             ("pytest tests/test_a.py", "pytest -n 4 -q tests/test_a.py"),
+                             ("make test", "make -C web test"), ("npm test", "npm --prefix web test"),
+                             ("python3 run.py", "python3 -u run.py"), ("python3 run.py", "python3 -W ignore run.py"),
+                             ("pytest -v tests/test_a.py", "# don't forget\npytest tests/test_a.py"),
+                             ("pytest -v tests/test_a.py", "cat > n <<'EOF'\nit's done\nEOF\npytest tests/test_a.py")):
+            with self.subTest(claimed=claimed, ran=ran):
+                self.assertTrue(gate.was_run(claimed, [ran]))  # the hook hides an exception as "no block"
+                self.assertEqual(self.claim(claimed, ran), "")
 
     def test_an_invented_command_or_another_subcommand_blocks(self):
         for claimed, ran in (("npm test", COMMIT), ("git push -u origin feature/x", COMMIT),
                              ("git push", 'git commit -m "push later"'), ("npm test", "npm run build"),
                              ("git add other.py", COMMIT), ("git add manual/behaviour.md && git push", COMMIT),
-                             ("python3 -m unittest discover", "python3 -m pytest")):
+                             ("python3 -m unittest discover", "python3 -m pytest"),
+                             ("npm test", "# don't forget\npytest tests/test_a.py"),
+                             ("python3 run.py", "python3 -u other.py"),
+                             ("pytest tests/test_b.py", "pytest -k foo tests/test_a.py")):
             with self.subTest(claimed=claimed):
                 self.assertIn("Not run:", self.claim(claimed, ran))
 

@@ -58,7 +58,7 @@ A worktree is a second checkout of the same repo in its own folder, with its own
 
 6. Read the user's reply and pick exactly one row. Done when: you did what that row says.
 
-   - Before step 7, 8 or 10: run the step 1 commands and `python3 "${CLAUDE_PLUGIN_ROOT}/scripts/work.py" brain` again and take every name from that output, never from memory. If `<branch>`, `<base>` or `<n>` differs from the menu the user answered: change nothing, show the menu again with the new values and end your turn. A command that pushes, merges or deletes is alone in its own Bash call, sent after you read the output of the checks before it. A denied call that holds such a command counts as the attempt.
+   - Before step 7, 8 or 10: run the step 1 commands and `python3 "${CLAUDE_PLUGIN_ROOT}/scripts/work.py" brain` again and take every name from that output, never from memory. If `<branch>`, `<base>` or `<n>` differs from the menu the user answered: change nothing, show the menu again with the new values and end your turn. A command that pushes, merges, deletes or needs the user's OK is alone in its own Bash call, sent after you read the output of the checks before it. A denied call that holds such a command counts as the attempt.
 
    | The user's reply | Do this |
    |---|---|
