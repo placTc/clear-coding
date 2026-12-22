@@ -1,6 +1,5 @@
 """global-0012: without Brain, the docs steps follow the project's own docs instructions."""
 import json
-import shutil
 import tempfile
 import unittest
 
@@ -27,28 +26,17 @@ class DocsStepTest(unittest.TestCase):
             return run_hook(CC_GATE, "stop", event={"hook_event_name": "Stop", "transcript_path": f.name,
                                                     "stop_hook_active": False, "last_assistant_message": reply})
 
-    def test_docs_slot_only_with_option_and_the_stop_hook_follows_it(self):
-        plain = self.work("report", nb.FINISH)[1]
-        docs = self.work("report", nb.FINISH, "--docs")[1]
-        self.assertNotIn("\nDocs:", plain)
+    def test_docs_slot_may_be_deleted_and_the_stop_hook_follows_it(self):
+        docs = self.work("report", nb.FINISH)[1]
         self.assertIn("\nDocs: <", docs)
         self.assertIsNone(nb.BRAIN_WORDS.search(docs), docs)
-        skeleton = nb.gate.report_check([nb.use("t1", "x"), nb.result("t1", plain)])["skeleton"]
+        skeleton = nb.gate.report_check([nb.use("t1", "x"), nb.result("t1", docs)])["skeleton"]
         # Every slot holds the one command in the transcript, or the not-run check blocks the reply.
-        reply = "\n".join(nb.gate.SLOT.sub("work.py report", line) for line in skeleton)
-        self.assertEqual(self.stop(plain, reply), "")
-        blocked = json.loads(self.stop(docs, reply))
-        self.assertEqual(blocked["decision"], "block")
-        self.assertIn("'Docs:'", blocked["reason"])
+        reply = "\n".join(nb.gate.SLOT.sub("work.py report", line) for line in skeleton if line != nb.gate.DOCS_OPTIONAL)
+        self.assertEqual(self.stop(docs, reply), "")
         self.assertEqual(self.stop(docs, reply.replace("\nCommands:", "\nDocs: docs/x.md\nCommands:")), "")
-
-    def test_option_changes_nothing_with_brain(self):
-        for code in (0, 7):
-            with self.subTest(code=code):
-                self.path = [p for p in self.path if "brainfake" not in p]
-                shutil.rmtree(self.root / "brainfake", ignore_errors=True)
-                self.brain(code)
-                self.assertEqual(self.work("report", nb.FINISH, "--docs"), self.work("report", nb.FINISH))
+        blocked = json.loads(self.stop(docs, reply.replace("\nCommands:", "\nDocs: none\nCommands:")))
+        self.assertIn("delete the Docs line", blocked["reason"])
 
     def test_every_skill_that_asks_handles_the_docs_line(self):
         for path in sorted((nb.PLUGIN / "skills").glob("*/SKILL.md")):

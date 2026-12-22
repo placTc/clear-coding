@@ -22,6 +22,8 @@ Use it when the replies cannot be scripted in advance.
 Each turn in summary.json has a "form" object: "marker" is the report marker (`== <plugin> report <skill>: ... ==`)
 that the turn's last command printed, or null; "pass" says whether the turn's final reply fills that skeleton in
 (hooks/gate.py's check, the one the Stop hook uses), or is null; "problems" lists why it does not.
+"results" holds every result event of a turn (a background agent can add some), "reply" is the last one.
+"empty_reply_turns" lists the turns whose reply is empty; "empty_final_reply" says so for the last turn.
 Grading against "## Pass criteria" is done afterwards by a person or a grader agent, using the saved files.
 The approval gate is switched off (CLEAR_CODING_GATE=off) because nobody can click "confirm" in a headless run;
 the scripted user replies stand in for the person.
@@ -41,6 +43,7 @@ DENY = ["Bash(sudo *)", "Bash(kill *)", "Bash(pkill *)", "Bash(systemctl *)", "B
 LEAK = re.compile(r"｜DSML｜|<invoke |<parameter name=|<\|tool_calls")
 CJK = re.compile(r"[぀-ヿ㐀-䶿一-鿿]")
 HOME_REPO = Path(__file__).resolve().parents[3]
+sys.dont_write_bytecode = True  # a __pycache__ in --repo is copied by an eval's Setup and shows up in its diff
 _spec = importlib.util.spec_from_file_location("gate", Path(__file__).resolve().parents[1] / "hooks" / "gate.py")
 gate = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(gate)  # the reply-form check lives in one place: the Stop hook
@@ -142,17 +145,19 @@ def run_turn(args, cwd, prompt, session, transcript, env):
         return None, {"is_error": True, "subtype": "timeout"}
     with open(transcript, "a", encoding="utf-8") as f:
         f.write(p.stdout)
-    result = {}
+    results = []
     for line in p.stdout.splitlines():
         try:
             event = json.loads(line)
         except json.JSONDecodeError:
             continue
         if event.get("type") == "result":
-            result = event
+            results.append(event)
+    result = results[-1] if results else {}
     if not result:
         result = {"is_error": True, "subtype": f"no result event (exit {p.returncode}): {p.stderr.strip()[-300:]}"}
     result["form"] = form(p.stdout, result.get("result", ""))
+    result["all_replies"] = [str(r.get("result", ""))[:4000] for r in results]
     return result.get("session_id") or session, result
 
 
@@ -182,6 +187,7 @@ def detectors(transcript):
 def turn_record(message, result):
     return {"sent": message, "is_error": result.get("is_error"), "subtype": result.get("subtype"),
             "reply": str(result.get("result", ""))[:4000],
+            "results": result.get("all_replies", []),
             "permission_denials": result.get("permission_denials"),
             "models": sorted((result.get("modelUsage") or {}).keys()),
             "num_turns": result.get("num_turns"), "duration_ms": result.get("duration_ms"),
@@ -194,6 +200,7 @@ def save(out, summary):
     transcript = out / "transcript.jsonl"
     summary["detectors"] = detectors(transcript) if transcript.exists() else {}
     summary["empty_final_reply"] = not (summary["turns"] and summary["turns"][-1]["reply"].strip())
+    summary["empty_reply_turns"] = [n for n, t in enumerate(summary["turns"], 1) if not t["reply"].strip()]
     (out / "summary.json").write_text(json.dumps(summary, indent=2), encoding="utf-8")
     print(json.dumps(summary, indent=2))
     print(f"\nSaved: {out}/summary.json, transcript.jsonl, diff.txt, sandbox/")

@@ -300,11 +300,10 @@ class ReportFormTest(unittest.TestCase):
         self.assertEqual(self.run_stop(report() + [say("Done."), feedback], last="Done again."), "")
         self.assert_form_block(self.run_stop(report() + [say("Done."), feedback] + report("r3"), last="Done again."))
 
-    def test_one_block_holds_both_reasons_when_the_plan_nudge_applies_too(self):
+    def test_the_form_block_leaves_the_plan_nudge_out(self):
         out = self.run_stop(plan_done() + report(), last="Done.")
         reason = self.assert_form_block(out)
-        self.assertIn("clear-coding:finishing-a-development-branch", reason)
-        self.assertEqual(out.count('"decision"'), 1)
+        self.assertNotIn("plan run is not finished", reason)
 
 
 del GateTest  # the base class has no script; only its subclasses run

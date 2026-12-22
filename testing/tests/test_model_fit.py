@@ -137,7 +137,7 @@ class NotRunTest(StopCase):
     def test_one_block_holds_every_reason(self):
         out = self.stop(plan_done() + report(), last=FILLED.format("npm test"))
         self.assertIn("Not run:", out)
-        self.assertIn("the plan run is not finished", out)
+        self.assertNotIn("the plan run is not finished", out)  # one block, one instruction
 
 
 class PrefaceTest(unittest.TestCase):

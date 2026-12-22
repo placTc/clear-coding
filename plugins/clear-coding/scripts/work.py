@@ -19,8 +19,9 @@ Settings live in work/settings.json (missing file or key = default):
 "work.py report <skill> [--plan <plan>] [--start <commit>]" (--start defaults to the plan's start_commit) prints a marker line, then the first fenced block under
 "## Output" in skills/<skill>/SKILL.md with the slots of SLOTS (below) filled from git, the plan and skill_lint.py,
 then an end line (REPORT_END). The model's reply is the lines between the marker and the end line with every other
-<...> filled in; hooks/gate.py checks that at Stop. The finishing report has a "Docs:" slot when Brain is on or
-unavailable; without Brain only with --docs (the project's own docs instructions were followed).
+<...> filled in; hooks/gate.py checks that at Stop. When the run goes on after the report (writing-plans with
+auto_execute true; a finished plan's run report) the marker line is MARKER_ON, which the Stop hook does not check.
+The finishing report always has a "Docs:" line; without Brain it is DOCS_OPTIONAL, which the reply may delete.
 
 Exit codes: 0 ok, 1 error (read the message: it says what to fix), 2 wrong arguments.
 Every failure ends with the line "EXIT CODE: <n>".
@@ -581,6 +582,9 @@ def cmd_set(args):
 
 MARKER = "== clear-coding report {}: your reply is exactly the lines below, with every <...> filled in =="
 REPORT_END = "== end of clear-coding report: your reply ends with the line above =="
+MARKER_ON = ("== clear-coding report {}: write the lines below, with every <...> filled in, as the first text of the message "
+             "that opens the next skill ==")
+DOCS_OPTIONAL = "Docs: <what you updated by the project's docs instructions; delete this line if nothing>"  # as in gate.py
 SLOTS = {  # slot -> what fills it; a template uses these exact slots for what a script can know
     "<git status --short>": "the lines of `git status --short`, or 'clean'",
     "<git branch --show-current>": "the current branch",
@@ -683,14 +687,16 @@ def cmd_report(args):
                     line = line.replace(slot, "; ".join(value))
         out.append(line)
     if args.skill == "finishing-a-development-branch":  # only here: brain_state() may clone the KB
-        state = brain_state()[0]
-        if state != "off" or args.docs:
-            docs = {"on": "<one line from brain:update-docs>", "unavailable": "brain: unavailable",
-                    "off": "<what you updated by the project's docs instructions>"}[state]
-            out.insert(next(i for i, l in enumerate(out) if l.startswith("Tests:")) + 1, f"Docs: {docs}")
-    print(MARKER.format(args.skill))
+        docs = {"on": "Docs: <one line from brain:update-docs>", "unavailable": "Docs: brain: unavailable",
+                "off": DOCS_OPTIONAL}[brain_state()[0]]
+        out.insert(next(i for i, l in enumerate(out) if l.startswith("Tests:")) + 1, docs)
+    goes_on = False
+    if args.plan and args.skill in ("writing-plans", "subagent-driven-development", "executing-plans"):
+        meta = parse_plan(plan_file(args.plan))[0]
+        goes_on = meta.get("auto_execute") == "true" if args.skill == "writing-plans" else meta.get("status") == "done"
+    print((MARKER_ON if goes_on else MARKER).format(args.skill))
     print("\n".join(out))
-    print(REPORT_END)
+    print("== end of clear-coding report ==" if goes_on else REPORT_END)
     return 0
 
 
@@ -778,7 +784,6 @@ def main(argv=None):
     s = sub.add_parser("report", help="print the skill's Output block with what a script can fill already filled; "
                        "your reply is those lines, every <...> filled in")
     s.add_argument("skill", help="the skill folder name, e.g. test-driven-development")
-    s.add_argument("--docs", action="store_true", help="finishing report: you followed the project's own docs instructions")
     s.add_argument("--plan", help="the plan file, for <plan> and <plan progress>")
     s.add_argument("--start", help="the commit the run started from (default: start_commit of --plan), for <start commit> and "
                    "<changed since start commit>")

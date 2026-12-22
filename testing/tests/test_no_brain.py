@@ -51,7 +51,7 @@ class NoBrainTest(unittest.TestCase):
                 self.assertIsNone(BRAIN_WORDS.search(out), out)
 
     def test_docs_line_only_with_brain(self):
-        self.assertNotIn("\nDocs:", self.work("report", FINISH)[1])
+        self.assertIn("\nDocs: <what you updated", self.work("report", FINISH)[1])
         for code, line in ((0, "Docs: <one line from brain:update-docs>"), (7, "Docs: brain: unavailable")):
             with self.subTest(code=code):
                 self.path = [p for p in self.path if "brainfake" not in p]

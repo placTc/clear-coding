@@ -7,7 +7,7 @@
   gate.py stop       Stop: (1) if `work.py report <skill>` was the last command of this turn but the reply is not its
                      skeleton filled in, or text follows its last line, send the skeleton back once; (2) if a plan run finished in this session but
                      the finishing menu was not shown, send the model on to the next step instead of ending the turn
-                     (small models stall between skills); (3) if the turn ended without a real reply, or a report gives a
+                     (small models stall between skills), unless the reply is a question or must be sent again; (3) if the turn ended without a real reply, or a report gives a
                      result for a command that never ran, ask for it again. All reasons go in one block, once per stop.
                      SubagentStop runs only the "no real reply" check, on the subagent's own last text.
 
@@ -41,7 +41,7 @@ SUBAGENT = ("You are a subagent. Your prompt is your whole task: do only that, t
 MAX_NUDGES = 3  # per finished plan: a real Stop-and-ask question costs one nudge, so a stuck session is not nagged forever
 REASON = (f"{NUDGE} {AUTO}A plan's last task was set done in this session, but the menu of clear-coding:{FINISH} was not "
           "shown after it. If your last message asks the user a question that a skill told you to ask, or the user told "
-          "you to stop, end your turn now and add nothing. Otherwise go on now: if clear-coding:" + FINISH + " is open, "
+          "you to stop, send that message again, unchanged. Otherwise go on now: if clear-coding:" + FINISH + " is open, "
           "do its next step until its menu is shown; else open the first skill of this list that has not run "
           "since the plan's last task was set done (never run one twice): clear-coding:verification-before-"
           "completion, clear-coding:requesting-code-review (with clear-coding:receiving-code-review for its critical "
@@ -70,8 +70,8 @@ def skips_approval(command):
 
 
 def needs_nudge(path):
-    """True if a `work.py set` call printed PLAN_DONE, the model wrote no finishing MENU after it, and fewer than
-    MAX_NUDGES nudges were sent since. Claude Code records each nudge as a user message holding the reason."""
+    """True if a `work.py set` call printed PLAN_DONE, then neither the model wrote the finishing MENU nor `work.py
+    report` printed the finishing report, and fewer than MAX_NUDGES nudges were sent since. Claude Code records each nudge as a user message holding the reason."""
     sets, is_open, nudges = set(), False, 0
     with open(path, encoding="utf-8", errors="replace") as f:
         for line in f:
@@ -97,6 +97,9 @@ def needs_nudge(path):
                 elif part.get("type") == "tool_result" and part.get("tool_use_id") in sets \
                         and PLAN_DONE in json.dumps(part.get("content")):
                     is_open, nudges = True, 0
+                elif part.get("type") == "tool_result" and any(
+                        m.group(1, 2) == ("clear-coding", FINISH) for m in MARKER.finditer(texts(part.get("content")))):
+                    is_open = False  # the user already chose: the finishing report was printed
     return is_open and nudges < MAX_NUDGES
 
 
@@ -105,6 +108,9 @@ MARKER = re.compile(r"(?m)^== ([a-z0-9-]+) report ([a-z0-9-]+): your reply is ex
                     r"with every <\.\.\.> filled in ==[ \t]*$")
 END = re.compile(r"(?m)^== end of [a-z0-9-]+ report\b.*$")  # the line that ends a skeleton; output after it is not part of it
 SLOT = re.compile(r"<[^<>\n]+>")
+# work.py's finishing report without Brain: the one skeleton line a reply may leave out (global-0012 p3).
+DOCS_OPTIONAL = "Docs: <what you updated by the project's docs instructions; delete this line if nothing>"
+OPTION_LINE = re.compile(r"(?m)^Option: (?:[1-4]|none)\b")  # a filled finishing report
 LABEL = re.compile(r"^([A-Za-z][^:<`\n]*):(?=\s|$)")  # unindented `Label:` with no slot or code before the colon
 FORM = "clear-coding: your reply is not the report skeleton filled in."
 CHECKLIST = {"TodoWrite", "TaskCreate", "TaskUpdate", "TaskList", "TaskGet"}  # ticking a step off is not going on
@@ -168,8 +174,14 @@ def form_problems(skeleton, reply):
     first = skeleton[0].split("<")[0].strip() if skeleton else ""
     if first and not text.startswith(first):
         problems.append(f"the reply must start with '{first}' (nothing before it, no bold, no heading)")
+    has_docs = re.search(r"(?m)^Docs:", text)
+    if DOCS_OPTIONAL in skeleton and re.search(r"(?im)^Docs:[ *_`]*(none|nothing|n/a)\b", text):
+        problems.append("delete the Docs line: it is there only when you updated docs")
+    if skeleton and (m := LABEL.match(skeleton[0])) and len(re.findall(rf"(?m)^{re.escape(m.group(1))}:", text)) > 1:
+        problems.append(f"'{m.group(1)}:' appears twice: write the report once")
     pos, missing = 0, []
-    for label in [m.group(1) for line in skeleton if (m := LABEL.match(line))]:
+    for label in [m.group(1) for line in skeleton
+                  if (m := LABEL.match(line)) and (has_docs or line != DOCS_OPTIONAL)]:
         m = re.compile(rf"(?m)^{re.escape(label)}:").search(text, pos)
         if m:
             pos = m.end()
@@ -259,6 +271,64 @@ def plain(command):
     return " ".join(word.rstrip("/").rsplit("/", 1)[-1] for word in text.split())
 
 
+SEPARATORS = ";&|()\n"
+
+
+def simple_commands(command):
+    """(program, arguments) of each simple command in a shell line, without flags, message texts, redirections,
+    `VAR=x`, the interpreter and `cd`. A quoted message stays one word. Raises ValueError on unbalanced quotes."""
+    lex = shlex.shlex(command.replace("\\\n", " ").replace("\\|", "|"), posix=True, punctuation_chars=SEPARATORS + "<>")
+    lex.whitespace, lex.whitespace_split, lex.commenters = " \t\r", True, ""
+    out, words, redirect = [], [], False
+    for token in [*lex, ";"]:
+        if token and set(token) <= set(SEPARATORS + "<>"):
+            if "<" in token or ">" in token:
+                redirect = True
+                if words and words[-1].isdigit():  # the 2 of 2>&1
+                    words.pop()
+                continue
+            while words and re.match(r"\w+=", words[0]):
+                words = words[1:]
+            if words and INTERPRETER.match(words[0]):
+                words = words[2:] if words[1:2] == ["-m"] else words[1:]
+            if words and words[0] != "cd":
+                args, skip = [], False
+                for word in words[1:]:
+                    if skip:
+                        skip = False
+                    elif re.fullmatch(r"-[a-z]*m|--message", word) or (words[0] == "git" and word in ("-C", "-c")):
+                        skip = True
+                    elif not word.startswith("-"):
+                        args.append(word)
+                out.append((words[0], args))
+            words, redirect = [], False
+        elif redirect:
+            redirect = False
+        else:
+            words.append(token.rstrip("/").rsplit("/", 1)[-1])
+    return out
+
+
+def was_run(claim, ran):
+    """True if one Bash command holds, for every simple command of the claim, the same program, subcommand and main
+    argument. Flags, message texts and `&&` parts the report left out do not matter. When in doubt: True."""
+    if any(plain(claim) in plain(r) for r in ran):
+        return True
+    try:
+        wanted = simple_commands(claim)
+    except ValueError:
+        return True
+    for command in ran:
+        try:
+            have = simple_commands(command)
+        except ValueError:
+            continue
+        if all(any(p == program and (not args or (a[:1] == args[:1] and set(args[1:2]) <= set(a))) for p, a in have)
+               for program, args in wanted):
+            return True
+    return False
+
+
 def bash_commands(entries):
     for entry in entries:
         message = entry.get("message")
@@ -276,11 +346,11 @@ def not_run_reason(path, entries, last):
     claimed = set(RAN.findall(last))
     if not claimed:
         return None
-    ran = [plain(c) for c in bash_commands(entries)]
+    ran = list(bash_commands(entries))
     # Claude Code keeps each subagent's calls in <session>/subagents/**/agent-*.jsonl, not in the session file.
     for sub in Path(path).with_suffix("").glob("subagents/**/agent-*.jsonl"):
-        ran += [plain(c) for c in bash_commands(read_entries(sub))]
-    missing = sorted(c for c in claimed if not any(plain(c) in r for r in ran))
+        ran += bash_commands(read_entries(sub))
+    missing = sorted(c for c in claimed if not was_run(c, ran))
     if not missing:
         return None
     return (f"clear-coding: the report gives a result for commands that were not run in this session. {AUTO}Not run: "
@@ -333,7 +403,10 @@ def main(mode):
             entries = read_entries(path)
             unfinished = quiet(unfinished_reason, entries, last)
             not_run = quiet(not_run_reason, path, entries, last or "")
-        reasons = [r for r in (unfinished or form_reason(path, last), not_run, MENU not in last and needs_nudge(path) and REASON) if r]
+        form = None if unfinished else form_reason(path, last)
+        # One block, one instruction: no nudge beside a "send the reply again" reason, after a question or after a choice.
+        nudge = not (form or not_run or MENU in last or is_question(last) or OPTION_LINE.search(last)) and needs_nudge(path)
+        reasons = [r for r in (unfinished or form, not_run, nudge and REASON) if r]
         if reasons:
             print(json.dumps({"decision": "block", "reason": "\n\n".join(reasons)}))
     return 0
