@@ -8,7 +8,7 @@ Usage: python3 eval_run.py <testing/evals/<plugin>/<skill>.md> --model <model> [
 1. Builds a throwaway sandbox from the eval's "## Setup" commands ($DIR = sandbox, $REPO = --repo), run from --repo.
    A line "Run in: <path>" in Setup sets the model's working directory (default $DIR).
    If Setup writes $DIR/eval.env (KEY=VALUE lines; blank lines and # comments are skipped), every claude turn of
-   the run gets those variables, for example BRAIN_KB_ROOT=$DIR/kb.
+   the run gets those variables, for example MY_VAR=$DIR/x.
 2. Runs `claude -p` with every plugin of --repo loaded (each plugins/*/ folder with .claude-plugin/plugin.json)
    plus each --plugin-dir, sends "## Prompt", then each "## User replies" line as the next turn of the same session.
    --repo defaults to the repo that holds this script; point it at another repo (or a frozen copy of one) to test
@@ -105,7 +105,7 @@ def eval_env(sandbox):
         key, sep, value = line.partition("=")
         if not sep or not re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]*", key.strip()):
             die(f"{path}:{n} is not a KEY=VALUE line: {line!r}. Fix the eval's Setup so it writes lines like "
-                "BRAIN_KB_ROOT=$DIR/kb (no 'export', no spaces around '=').")
+                "MY_VAR=$DIR/x (no 'export', no spaces around '=').")
         env[key.strip()] = value.strip()
     return env
 

@@ -111,7 +111,7 @@ A transcript is a JSONL file: one JSON event per line. The line number is the ev
 
 ## Model swap
 
-1. Run every eval (`ls testing/evals/*/*.md | grep -v /fixtures/`; `testing/evals/fixtures/` holds test data, not evals) 3 times on the new model, as in "Run an eval". Done when: each eval has 3 graded runs.
+1. Run every eval (`ls testing/evals/*/*.md | grep -v /fixtures/`; `testing/evals/fixtures/` holds test data, not evals) 3 times on the new model, as in "Run an eval". Skip an eval that needs the Brain plugin when you do not use it: its Setup runs `make_fixture.py` (`grep -l make_fixture testing/evals/*/*.md` lists them). Done when: each eval you did not skip has 3 graded runs.
 2. Compare with the old model on the same evals, 3 runs each. Run the old model too if its results are missing. Done when: you have a table `eval | old: k of 3 | new: k of 3`.
 3. For each eval that passes fewer runs on the new model, diagnose one failed run with steps 3 to 10 of "Steps". Done when: each drop has a class and a citation.
 4. Show the table and the drops, and recommend: switch or stay. Done when: the user has decided.

@@ -27,7 +27,9 @@ Two plugins:
 
 ## Install
 
-In the repo where you want the workflow, commit this as `.claude/settings.json`, so everyone gets the plugins. The URL is your team's GitLab mirror of this repo:
+You need git and Python 3.11 or newer, available as `python3`.
+
+In the repo where you want the workflow, commit this as `.claude/settings.json`. The URL is your team's GitLab mirror of this repo:
 
 ```json
 {
@@ -37,6 +39,8 @@ In the repo where you want the workflow, commit this as `.claude/settings.json`,
   "enabledPlugins": { "clear-coding@clear-coding": true, "clear-coding-bar@clear-coding": true }
 }
 ```
+
+The committed file registers the marketplace and enables the plugins, but it does not install them (seen on Claude Code 2.1.354). After you open and trust the repo, run the two `claude plugin install` commands below once, each person, and check with `claude plugin list`. Then start a new session and ask for a feature; the skills open on their own.
 
 Or from the command line, inside that repo:
 
@@ -76,7 +80,7 @@ clear-coding runs only the `bin/brain` that `work.py brain` found: a folder on `
 
 ## Use a different model
 
-The skills do not name a model. To run Claude Code with another provider that has an Anthropic-compatible API, set the environment variables listed in `plugins/clear-coding/reference/target-model.md`. When you switch models, run the evals on the new model first (`clear-coding:diagnosing-skills`, "Model swap") and update that file.
+The skills do not name a model. To run Claude Code with another provider that has an Anthropic-compatible API, set the environment variables listed in `plugins/clear-coding/reference/target-model.md`. When you switch models, run the evals on the new model first (`clear-coding:diagnosing-skills`, "Model swap") and update that file. If you do not use Brain, skip the evals that need it: `brain-unavailable`, `feature-chain-brain`, `writing-specs-brain`, `finishing-publishes-first`, `finishing-publish-fails` and `finishing-discard-unpublished` (their Setup runs `make_fixture.py`).
 
 ## Work on this repo
 

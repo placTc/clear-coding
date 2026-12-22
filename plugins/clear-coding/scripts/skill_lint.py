@@ -128,6 +128,9 @@ def lint(repo):
             errors.append(f"{rel}: contains CJK characters; write everything in English.")
         if path.name != "SKILL.md" and "/skills/" in path.as_posix() and text.count("\n") + 1 > MAX_REF_LINES:
             errors.append(f"{rel}: reference file longer than {MAX_REF_LINES} lines.")
+    if not skills:
+        errors.append(f"{plugins}: no skill found, so nothing was checked. Pass the repo root that holds "
+                      "plugins/*/skills/*/SKILL.md.")
     return errors, len(skills)
 
 

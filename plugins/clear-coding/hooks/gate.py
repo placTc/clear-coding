@@ -41,6 +41,10 @@ REASON = (f"{NUDGE} A plan's last task was set done in this session, but the men
           f"and important findings), clear-coding:{FINISH}.")
 
 
+# Other entries of a session file are not messages: `api-request-blob` repeats a tool_use after the reply.
+MESSAGE_TYPES = ("user", "assistant")
+
+
 def skips_approval(command):
     """True only for `[python] <path>/work.py approve-spec <P>` where P is a Brain feature path as work.py feature_arg()
     reads it. work.py refuses every such P, so nothing is approved without Brain's own prompt. Anything else asks."""
@@ -68,6 +72,8 @@ def needs_nudge(path):
                 entry = json.loads(line)
                 content = entry["message"]["content"]
             except (ValueError, KeyError, TypeError):
+                continue
+            if entry.get("type") not in MESSAGE_TYPES:
                 continue
             if isinstance(content, str):
                 nudges += NUDGE in content
@@ -113,6 +119,8 @@ def report_check(entries, plugin=None):
     Returns {"marker", "plugin", "skill", "skeleton" (lines), "blocked" (FORM feedback came after it), "last_text"}."""
     bash, due, last_text = set(), None, ""
     for entry in entries:
+        if entry.get("type") not in MESSAGE_TYPES:
+            continue
         message = entry.get("message")
         content = message.get("content") if isinstance(message, dict) else None
         if entry.get("type") == "user":
