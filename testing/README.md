@@ -11,6 +11,8 @@ Everything that tests this repo, except the control bar's own tests. Agents: the
 
 All commands run from the repo root.
 
+The tests against the real Brain are skipped by default. With a brain checkout: `BRAIN_PLUGIN_DIR=<brain>/plugins/brain python3 -m unittest testing/tests/test_brain_bridge.py`.
+
 The control bar plugin keeps its tests in `plugins/clear-coding-bar/tests/`, because `claude plugin test plugins/clear-coding-bar` looks for them there. Run that command for them.
 
 ## Evals
