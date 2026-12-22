@@ -62,7 +62,7 @@ This skill is one step of the chain in `${CLAUDE_PLUGIN_ROOT}/reference/workflow
 - Files: textutil/slug.py, tests/test_slug.py
 - Requirement: R2
 - Tests:
-  - test_slug_strips_accents - proves R2 - fails if "Crème Brûlée" becomes "cr-me-br-l-e" instead of "creme-brulee"
+  - test_slug_strips_accents - proves R2 - fails if accented letters are dropped ("Crème Brûlée" must give "creme-brulee")
   - test_slug_keeps_digits - proves R2 - fails if the accent filter also removes digits ("Top 10" must give "top-10")
 - Steps:
   1. Add the two tests to tests/test_slug.py.

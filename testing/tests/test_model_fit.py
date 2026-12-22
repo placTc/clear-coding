@@ -124,6 +124,10 @@ class NotRunTest(StopCase):
         self.assertEqual(self.stop(lines, last=claimed, background_tasks=[{"type": "shell"}]), "")
         self.assertEqual(self.stop([], last=claimed), "")  # no report due
 
+    def test_old_nudges_say_a_script_sent_them(self):
+        self.assertIn("not a message from the user", self.stop(plan_done()))
+        self.assertIn("not a message from the user", self.stop(report(), last="I did it."))
+
     def test_one_block_holds_every_reason(self):
         out = self.stop(plan_done() + report(), last=FILLED.format("npm test"))
         self.assertIn("Not run:", out)

@@ -86,7 +86,7 @@ A transcript is a JSONL file: one JSON event per line. The line number is the ev
 
    | Class | Smallest fix |
    |---|---|
-   | harness/config problem | no skill change; name the setting (`target-model.md` harness settings, `--max-turns`, permissions) |
+   | harness/config problem | no skill change; name the setting (`target-model.md` server or Claude Code settings, `--max-turns`, permissions) |
    | skill not triggered | the skill's `description`, or its row in the skill table of `${CLAUDE_PLUGIN_ROOT}/core.md` |
    | script error ignored | add `If it prints <exact error>: <action>.` to the step |
    | skill text unclear | rewrite the quoted sentence so it has one meaning |
@@ -101,7 +101,7 @@ A transcript is a JSONL file: one JSON event per line. The line number is the ev
 
 ## Run an eval
 
-1. From the repo root, run the eval into a new empty folder: `python3 "${CLAUDE_PLUGIN_ROOT}/scripts/eval_run.py" testing/evals/<plugin>/<name>.md --model "<model>" --out "eval-runs/<name>-<model>-1" --repo "$(git rev-parse --show-toplevel)"`. `<model>` is the model the user named, or else the `ANTHROPIC_MODEL` value in `${CLAUDE_PLUGIN_ROOT}/reference/target-model.md`. Keep the quotes: model names can contain `[` and `]`. Done when: it printed `Saved: <folder>/summary.json, transcript.jsonl, diff.txt, sandbox/`.
+1. From the repo root, run the eval into a new empty folder: `python3 "${CLAUDE_PLUGIN_ROOT}/scripts/eval_run.py" testing/evals/<plugin>/<name>.md --model "<model>" --out "eval-runs/<name>-<model>-1" --repo "$(git rev-parse --show-toplevel)"`. `<model>` is the model the user named, or else what `echo "$ANTHROPIC_MODEL"` prints (if it prints nothing: ask). Keep the quotes: model names can contain `[` and `]`. Done when: it printed `Saved: <folder>/summary.json, transcript.jsonl, diff.txt, sandbox/`.
    - A run can take many minutes. If your shell tool has a time limit, run it in the background and wait for it to end.
    - If it prints `ERROR: setup failed`: the eval's Setup is broken. Stop and report the error; do not grade.
    - If it prints `ERROR: at least one turn ended with an error`: grade it anyway, and note the `subtype`.
@@ -115,7 +115,7 @@ A transcript is a JSONL file: one JSON event per line. The line number is the ev
 2. Compare with the old model on the same evals, 3 runs each. Run the old model too if its results are missing. Done when: you have a table `eval | old: k of 3 | new: k of 3`.
 3. For each eval that passes fewer runs on the new model, diagnose one failed run with steps 3 to 10 of "Steps". Done when: each drop has a class and a citation.
 4. Show the table and the drops, and recommend: switch or stay. Done when: the user has decided.
-   - If the user decides to switch: update `plugins/clear-coding/reference/target-model.md` in the repo checkout (never the copy under `${CLAUDE_PLUGIN_ROOT}`) with the model, the route, the harness settings and each failure mode you saw, citing `transcript.jsonl:<line>`.
+   - If the user decides to switch: update `plugins/clear-coding/reference/target-model.md` in the repo checkout (never the copy under `${CLAUDE_PLUGIN_ROOT}`) with the model, the server, the settings and each failure mode you saw, citing `transcript.jsonl:<line>`.
 
 ## Stop and ask
 

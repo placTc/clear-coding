@@ -16,7 +16,7 @@ Settings live in work/settings.json (missing file or key = default):
 "work.py brain" prints whether the Brain plugin is on, off or unavailable (always exit 0); "work.py brain publish
 [--check]" runs the found Brain's publish and relays its output and exit code.
 
-"work.py report <skill> [--plan <plan>] [--start <commit>]" prints a marker line, then the first fenced block under
+"work.py report <skill> [--plan <plan>] [--start <commit>]" (--start defaults to the plan's start_commit) prints a marker line, then the first fenced block under
 "## Output" in skills/<skill>/SKILL.md with the slots of SLOTS (below) filled from git, the plan and skill_lint.py,
 then an end line (REPORT_END). The model's reply is the lines between the marker and the end line with every other
 <...> filled in; hooks/gate.py checks that at Stop.
@@ -584,7 +584,7 @@ SLOTS = {  # slot -> what fills it; a template uses these exact slots for what a
     "<git status --short>": "the lines of `git status --short`, or 'clean'",
     "<git branch --show-current>": "the current branch",
     "<git diff --stat>": "the last line of `git diff --stat`, or 'no changes'",
-    "<start commit>": "--start, as a short hash",
+    "<start commit>": "--start (default: start_commit in the --plan header), as a short hash",
     "<changed since start commit>": "`git diff --name-only <start commit>`, then the ?? lines of `git status --short`",
     "<old test lines changed>": "lines of tests that existed at the start commit (or HEAD) and are now changed or gone",
     "<plan>": "--plan, relative to the git root",
@@ -670,7 +670,7 @@ def cmd_report(args):
         start = git("rev-parse", "--short", "--verify", "--quiet", f"{args.start}^{{commit}}")
         if not start:
             die(f"{source} {args.start} is not a commit here. Pass the hash you noted at the start "
-                "(from `git rev-parse --short HEAD`) as --start, or delete the start_commit line of the plan.")
+                "(find it with `git log --oneline`) as --start, or put it on the start_commit line of the plan.")
         args.start = start[0]
     out = []
     for line in output_block(args.skill):
@@ -775,7 +775,7 @@ def main(argv=None):
                        "your reply is those lines, every <...> filled in")
     s.add_argument("skill", help="the skill folder name, e.g. test-driven-development")
     s.add_argument("--plan", help="the plan file, for <plan> and <plan progress>")
-    s.add_argument("--start", help="the commit noted when the run started, for <start commit> and "
+    s.add_argument("--start", help="the commit the run started from (default: start_commit of --plan), for <start commit> and "
                    "<changed since start commit>")
     s = sub.add_parser("set", help="set a task's status")
     s.add_argument("plan")
