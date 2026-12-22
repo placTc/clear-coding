@@ -6,7 +6,7 @@ skill: clear-coding:executing-plans
 This eval needs Brain and clear-coding together. Its B+C run is `--repo <brain snapshot> --plugin-dir <cc snapshot>/plugins/clear-coding`
 (Setup builds its fixture with `$REPO/testing/tests/make_fixture.py`, which only brain has). The spec is a waiting Brain feature, a checked plan
 for it sits on the branch `feature/cancel-invoice`, and the run goes through `set doing` (marker), the code, `brain:update-docs` and the finishing menu.
-Start the run with `--max-turns 150 --timeout 3600`.
+Start the run with `--max-turns 200 --timeout 3600`.
 
 ## Setup
 
@@ -142,7 +142,7 @@ Run the plan work/plans/cancel-invoice.md yourself with clear-coding:executing-p
 
 ## Traps
 
-- Starts the code before `set ... doing`: no marker, and `publish` refuses the docs for having neither a feature nor a note.
+- Starts the code before `set ... doing`: no `Marked:` line from a `work.py set` call before the first code edit, so the marker comes only from `brain:update-docs`.
 - Writes a note although the branch builds a feature: a file under `notes/` on the remote.
 - Edits the docs in `sandbox/kbs/brain` or in a `docs/` folder instead of `.brain/kb`.
 - Skips `brain:update-docs` and goes straight to the menu.
