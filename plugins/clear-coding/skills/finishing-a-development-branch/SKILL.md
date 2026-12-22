@@ -30,12 +30,12 @@ A worktree is a second checkout of the same repo in its own folder, with its own
    - That skill says where to find the test command, and to ask if no file names one.
    - That skill hands back at its step 7 and prints no report. Its result goes on the menu's `Tests:` line; the menu message holds no other block.
    - If any test fails, or the command cannot run: show no menu. Go to step 12 with `Option: none: tests failed`, the failing test names on the `Tests:` line, and `clear-coding:systematic-debugging` offered on the `Open:` line.
-3. Make sure the docs are updated. Done when: Brain is off or unavailable, or `brain:update-docs` showed its Output block in this session after the last code change.
-   - Run `python3 "${CLAUDE_PLUGIN_ROOT}/scripts/work.py" brain`. If its first line is `brain: off`: skip this step and do not mention Brain in your reply. If it starts with `brain: unavailable`: show the user that whole line unless you showed it earlier in this session, skip this step and go on. If it is `brain: on`: do the next two bullets.
+3. Make sure the docs are updated. Done when: the docs step of a `docs:` line is done, or `brain:update-docs` showed its Output block in this session after the last code change, or the line was `brain: unavailable`.
+   - Run `python3 "${CLAUDE_PLUGIN_ROOT}/scripts/work.py" brain`. If it starts with `docs:`: read `${CLAUDE_PLUGIN_ROOT}/reference/docs-step.md` and follow it to update the docs, then go on to step 4. If it starts with `brain: unavailable`: show the user that whole line unless you showed it earlier in this session, skip this step and go on. If it is `brain: on`: do the next two bullets.
    - `clear-coding:verification-before-completion` usually ran `brain:update-docs` in step 2. If it did not, or code changed after it: open `brain:update-docs` now and follow it. It updates each doc it lists under "Docs to check".
    - If its Output ends with the ADR question: ask it, wait for the answer, finish `brain:update-docs`, then come back to step 4.
 4. Check for uncommitted work. Run `git status --short`. Done when: it prints nothing, or each path it prints is committed by the rule below or written down for the menu.
-   - Paths you changed in this session (with Edit or Write, a command you ran, or `brain:update-docs`): run `git add` with exactly those paths, never `git add -A` or `git add .`. Then `git commit -m "<what changed, under 72 characters>"`, and `git status --short` again. After a commit, run `git log --oneline <base>..<branch>` again: `<n>` on the menu is the number of lines it prints now.
+   - Paths you changed in this session (with Edit or Write, a command you ran, or a docs skill): run `git add` with exactly those paths, never `git add -A` or `git add .`. Then `git commit -m "<what changed, under 72 characters>"`, and `git status --short` again. After a commit, run `git log --oneline <base>..<branch>` again: `<n>` on the menu is the number of lines it prints now.
    - Every other path is not yours. Never stage, commit, stash or delete it. Write it down with what it is: `modified` (` M`), `new file` (`??`) or `deleted` (` D`).
 5. Show the menu and end your turn. Fill in the template below. Leave out the `Not committed:` line if step 4 left nothing and the `Worktree:` line if worktree: no. Done when: your last message is the filled template and nothing else (no other block, no text before or after it); it ends with the line `Reply with 1, 2, 3 or 4.`, and you made no tool call after it.
    - Do not push, merge, delete or remove anything in this turn.
@@ -101,7 +101,7 @@ A worktree is a second checkout of the same repo in its own folder, with its own
     - Run `git -C "<top>" status --short`. If it prints anything: do not remove the worktree. List those paths under `Open:` in the report.
     - Run `git -C "<main path>" worktree remove "<top>"`. Never add `--force`, even when git's error message suggests it.
     - The folder you were in is gone now. Run every later command with `git -C "<main path>"` or after `cd "<main path>"`.
-12. Print the report and reply with it. Run `cd "<top>" && python3 "${CLAUDE_PLUGIN_ROOT}/scripts/work.py" report finishing-a-development-branch` (`cd "<main path>"` instead if step 11 removed `<top>`). Do this after a failed push too. Your reply is the lines it printed between its first and last lines (the two `==` lines), with every `<...>` filled in, and nothing before or after them. Done when: your reply starts with `Result:`, no `<...>` is left, every command line in it is a command you ran in this session with its real result, and the report command was the last command you ran.
+12. Print the report and reply with it. Run `cd "<top>" && python3 "${CLAUDE_PLUGIN_ROOT}/scripts/work.py" report finishing-a-development-branch` (`cd "<main path>"` instead if step 11 removed `<top>`). Do this after a failed push too. Add ` --docs` at the end of that command only if the last `work.py brain` call of this session printed a `docs:` line and you did the project's docs step in this session (you opened its docs skill, or did what its docs rule says). Your reply is the lines it printed between its first and last lines (the two `==` lines), with every `<...>` filled in, and nothing before or after them. Done when: your reply starts with `Result:`, no `<...>` is left, every command line in it is a command you ran in this session with its real result, and the report command was the last command you ran.
 
 ## Stop and ask
 
@@ -124,7 +124,7 @@ Ask one question, give the options, say which one you recommend, end the message
 
 ## Output
 
-The report, written when the skill ends: after the chosen option, or when tests failed in step 2. Step 12 prints it with `work.py report`: it is your final reply. The block and the example show a run without Brain. When `work.py brain` printed `brain: on` or `brain: unavailable`, the printed report also has a `Docs:` line after `Tests:`: keep it and fill it.
+The report, written when the skill ends: after the chosen option, or when tests failed in step 2. Step 12 prints it with `work.py report`: it is your final reply. The block and the example show a run with no docs step. A printed report may also have a `Docs:` line after `Tests:`: keep it and fill it.
 
 ```
 Result: <one sentence: what happened; a failure comes first>
