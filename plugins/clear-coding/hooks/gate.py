@@ -349,6 +349,7 @@ def expanded(command):
 def was_run(claim, ran):
     """True if one Bash command holds, for every simple command of the claim, the same program, subcommand and main
     argument. Flags, message texts and `&&` parts the report left out do not matter. When in doubt: True."""
+    claim = re.sub(r"<([^<>\s]+\.py)>", r"\1", claim)  # a report shortens a script's path to `<work.py>`
     ran = [*ran, *map(expanded, ran)]
     if any(plain(claim) in plain(r) for r in ran):
         return True

@@ -83,7 +83,9 @@ class NotRunTest(StopCase):
                              ("brain publish", 'B="/x/scripts/brain.py"; python3 "$B" publish; echo "$?"'),
                              ("work.py set plan.md 1 done", 'W=/x/work.py; python3 "$W" set work/plans/plan.md 1 done'),
                              ("work.py brain publish", 'W="python3 /x/work.py"; $W brain publish'),
-                             ("python3 /x/work.py report foo", "W=/x/work.py\npython3 ${W} report foo")):
+                             ("python3 /x/work.py report foo", "W=/x/work.py\npython3 ${W} report foo"),
+                             ('python3 "<work.py>" brain publish --check', "python3 /x/work.py brain publish --check; echo $?"),
+                             ("python3 <work.py> brain publish", 'python3 "/x/work.py" brain publish')):
             with self.subTest(claimed=claimed, ran=ran):
                 self.assertTrue(gate.was_run(claimed, [ran]))  # the hook hides an exception as "no block"
                 self.assertEqual(self.claim(claimed, ran), "")
@@ -98,6 +100,7 @@ class NotRunTest(StopCase):
                              ("pytest tests/test_b.py", "pytest -k foo tests/test_a.py"),
                              ("brain publish", "python3 /x/brain.py lint"), ("brain publish", "python3 /x/work.py brain"),
                              ("brain accept f.md", "B=/x/brain.py; python3 $B publish"),
+                             ('python3 "<work.py>" brain accept f.md', "python3 /x/work.py brain publish"),
                              ("pytest -q", "python3 x.py"), ("npm test", "python3 test.py")):
             with self.subTest(claimed=claimed):
                 self.assertIn("Not run:", self.claim(claimed, ran))
