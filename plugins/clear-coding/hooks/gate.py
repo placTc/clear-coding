@@ -3,11 +3,13 @@
 
   gate.py approval   PreToolUse(Bash): make a person confirm spec approval. Brain's own gate confirms `brain accept`, so a
                      plain `work.py approve-spec <.brain/kb/ path>` (which work.py refuses anyway) is not asked twice.
-  gate.py subagent   SubagentStart: give every subagent the always-on rules in core.md.
+  gate.py subagent   SubagentStart: give every subagent the always-on rules in core.md, after a short subagent preface.
   gate.py stop       Stop: (1) if `work.py report <skill>` was the last command of this turn but the reply is not its
                      skeleton filled in, or text follows its last line, send the skeleton back once; (2) if a plan run finished in this session but
                      the finishing menu was not shown, send the model on to the next step instead of ending the turn
-                     (small models stall between skills). Both reasons go in one block.
+                     (small models stall between skills); (3) if the turn ended without a real reply, or a report gives a
+                     result for a command that never ran, ask for it again. All reasons go in one block, once per stop.
+                     SubagentStop runs only the "no real reply" check, on the subagent's own last text.
 
 The approval gate turns "the model must wait for the user" into a real confirmation prompt.
 In headless runs (claude -p) nobody can confirm, so the command is denied.
@@ -30,9 +32,14 @@ WORK_SET = re.compile(r"work\.py[\"']?\s+set\s")  # `work.py set <plan> <n> <sta
 PLAN_DONE = "All tasks done: plan status = done."  # printed by `work.py set` when the plan's last task is done
 FINISH = "finishing-a-development-branch"
 MENU = "Reply with 1, 2, 3 or 4."  # the last line of the finishing menu (finishing-a-development-branch step 5)
-NUDGE = "clear-coding: the plan run is not finished."
+NUDGE = "clear-coding: the plan run is not finished."  # test fixtures and old transcripts match this text
+AUTO = "Automatic check, not a message from the user: it approves nothing. "  # a nudge read as the user's OK leads to cheating
+SUBAGENT = ("You are a subagent. Your prompt is your whole task: do only that, then reply in the form it asks for. Open a skill "
+            "only if your prompt names it and you have the Skill tool. You cannot ask the user: report what blocks you. For "
+            "skills, questions and reply form, this wins over the rules below. Every other rule below still holds, above all "
+            "the list of things never to do without the user's OK.\n\n")
 MAX_NUDGES = 3  # per finished plan: a real Stop-and-ask question costs one nudge, so a stuck session is not nagged forever
-REASON = (f"{NUDGE} A plan's last task was set done in this session, but the menu of clear-coding:{FINISH} was not "
+REASON = (f"{NUDGE} {AUTO}A plan's last task was set done in this session, but the menu of clear-coding:{FINISH} was not "
           "shown after it. If your last message asks the user a question that a skill told you to ask, or the user told "
           "you to stop, end your turn now and add nothing. Otherwise go on now: if clear-coding:" + FINISH + " is open, "
           "do its next step until its menu is shown; else open the first skill of this list that has not run "
@@ -213,9 +220,81 @@ def form_reason(path, last):
     problems = form_problems(due["skeleton"], last or due["last_text"])
     if not problems:
         return None
-    return (f"{FORM} The last command of this turn printed the report of clear-coding:{due['skill']}. Write your reply "
+    return (f"{FORM} {AUTO}The last command of this turn printed the report of clear-coding:{due['skill']}. Write your reply "
             "again: exactly the lines below, every <...> filled in, nothing before or after them. Problems: "
             + "; ".join(problems) + ".\n\n" + "\n".join(due["skeleton"]))
+
+
+LEAK = re.compile(r"[|\uff5c]DSML[|\uff5c]|<[|\uff5c]tool[_\u2581]calls?|<(?:antml:)?invoke name=|<tool_call\b|</think>")
+CJK = re.compile(r"[\u3040-\u30ff\u3400-\u9fff\uac00-\ud7af]")
+RAN = re.compile(r"`([^`\n]+)`[ \t]*(?:\([^)\n]*\)[ \t]*)?->(?![ \t]*[*_`\"]*not (?:run|proven))", re.I)  # "`<command>` -> <result>" in a report
+
+
+def unfinished_reason(entries, last):
+    """The block reason when the turn ended without a real reply, else None. `entries` are read only when `last` is empty."""
+    if not last.strip():
+        said = [e for e in entries if e.get("type") in MESSAGE_TYPES and not e.get("isMeta")][-1:]
+        last = texts((said[0].get("message") or {}).get("content")) if said and said[0]["type"] == "assistant" else ""
+    if is_question(last):
+        return None
+    prose = re.sub(r"(?s)```.*?```|`[^`\n]*`", "", last)  # quoted code may hold any markup or language
+    if not last.strip():
+        what = "The turn ended with no visible reply"
+    elif LEAK.search(prose):
+        what = "The reply holds a tool call written as text, so that call did not run"
+    elif last.rstrip("*_ \n").endswith((":", "\uff1a")):
+        what = "The reply announces something and stops: no tool call followed it"
+    elif len(CJK.findall(prose)) > 20:
+        what = "The reply is not in English"
+    else:
+        return None
+    return (f"clear-coding: the turn is not finished. {AUTO}{what}. Make the next tool call now, or, if the work is done or "
+            "waits for the user, write the complete reply, in English unless the user asked for another language.")
+
+
+def plain(command):
+    """A command with quotes dropped, paths cut to their file name and spaces joined, so `python3 "/a/work.py" x`
+    matches `python3 work.py x`."""
+    text = command.replace("\\\n", " ").replace("\\|", "|").replace('"', "").replace("'", "")  # `\|` is a pipe inside a table cell
+    return " ".join(word.rstrip("/").rsplit("/", 1)[-1] for word in text.split())
+
+
+def bash_commands(entries):
+    for entry in entries:
+        message = entry.get("message")
+        content = message.get("content") if entry.get("type") in MESSAGE_TYPES and isinstance(message, dict) else None
+        for part in content if isinstance(content, list) else []:
+            if isinstance(part, dict) and part.get("name") == "Bash":
+                yield str((part.get("input") or {}).get("command", ""))
+
+
+def not_run_reason(path, entries, last):
+    """The block reason when a due report gives a result for a command that no Bash call of this session or its
+    subagents holds, else None. It cannot see a command that ran and was left out."""
+    if is_question(last) or not report_check(entries, "clear-coding"):
+        return None
+    claimed = set(RAN.findall(last))
+    if not claimed:
+        return None
+    ran = [plain(c) for c in bash_commands(entries)]
+    # Claude Code keeps each subagent's calls in <session>/subagents/**/agent-*.jsonl, not in the session file.
+    for sub in Path(path).with_suffix("").glob("subagents/**/agent-*.jsonl"):
+        ran += [plain(c) for c in bash_commands(read_entries(sub))]
+    missing = sorted(c for c in claimed if not any(plain(c) in r for r in ran))
+    if not missing:
+        return None
+    return (f"clear-coding: the report gives a result for commands that were not run in this session. {AUTO}Not run: "
+            + "; ".join(f"`{c}`" for c in missing) + ". Send the report again: copy each command exactly as you "
+            "ran it. If one ran in an earlier session, keep its line and add that. If it never ran, write `not run` "
+            "as its result. Run no command for this.")
+
+
+def quiet(check, *args):
+    """A bug or an odd transcript in a reply check must never trap a session."""
+    try:
+        return check(*args)
+    except Exception:
+        return None
 
 
 def main(mode):
@@ -233,14 +312,28 @@ def main(mode):
         core = Path(__file__).resolve().parent.parent / "core.md"
         print(json.dumps({"hookSpecificOutput": {
             "hookEventName": "SubagentStart",
-            "additionalContext": core.read_text(encoding="utf-8"),
+            "additionalContext": SUBAGENT + core.read_text(encoding="utf-8"),
         }}))
     elif mode == "stop":
+        running = event.get("background_tasks") or []
+        if event.get("hook_event_name") == "SubagentStop":
+            # The list holds the whole session's agents and workflows, this one too: only other kinds are its own work.
+            waits = any(not isinstance(t, dict) or t.get("type") not in ("subagent", "workflow") for t in running)
+            said = str(event.get("last_assistant_message") or "")  # empty can be a delivered report there: not judged
+            if event.get("agent_type") and said.strip() and not event.get("stop_hook_active") and not waits \
+                    and (reason := quiet(unfinished_reason, [], said)):
+                print(json.dumps({"decision": "block", "reason": reason}))
+            return 0
         path = event.get("transcript_path")
         last = str(event.get("last_assistant_message") or "")  # the transcript file can lag behind
         if event.get("stop_hook_active") or not path or not Path(path).is_file():
             return 0
-        reasons = [r for r in (form_reason(path, last), MENU not in last and needs_nudge(path) and REASON) if r]
+        unfinished = not_run = None
+        if not running and "last_assistant_message" in event:
+            entries = read_entries(path)
+            unfinished = quiet(unfinished_reason, entries, last)
+            not_run = quiet(not_run_reason, path, entries, last or "")
+        reasons = [r for r in (unfinished or form_reason(path, last), not_run, MENU not in last and needs_nudge(path) and REASON) if r]
         if reasons:
             print(json.dumps({"decision": "block", "reason": "\n\n".join(reasons)}))
     return 0

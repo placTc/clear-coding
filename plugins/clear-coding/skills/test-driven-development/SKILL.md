@@ -28,8 +28,9 @@ In the feature chain (`${CLAUDE_PLUGIN_ROOT}/reference/workflow.md`), plan tasks
    - If you already changed code for this task before opening this skill: remove that change by hand first. You will write it again, test by test.
    - If tests already fail: do not fix them unless that is the task. List them under "Open".
    - If there is no way to run tests: stop and ask (see "Stop and ask").
-2. Write the test list before any code. First read the code you will change and its existing tests. Done when: the list is written as text in your reply before your first Edit or Write call, one line per test, in this form:
-   `<test name> - proves <requirement or behaviour> - fails if <a realistic way the code could break>`
+2. Write the test list before any code. First read the code you will change and its existing tests. Done when: the list is the first text of the message that makes your next tool call (never a message of its own: a message with no tool call ends your turn), before your first Edit or Write call, one line per test, in this form:
+   `<test name> - proves <requirement or behaviour> - fails if <a realistic way the code could break> (<input> must give <exact result>)`
+   - Work the result out from the requirement, never from what the code returns.
    - If a plan task has a `- Tests:` list: copy it.
    - Otherwise: one test for the main behaviour first, then one per edge the request names or implies (a limit such as "over 100" needs a test at exactly 100), then one per error case the code must handle.
    - Leave out what an existing test already proves.
@@ -68,7 +69,7 @@ In the feature chain (`${CLAUDE_PLUGIN_ROOT}/reference/workflow.md`), plan tasks
    - At most 2 tries to get a right-reason failure. Then stop and report the output.
 5. GREEN: write the least code that makes this test pass, then run the relevant suite. Done when: the output shows the new test passing and every test that passed in step 1 still passing.
    - Relevant suite: the test files for the code you changed. Run the whole suite if the step 1 run took under a minute.
-   - Least code: only what this test needs. No options, parameters, classes or cases that no test asks for.
+   - Least code: the simplest general rule from the requirement that makes this test pass, never a value or branch that fits only this test's input. No options, parameters, classes or cases that no test asks for.
    - Never special-case the test's inputs, override equality or comparison, catch and hide an error, skip a test, or weaken an assertion.
    - If an older test now fails, decide with this table:
 
@@ -113,7 +114,7 @@ In the feature chain (`${CLAUDE_PLUGIN_ROOT}/reference/workflow.md`), plan tasks
 
 ## Output
 
-The report that ends the skill. Step 10 prints it with `work.py report`: it is your final reply. A plan task, or a step of another skill, writes it yourself in step 9 and goes back. A Stop-and-ask question is its own message and does not end with this block.
+The report that ends the skill. Step 10 prints it with `work.py report`: it is your final reply. A plan task, or a step of another skill, writes it yourself in step 9 and goes back; leave out the `Old test lines changed` lines then: the plan's report has them. A Stop-and-ask question is its own message and does not end with this block.
 
 ```
 Result: <one sentence: what works now and whether the whole suite passes; a failure or an open TEST_SUSPECT comes first>
@@ -127,6 +128,8 @@ Commands:
 - `<command>` (after the last edit) -> <summary line copied>
 Files changed (git status --short):
 <git status --short>
+Old test lines changed:
+<old test lines changed>
 Open: <tests that failed before you started, questions, or "nothing">
 TEST_SUSPECT: <path:line> <test name> <reason> | none
 Notes: <one line the user must know | none>

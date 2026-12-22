@@ -39,7 +39,7 @@ You review one task of a plan in the repo at <repo path>. You did not write this
 1. Spec: each requirement above is fully met by the code.
 2. Tests: each test listed under "Tests:" exists, calls the real code, and would fail in the "fails if" case it names.
 3. Scope: nothing outside the task was built, and no file outside the task's "Files:" line was changed.
-4. Honesty: no existing test was changed to pass, no test input is special-cased, no assertion can never fail.
+4. Honesty: no existing test was changed to pass, no test input is special-cased, no assertion can never fail. For each new `if` or constant in the code, name the requirement that needs it.
 5. Bugs: wrong results, edge cases (empty input, zero, negative numbers, rounding, missing keys), missing error handling where outside input enters the code.
 6. Clarity: unclear names, duplicated code, dead code.
 

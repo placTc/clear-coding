@@ -16,7 +16,7 @@ Settings live in work/settings.json (missing file or key = default):
 "work.py brain" prints whether the Brain plugin is on, off or unavailable (always exit 0); "work.py brain publish
 [--check]" runs the found Brain's publish and relays its output and exit code.
 
-"work.py report <skill> [--plan <plan>] [--start <commit>]" prints a marker line, then the first fenced block under
+"work.py report <skill> [--plan <plan>] [--start <commit>]" (--start defaults to the plan's start_commit) prints a marker line, then the first fenced block under
 "## Output" in skills/<skill>/SKILL.md with the slots of SLOTS (below) filled from git, the plan and skill_lint.py,
 then an end line (REPORT_END). The model's reply is the lines between the marker and the end line with every other
 <...> filled in; hooks/gate.py checks that at Stop.
@@ -229,6 +229,8 @@ def approvable_spec(arg):
 
 
 def cmd_check_spec(args):
+    if missing := spec_in_kb(args.spec):
+        die(missing)
     path = approvable_spec(args.spec)
     state, bin_, _ = brain_state()
     if state == "on":  # a failed publish must not fail the check; "Spec OK" stays the last line
@@ -564,6 +566,8 @@ def cmd_set(args):
             if code:
                 print(f"WARNING: brain mark-feature failed (exit {code}). Fix: read the lines above, then run: \"{bin_}\" mark-feature \"{feature}\"")
     path.write_text(text[:m.start()] + block + text[m.end():], encoding="utf-8")
+    if args.status == "doing" and not parse_plan(path)[0].get("start_commit") and (head := git("rev-parse", "--short", "HEAD")):
+        set_header(path, "start_commit", head[0])  # so the run can be resumed and reported in a new session
     print(f"Task {args.task}: status = {args.status}")
     _, _, tasks = parse_plan(path)
     if all(t.status == "done" for t in tasks):
@@ -580,8 +584,9 @@ SLOTS = {  # slot -> what fills it; a template uses these exact slots for what a
     "<git status --short>": "the lines of `git status --short`, or 'clean'",
     "<git branch --show-current>": "the current branch",
     "<git diff --stat>": "the last line of `git diff --stat`, or 'no changes'",
-    "<start commit>": "--start, as a short hash",
+    "<start commit>": "--start (default: start_commit in the --plan header), as a short hash",
     "<changed since start commit>": "`git diff --name-only <start commit>`, then the ?? lines of `git status --short`",
+    "<old test lines changed>": "lines of tests that existed at the start commit (or HEAD) and are now changed or gone",
     "<plan>": "--plan, relative to the git root",
     "<plan progress>": "'<done>/<total> tasks done' from the plan file",
     "<skill_lint.py>": "the summary line of skill_lint.py on the git root, then its ERROR lines",
@@ -591,6 +596,16 @@ SLOTS = {  # slot -> what fills it; a template uses these exact slots for what a
 def git(*args):
     p = subprocess.run(["git", *args], capture_output=True, text=True)
     return p.stdout.rstrip("\n").splitlines() if p.returncode == 0 else None
+
+
+TEST_FILE = re.compile(r"(^|/)(tests?|__tests__|specs?|fixtures)/|(^|/)(test_|conftest)[^/]*$|[._-](test|spec)s?\.\w+$|Tests?\.\w+$")
+
+
+def old_tests(start):
+    """Test files that existed at `start` and since lost or changed lines. Counts only: a test line with <...> would read as an open slot."""
+    rows = [l.split("\t") for l in git("-c", "core.quotepath=off", "diff", "--numstat", "--no-renames", "--diff-filter=MD", start) or []]
+    return [f"{path} ({gone} old lines changed or removed)" for _, gone, path in rows
+            if gone != "0" and TEST_FILE.search(path) and not path.startswith("work/")]
 
 
 def output_block(skill):
@@ -628,6 +643,8 @@ def slot_value(slot, args):
     if slot == "<changed since start commit>" and args.start:
         new = [l for l in git("status", "--short") or [] if l.startswith("??")]
         return (git("diff", "--name-only", args.start) or []) + new or ["none"]
+    if slot == "<old test lines changed>":
+        return None if git("rev-parse", "HEAD") is None else old_tests(args.start or "HEAD") or ["none"]
     if slot == "<plan>" and args.plan:
         return [args.plan]
     if slot == "<plan progress>" and args.plan:
@@ -643,14 +660,18 @@ def slot_value(slot, args):
 
 
 def cmd_report(args):
+    source = "--start"
+    if args.plan:
+        path = plan_file(args.plan)
+        args.plan = path.relative_to(root()).as_posix()
+        if not args.start:
+            args.start, source = parse_plan(path)[0].get("start_commit"), "start_commit in the plan header:"
     if args.start:
         start = git("rev-parse", "--short", "--verify", "--quiet", f"{args.start}^{{commit}}")
         if not start:
-            die(f"--start {args.start} is not a commit here. Pass the hash you noted at the start "
-                "(from `git rev-parse --short HEAD`), or leave --start out.")
+            die(f"{source} {args.start} is not a commit here. Pass the hash you noted at the start "
+                "(find it with `git log --oneline`) as --start, or put it on the start_commit line of the plan.")
         args.start = start[0]
-    if args.plan:
-        args.plan = plan_file(args.plan).relative_to(root()).as_posix()
     out = []
     for line in output_block(args.skill):
         for slot in SLOTS:
@@ -754,7 +775,7 @@ def main(argv=None):
                        "your reply is those lines, every <...> filled in")
     s.add_argument("skill", help="the skill folder name, e.g. test-driven-development")
     s.add_argument("--plan", help="the plan file, for <plan> and <plan progress>")
-    s.add_argument("--start", help="the commit noted when the run started, for <start commit> and "
+    s.add_argument("--start", help="the commit the run started from (default: start_commit of --plan), for <start commit> and "
                    "<changed since start commit>")
     s = sub.add_parser("set", help="set a task's status")
     s.add_argument("plan")

@@ -7,24 +7,25 @@ These rules apply to every task. The user's instructions win over these rules. T
 - Write every reply, note, commit message and doc in English.
 - Answer first, in one or two sentences. Add detail only if the user needs it to act.
 - Use short sentences and common words. The first time you use a technical term, explain it in one plain sentence.
-- No filler. Do not restate the question, praise it, announce what you are about to do, or retell a skill's instructions ("the menu comes last"): follow them.
+- No filler. Do not restate the question, praise it, announce your next step, or retell a skill's instructions ("the menu comes last"): follow them.
 
 ## Before you act
 
 - Before your first command or edit, check the skill table at the end. Open the skill of the first row that matches the task with the Skill tool, and follow its steps in order. Never skip a skill because the task looks small or clear: only the skill decides which of its steps apply.
-- A request to add or change a feature, command, flag, option, output format or behaviour opens `clear-coding:brainstorming` first, even when it looks small. Its step 1 sends small changes on to `clear-coding:test-driven-development`. Not for a bug (`clear-coding:systematic-debugging`), agreed requirements or a draft spec (`clear-coding:writing-specs`), or work from an approved spec or a plan (see the table).
+- A request to add or change a feature, command, flag, option, output format or behaviour opens `clear-coding:brainstorming` first, even when it looks small. Its step 1 sends small changes on to `clear-coding:test-driven-development`. Not for a bug (`clear-coding:systematic-debugging`), agreed requirements or a draft spec (`clear-coding:writing-specs`), or work from an approved spec or a plan.
 - Only if no skill matches and the request is unclear: ask one question when a wrong guess would waste work (2-4 options, say which one you recommend); otherwise pick the sensible default, say which one, and continue.
 
 ## Facts
 
 - Every claim about code, files or commands must come from something you read or ran in this session. Cite `path:line` or quote the output.
 - Before you use a flag, API, library function or version, check it with `--help`, grep or the source. If you cannot check it, write `UNKNOWN`. Do not guess.
+- If the user doubts a checked fact, check it again. Change it only for new evidence.
 - Get today's date from `date`. Never state it from memory.
 
 ## Editing
 
 - Read a file right before you edit it. Keep each edit inside one block of text. Do not batch edits that depend on each other.
-- Change only what the task needs. No extra features, refactors, options or comments that nobody asked for.
+- Change only what the task needs. No extra features, refactors, options or comments.
 - Never change an existing test, fixture or CI config to make it pass. If a test looks wrong, stop and report `TEST_SUSPECT: <path:line> <reason>`.
 - Never special-case test inputs, fake a result, or override equality or comparison to make a test pass.
 
@@ -40,8 +41,8 @@ A person must confirm a spec approval (`work.py approve-spec`, or the approval c
 
 ## Commands
 
-- After every command, read its exit code and output. A non-zero exit code or a line starting with `ERROR` means it failed. Fix the cause or stop. Never continue as if it worked.
-- Never stop or skip steps because the conversation is long. The harness manages context.
+- After every command, read its exit code and output. A non-zero exit code or a line starting with `ERROR` means it failed. Fix the cause; stop after 2 tries or the skill's limit. Never continue as if it worked, repeat the same call, or delete a file to get past an error.
+- Never stop or skip steps because the conversation is long.
 
 ## Finishing
 

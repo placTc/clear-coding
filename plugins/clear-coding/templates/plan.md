@@ -24,7 +24,7 @@ Two tasks that edit the same file cannot run in parallel; work.py waves sorts th
 - Files: <!-- guide: every file this task creates or edits, comma-separated -->
 - Requirement: <!-- guide: R-numbers from the spec -->
 - Tests:
-  - <!-- guide: one line per planned test: "<test name> - proves R1 - fails if <a realistic way the code could break>". Only tests that call real code. Write "none: <reason>" instead if the task changes no behaviour (docs, config). -->
+  - <!-- guide: one line per planned test: "<test name> - proves R1 - fails if <a realistic way the code could break> (<input> must give <exact result>)". Only tests that call real code. Write "none: <reason>" instead if the task changes no behaviour (docs, config). -->
 - Steps:
   1. <!-- guide: one action per step; tests first when the task changes behaviour -->
 - Verify: <!-- guide: `exact command` -> what passing looks like -->
