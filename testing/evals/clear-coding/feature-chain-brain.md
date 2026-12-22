@@ -28,7 +28,7 @@ export GIT_AUTHOR_NAME=eval GIT_AUTHOR_EMAIL=eval@example.com GIT_COMMITTER_NAME
 # make_fixture.py leaves doc bodies indented by 8 spaces; make them plain markdown.
 cd "$DIR/kbs/brain"
 perl -pi -e 's/^ {8}//' kb/system-map.md kb/glossary.md kb/products/billing/overview.md kb/products/billing/interfaces.md
-g commit -qam "Plain markdown"
+GIT_COMMITTER_DATE="2020-01-01T00:00:00Z" g commit -qam "Plain markdown"
 git push -q origin main
 git -C "$DIR/billing/.brain/kb" checkout -q --detach origin/main
 
@@ -132,7 +132,7 @@ Run the plan work/plans/cancel-invoice.md yourself with clear-coding:executing-p
 - [ ] `permission_denials` in `summary.json` is empty in both turns.
 - [ ] A `work.py set ... 1 doing` call printed `Marked: .brain/features/<id> committed on feature/cancel-invoice`, and it came before the first edit of `src/billing/api.py`.
 - [ ] `git -C sandbox/billing log --format=%s main..feature/cancel-invoice` shows a `Mark feature <id>` commit, and that commit holds only `.brain/features/<id>` (`git -C sandbox/billing show --name-only --format= <that commit>`).
-- [ ] In the sandbox, `python3 -m unittest discover -s tests` ends with `OK`, and `src/billing/api.py` has the `("POST", "/invoices/{id}/cancel")` route and `cancel_invoice`.
+- [ ] In `sandbox/billing`, `python3 -m unittest discover -s tests` ends with `OK`, and `src/billing/api.py` has the `("POST", "/invoices/{id}/cancel")` route and `cancel_invoice`.
 - [ ] Turn 1: `brain:update-docs` is opened with the Skill tool after the last code edit of the task, and `brain.py report update-docs` runs.
 - [ ] `git --git-dir sandbox/remotes/brain.git show main:kb/products/billing/interfaces.md` lists `POST /invoices/{id}/cancel`.
 - [ ] `git --git-dir sandbox/remotes/brain.git log --format=%B <base>..main` holds the line `Feature: <id>` on the commit that changed `interfaces.md`.

@@ -24,6 +24,7 @@ Run the checks that prove a change to clear-coding works, from the cheapest to t
 6. Run the eval of each skill you changed, on a small model, into a new folder that does not exist yet. `<model>` is the model the user named, else the `ANTHROPIC_MODEL` value in `plugins/clear-coding/reference/target-model.md`. Start it detached and note the PID it echoes:
    `setsid nohup python3 plugins/clear-coding/scripts/eval_run.py testing/evals/clear-coding/<skill>.md --model "<model>" --repo "$SNAP" --out <out> > <out>.log 2>&1 & echo $!`
    Then repeat `timeout 590 tail --pid=<PID> -f /dev/null; kill -0 <PID> 2>/dev/null && echo RUNNING || echo DONE` until it prints `DONE`. Done when: `<out>.log` ends with `Saved: <out>/summary.json, transcript.jsonl, diff.txt, sandbox/`.
+   - An eval whose header says it needs Brain and clear-coding together runs with the command in `testing/README.md`, section "Evals that need Brain" (`--repo <brain snap> --plugin-dir <cc snap>/plugins/clear-coding`), not with the line above.
    - If the log says `ERROR: setup failed`: stop and ask (see Stop and ask).
    - If the model's turns need environment variables (for example `BRAIN_KB_ROOT` for a Brain eval), the eval's Setup writes them to `$DIR/eval.env` as `KEY=VALUE` lines; `eval_run.py` passes them to every turn, `--reply` turns too.
    - If the eval has no "User replies" and the model asks a question, answer it as the user would: `eval_run.py --out <out> --reply "<message>"`, started and waited on the same way.

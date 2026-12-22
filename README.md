@@ -17,7 +17,7 @@ Two plugins:
 | `plugins/clear-coding/skills/` | One folder per skill. |
 | `plugins/clear-coding/core.md` | Always-on rules, injected at session start and into every subagent. |
 | `plugins/clear-coding/hooks/` | `gate.py`: a person confirms spec approval, subagents get `core.md`, a Stop hook checks that a reply fills in the report skeleton `work.py report` printed (up to its `== end of ... report ==` line; a question turn or menu is never checked), and keeps a finished plan moving to the finishing menu. |
-| `plugins/clear-coding/scripts/` | `work.py` (spec and plan files, settings, checks), `skill_lint.py` (skill shape), `eval_run.py` (runs an eval against a model). |
+| `plugins/clear-coding/scripts/` | `work.py` (spec and plan files, settings, checks, the Brain state: `work.py brain`), `skill_lint.py` (skill shape), `eval_run.py` (runs an eval against a model). |
 | `plugins/clear-coding/templates/` | Spec and plan templates. |
 | `plugins/clear-coding/reference/workflow.md` | How the skills hand work to each other. |
 | `plugins/clear-coding/reference/target-model.md` | The only model-specific file: which model we target and its known failure modes. |
@@ -68,7 +68,7 @@ What each one does: [SKILLS.md](SKILLS.md#settings). Change them with the contro
 
 clear-coding works alone. Before each Brain step, a skill runs `work.py brain`, which prints one of three states:
 
-- `brain: on`: the Brain plugin (your team's mirror `your-group/brain`) is loaded in this session, and the repo is a Brain product whose KB is on this machine (Brain clones a missing KB first). The Brain steps run: product context first, doc updates before finishing, ADRs for lasting decisions. clear-coding also runs Brain's commands: the spec is a Brain feature in `.brain/kb`, approved with Brain's `accept` (a person confirms it), and finishing publishes the KB edits before it removes a worktree, and keeps the worktree when they are not published.
+- `brain: on`: the Brain plugin (your team's mirror `your-group/brain`) is loaded in this session, and the repo is a Brain product whose KB is on this machine (Brain clones a missing KB first). The Brain steps run: product context first, doc updates before finishing, ADRs for lasting decisions. clear-coding also runs Brain's commands: the spec is a Brain feature in `.brain/kb`, approved with Brain's `accept` (a person confirms it), and finishing publishes the KB edits before options 1 and 2 remove a worktree, and keeps the worktree when publish fails; on discard it does not publish, and while `.brain/kb` holds unpublished edits it keeps the worktree and asks you to run `brain discard-edits` (or `brain publish`) first.
 - `brain: off`: the plugin is not loaded, the repo has no Brain settings, or it is the KB repo. The Brain steps are skipped without a word. A `brain` command on `PATH` alone does not turn Brain on.
 - `brain: unavailable. ...`: Brain is on for this repo but cannot be used, for example its KB cannot be cloned. The line gives Brain's reason and fix. It is shown once, the Brain steps are skipped and the rest of the work goes on; a new spec goes to `work/specs/` with the `brain new-feature` command that moves it into the KB later.
 

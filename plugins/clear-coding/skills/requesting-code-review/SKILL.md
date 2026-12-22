@@ -48,7 +48,7 @@ A subagent is a helper model you start with a tool call (in Claude Code: `Task` 
    | Check, in this order | Requirements |
    |---|---|
    | The user or the calling skill named a spec or plan | that spec. A plan names its spec on its `spec:` line. |
-   | The file list from step 2 has a file under `work/specs/` | that spec |
+   | The file list from step 2 has a file under `work/specs/`, or a plan under `work/plans/` | that spec; a plan names it on its `spec:` line (a Brain feature path is fine) |
    | The user's messages in this conversation say what the change must do | their words, copied exactly |
    | `git log --oneline <BASE>..<HEAD>` lists commits | none written: the reviewer reads the commit messages |
    | none of these | Stop and ask |

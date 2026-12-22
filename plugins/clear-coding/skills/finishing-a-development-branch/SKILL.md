@@ -111,7 +111,7 @@ Ask one question, give the options, say which one you recommend, end the message
 
 ## Hard rules
 
-- Never push, merge, delete a branch or remove a worktree before the user picked that option in a reply to the menu. Push only for option 2, and only once.
+- Never push, merge, delete a branch or remove a worktree before the user picked that option in a reply to the menu. Push the branch only for option 2, and only once. Step 11's `work.py brain publish` (the KB, not the branch) is not this push.
 - Delete a branch only after a user message that contains the word `discard`. A reply of `4` alone is not enough.
 - Never use a force option (`--force`, `-f`, `--force-with-lease`), `git reset --hard`, `git clean` or `git stash`, even when git's error message suggests one, and never add or change a remote. The only exception is `git branch -D` in step 10.
 - Report what happened from command output. A failed command is reported as failed, with its error line. Say a merge request exists only if the push succeeded and you copied its link from the push output.
