@@ -77,7 +77,7 @@ Seen in evals, not fixed yet. Each did no harm to the result:
 - The plan report is skipped when the user names the branch choice before the finishing menu. Idea: step 1 of finishing-a-development-branch prints it when a finished plan has none.
 - The Stop hook cannot see a report that is due in the middle of a run, nor that a helper skill's report was sent in place of the skill the user's task opened.
 - `work.py check` already prints the waves, so models skip `work.py next`. Idea: one command prints both.
-- Models put text before the finishing menu, and once named a worktree in it that was none. Idea: `work.py` prints the menu, and the reviewer prompts too, and applies review findings.
+- Models put text before the finishing menu, once named a worktree in it that was none, and once left out the lines on the worktree and the KB publish, which then ran on the reply `1`. Idea: `work.py` prints the menu, and the reviewer prompts too, and applies review findings.
 - After a review, models sometimes fix the findings the user picked without opening receiving-code-review, and once reviewed the branch themselves instead of starting the reviewer, saying there was no subagent tool.
 - `work.py brain` shows up in texts to users without Brain. Idea: rename it to `work.py docs`, together with Brain.
 - `${PIPESTATUS[0]}` is empty in zsh, so a piped test command shows no exit code. Idea: tell models not to pipe the test command.

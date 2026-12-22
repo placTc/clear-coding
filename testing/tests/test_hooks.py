@@ -293,6 +293,10 @@ class KeptBranchTest(unittest.TestCase):
                     hook = json.loads(self.gate(command, kept, env))["hookSpecificOutput"]
                     self.assertEqual(hook["permissionDecision"], "deny")
                     self.assertIn("`feature/x`", hook["permissionDecisionReason"])
+        for line in ("Branch: feature/x, 1 commit ahead of main.", "**Branch** `feature/x` is 2 commits ahead of `main`.",
+                     "Tests pass.\n\n- Branch `feature/x`: 1 commit ahead of `main`"):  # small models rewrite the menu
+            with self.subTest(line=line):
+                self.assertIn("deny", self.gate(self.DELETE, [say(line + "\n\nReply with 1, 2, 3 or 4."), user("1")]))
         for lines in ([say(MENU_TEXT)], [say(MENU_TEXT), user("4")], [*FINISHED, *kept],
                       [say(MENU_TEXT), user("discard"), say(MENU_TEXT), user("1")]):
             with self.subTest(lines=lines):

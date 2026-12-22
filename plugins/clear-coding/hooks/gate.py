@@ -93,7 +93,7 @@ def cat_numbered_files(command):
 
 # `git branch <words>`, also with `-C <path>` or `-c <setting>` before `branch`.
 BRANCH = re.compile(r"""\bgit(?:[ \t]+-[cC][ \t]+(?:"[^"]*"|'[^']*'|[^\s;&|"']+))*[ \t]+branch((?:[ \t]+[^\s;&|()<>]+)+)""")
-MENU_BRANCH = re.compile(r"(?m)^\W*Branch[ *`]+([^\s:*`]+)[*`]*: \d+ commit")  # the first line of the finishing menu
+MENU_BRANCH = re.compile(r"(?m)^\W*Branch\b.*")  # the menu line that names the branch; small models reword the rest of it
 
 
 def kept_branch(command, path):
@@ -103,21 +103,21 @@ def kept_branch(command, path):
     for m in unquoted(BRANCH, expanded(command)):
         words = [w.strip("\"'") for w in m.group(1).split()]
         if any(re.fullmatch(r"-[a-zA-Z]*[dD][a-zA-Z]*|--delete", w) for w in words):
-            deleted.update(words)
+            deleted.update(w for w in words if not w.startswith("-"))
     if not deleted:
         return None  # most commands: the session file is not read
-    branch = None
+    kept = set()  # the words of the menu's branch line
     for entry in read_entries(path):
         content = (entry.get("message") or {}).get("content") if entry.get("type") in MESSAGE_TYPES else None
         said = texts(content)
         if user_typed(entry):
-            branch = None if re.search("discard|delet", said, re.I) else branch
+            kept = set() if re.search("discard|delet", said, re.I) else kept
         elif entry.get("type") == "assistant" and MENU in said:  # only the model's own text: the skill's file holds a menu too
-            branch = m.group(1) if (m := MENU_BRANCH.search(said)) else None
+            kept = {w.strip("`*:,.") for w in " ".join(MENU_BRANCH.findall(said)).split()}
         elif any(m.group(1, 2) == ("clear-coding", FINISH) for part in (content if isinstance(content, list) else [])
                  if isinstance(part, dict) for m in MARKER.finditer(texts(part.get("content")))):
-            branch = None
-    return branch if branch in deleted else None
+            kept = set()
+    return min(kept & deleted, default=None)
 
 
 def needs_nudge(path):
