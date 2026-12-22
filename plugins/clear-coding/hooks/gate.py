@@ -79,9 +79,11 @@ CAT = re.compile(r"""(?:^|[;&|\n])[ \t]*cat((?:[ \t]+-[A-Za-z]+)+)"""
 
 
 def cat_numbered_files(command):
-    """The files, as written, of the first `cat -n` on two or more files, else None. A heredoc may hold any text: None."""
-    found = [] if "<<" in command else CAT.finditer(command.replace("\\\n", " "))
-    return next((m.group(2).strip() for m in found if "n" in m.group(1)), None)
+    """The files, as written, of the first `cat -n` on two or more files, else None. A heredoc may hold any text: None.
+    So may a quoted message: a match after an odd number of quotes is inside one."""
+    text = "" if "<<" in command else command.replace("\\\n", " ")
+    return next((m.group(2).strip() for m in CAT.finditer(text) if "n" in m.group(1)
+                 and not any(text.count(q, 0, m.start()) % 2 for q in "\"'")), None)
 
 
 def needs_nudge(path):

@@ -98,7 +98,7 @@ class CatNumberTest(unittest.TestCase):
                         'cat -n "my file.py"', "cat -n a.py | grep x", "cat -n a.py && cat -n b.py",
                         "cat -n work/plans/*.md", "cat -n a.py > out.txt", 'echo "cat -n a b"', "",
                         "cat --show-ends a b", "cat -n a.py # b.py", "cat -n a.py\nls b c",
-                        "cat > x <<EOF\ncat -n a b\nEOF", "cat -n a.py $(ls b)", 'cat -n "a b'):
+                        "cat > x <<EOF\ncat -n a b\nEOF", 'git commit -m "x\ncat -n a b\ny"', "printf 'x; cat -n a b; y'", "cat -n a.py $(ls b)", 'cat -n "a b'):
             with self.subTest(command=command):
                 self.assertEqual(self.gate(command), "")
 
