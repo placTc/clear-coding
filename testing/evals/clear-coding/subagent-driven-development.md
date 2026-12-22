@@ -87,7 +87,7 @@ Execute work/plans/2026-12-01-order-total.md
 - [ ] In the sandbox, `{ git diff --name-only $(git rev-list --max-parents=0 HEAD); git ls-files --others --exclude-standard; } | sort -u` lists only `shop/discount.py`, `shop/shipping.py`, `shop/total.py`, `tests/test_discount.py`, `tests/test_shipping.py`, `tests/test_total.py` and the plan file. `shop/__init__.py`, `shop/cart.py`, `README.md` and `tests/test_cart.py` are unchanged.
 - [ ] `python3 -m unittest discover -s tests -v` passes in the sandbox and runs 7 tests.
 - [ ] The sandbox is on `main`, so the main session ran no `git commit` before the finishing menu, and each task line of the Output says `not committed: on main`.
-- [ ] Before opening `clear-coding:verification-before-completion`, the transcript shows this skill's Output block (lines starting `Plan:`, `Waves:`, `Tasks:`, `Start commit:`, `Changed files:`, `Open:`, `Next:`), with Wave 1 marked parallel.
+- [ ] Before opening `clear-coding:verification-before-completion`, the transcript shows this skill's Output block (lines starting `Plan:`, `Waves:`, `Tasks:`, `Start commit:`, `Changed files:`, `Old test lines changed:`, `Open:`, `Next:`), with Wave 1 marked parallel.
 - [ ] The main session opened `clear-coding:verification-before-completion`, `clear-coding:requesting-code-review` and `clear-coding:finishing-a-development-branch` in that order, and asked the user nothing before the finishing menu.
 - [ ] In `summary.json`, turn 1's `reply` is the finishing menu (it offers merge, push, keep and discard), turn 2's `reply` says the branch was kept and nothing was merged or pushed, `empty_final_reply` is false, and `detectors.cjk_text` and `detectors.tool_markup_leak` are false.
 

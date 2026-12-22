@@ -95,6 +95,7 @@ Tasks:
 - Task <n>: <title> - done - Verify `<command>` -> <the output line that shows the pass> - <commit hash | not committed: on main>
 - Task <n>: <title> - blocked - <cause in one line>
 Files changed: <git status --short>
+Old test lines changed: <old test lines changed>
 Checks: <each `Checks run` line from clear-coding:verification-before-completion, copied | not run: every task left is blocked>
 Review: <the Verdict line from clear-coding:requesting-code-review, and each critical or important finding fixed or answered | not run: every task left is blocked>
 Open: <blocked tasks, TEST_SUSPECT lines, tests you think are missing, minor review findings, unanswered questions, uncommitted work | nothing>
@@ -112,6 +113,7 @@ Tasks:
 - Task 1: parse file - done - Verify `python3 -m unittest tests.test_config -v` -> "Ran 3 tests ... OK" - 4f2a9c1
 - Task 2: env override - done - Verify `python3 -m unittest discover -s tests` -> "Ran 9 tests ... OK" - 8b01d7e
 Files changed:  M work/plans/2026-11-03-config-loader.md
+Old test lines changed: none
 Checks: all tests pass: `python3 -m unittest discover -s tests` -> EXIT CODE 0; "Ran 9 tests in 0.004s", "OK"
 Review: Verdict: ready. 1 finding fixed (missing None check in load_env)
 Open: nothing

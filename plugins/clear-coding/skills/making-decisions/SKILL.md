@@ -57,7 +57,8 @@ Choose between options with a fixed list of checks, then state the result in thr
    - If any classified option is one-way: the user decides. Use the options table in step 6.
    - If it matches no example in either row: treat it as one-way.
 
-6. If `clear-coding:brainstorming` or `clear-coding:writing-specs` opened this skill: stop after step 5 and use that skill's question format, not the formats of "Output". Otherwise present the result in the format shown in "Output". Done when: the reply has the Decision block (you decide), or the options table, one "I recommend X because Y." line and one question (the user decides). The whole reply is under 150 words, with no headings and no background lecture.
+6. If `clear-coding:brainstorming` or `clear-coding:writing-specs` opened this skill: stop after step 5, record a choice you made alone as `Chose X over Y because Z.` in that skill's Decisions, and use that skill's question format, not the formats of "Output". Otherwise present the result in the format shown in "Output". Done when: you went back to the skill that opened this one, or the reply has the Decision block (you decide), or the options table, one "I recommend X because Y." line and one question (the user decides). The whole reply is under 150 words, with no headings and no background lecture.
+   - Inside those two skills: if the spec file exists, add the `Chose ...` line to its `## Decisions` section now. If not, add it to the Decisions list of the brainstorming handoff block.
    - Write only the lines of the template. No lead-in before it, and no notes, offers or extra questions after it.
    - Put the edge case your pick must handle (criterion 1 in step 4) in the Con cell of your pick, with its `path:line`.
 
@@ -72,8 +73,7 @@ Choose between options with a fixed list of checks, then state the result in thr
    - If the user answers the Holding question by choosing B: it is the decision. Report it with the Decision block, with "Why: your call" plus their reason if they gave one, and no reason against B. Never argue a second time.
 
 8. Record the decision. Done when: the decision is written in the one place that fits, or you checked that no record is needed.
-   - If you are inside `clear-coding:brainstorming` or `clear-coding:writing-specs`: write it as one line, "Chose X over Y because Z.". If the spec file exists, add the line to its `## Decisions` section now. If not, add it to the Decisions list of the brainstorming handoff block.
-   - Else, run `python3 "${CLAUDE_PLUGIN_ROOT}/scripts/work.py" brain`. If its first line is `brain: on` and the decision is lasting and architectural (a one-way door, or a pattern that future code must follow): open `brain:write-adr`. An ADR is a short file that records an architecture decision and why it was made. If it is `brain: off`: skip this bullet and do not mention Brain in your reply. If it starts with `brain: unavailable`: show the user that whole line unless you showed it earlier in this session, skip this bullet and go on. When you skip this bullet, the next one applies.
+   - Run `python3 "${CLAUDE_PLUGIN_ROOT}/scripts/work.py" brain`. If its first line is `brain: on` and the decision is lasting and architectural (a one-way door, or a pattern that future code must follow): open `brain:write-adr`. An ADR is a short file that records an architecture decision and why it was made. If it is `brain: off`: skip this bullet and do not mention Brain in your reply. If it starts with `brain: unavailable`: show the user that whole line unless you showed it earlier in this session, skip this bullet and go on. When you skip this bullet, the next one applies.
    - Otherwise: your reply is the record. Do not create a file for it.
 
 9. Return to the work. Done when: you continued the work that needed the decision, or you stopped because the user only asked a question.

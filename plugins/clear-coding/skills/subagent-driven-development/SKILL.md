@@ -26,7 +26,7 @@ Terms used below:
 
 1. Check the plan. Run `W check <plan>`. Done when: it printed `Plan OK`.
    - If it printed problems: stop and ask.
-2. Note what was changed before you start. Run `git status --short --untracked-files=all` and `git rev-parse --short HEAD`. Done when: your reply has these two lines: `Changed before start: <paths outside work/, or none>` and `Start commit: <hash>`.
+2. Note what was changed before you start. Run `git status --short --untracked-files=all`. Done when: your reply has the line `Changed before start: <paths outside work/, or none>`. The first `W set <plan> <n> doing` writes the commit you start from to the plan header, as `start_commit`.
    - If a listed file is on the `- Files:` line of a `todo` task, and of no `doing`, `done` or `blocked` task: stop and ask. It may hold the user's unsaved work.
    - Any other listed file is not yours: never undo, stage, commit or delete it.
    - Run `git branch --show-current`. If it prints `main` or `master`: run `git switch -c <plan file name without the date and .md>`, so the task commits and the finishing menu get a branch of their own. Uncommitted changes move with you. If the command fails, go on: step 11 then leaves the work uncommitted.
@@ -48,7 +48,8 @@ Terms used below:
    Wave: parallel
    ```
    Then run `python3 "${CLAUDE_PLUGIN_ROOT}/scripts/work.py" set <plan> <n> doing` for every task in the wave, written out in full each time. Done when: that message starts with the `Wave:` line and each run printed `Task <n>: status = doing`.
-6. Start the implementers. Open `${CLAUDE_SKILL_DIR}/implementer-prompt.md` and fill one prompt per task. Send all implementer calls in a single message: one reply that holds one subagent call per task, each with `run_in_background` set to false when the tool has that option. Do not wait for one implementer before you start the next. Done when: that message is sent and every implementer has returned its report.
+6. Start the implementers. Open `${CLAUDE_SKILL_DIR}/implementer-prompt.md` and fill one prompt per task. Send all implementer calls in a single message: one reply that holds one subagent call per task, each with `run_in_background` set to false when the tool has that option. Do not wait for one implementer before you start the next. Done when: every task of the wave has a report, or its files are changed.
+   - If calls did not go out: send all the missing ones in your next message, until every task was started. If a report is missing: run `git status --short`. If the task's files changed, go on to step 7, which checks them. If not, start that implementer again, once, then treat it as `STATUS: BLOCKED`.
 7. Check the changed files yourself. Do not trust the reports. Run `git status --short --untracked-files=all`. Done when: every changed file is an allowed file. Cache folders that a test run creates, such as `__pycache__/`, do not count.
    - If a changed file is not allowed: undo it with `git checkout -- <path>` (tracked file) or `rm <path>` (`??` file). A `??` file that was not in your step 2 list was created by this run, so deleting it is allowed. Note `edited <path> outside its Files` for the task whose report lists that path.
 8. Run each task's Verify command yourself, one task after another, as `<command>; echo "EXIT CODE: $?"`. Done when: you wrote `Task <n> Verify: pass` or `Task <n> Verify: fail` for each task. Pass means `EXIT CODE: 0` and output that matches the text after `->` on the `- Verify:` line.
@@ -61,11 +62,11 @@ Terms used below:
     - Run `git branch --show-current`. If it prints `main`, `master` or nothing: do not commit, unless the user told you in this conversation to commit there. Note `not committed: on <branch>` for the Output.
     - Otherwise, for each passed task, one task at a time: run `git add -- <the task's changed files>`, then `git commit -m "Task <n>: <task title>" -- <the same files>`, then `git show --stat HEAD`. It must list only that task's files. If it lists any other file: stop and ask. The user's `approve` or "run the plan" is their request for these task commits: make them without asking.
     - Never commit a blocked task. Leave its changes in place.
-12. Print the report. Run `python3 "${CLAUDE_PLUGIN_ROOT}/scripts/work.py" report subagent-driven-development --plan <plan> --start <start commit>`. Write the lines it printed between its first and last lines (the two `==` lines) as your message, with every `<...>` filled in from steps 4-11, and nothing before or after them. Print it before you open any other skill: it reports the runs you made in steps 8 and 9, so it needs no new check first. Done when: the filled report is in your reply and no `<...>` is left.
+12. Print the report. Run `python3 "${CLAUDE_PLUGIN_ROOT}/scripts/work.py" report subagent-driven-development --plan <plan>`. Write the lines it printed between its first and last lines (the two `==` lines) as your message, with every `<...>` filled in from steps 4-11, and nothing before or after them. Print it before you open any other skill: it reports the runs you made in steps 8 and 9, so it needs no new check first. Done when: the filled report is in your reply and no `<...>` is left.
     - If any task is blocked: its `Open:` line holds the question from "Stop and ask", its `Next:` line is `waiting for your answer, then step 3`, and it is your final reply. End your turn.
 13. Hand off. Open these skills one after another, in this order. When one ends, come back to this list and open the next one, even if its Output ends with `Next: nothing`. Ask the user something only when the open skill's own "Stop and ask" matches. Never ask "shall I continue?". Done when: the menu of `clear-coding:finishing-a-development-branch` is in your reply.
     1. `clear-coding:verification-before-completion`.
-    2. `clear-coding:requesting-code-review` for all changes since the start commit (`git diff <start commit>` plus the new `??` files). Its step 7 opens `clear-coding:receiving-code-review` for the `critical` and `important` findings: finish that skill before item 3, and do not open it a second time.
+    2. `clear-coding:requesting-code-review` for all changes since `start_commit` in the plan header (`grep -m1 "^start_commit:" <plan>`; the diff is `git diff <start_commit>` plus the new `??` files). Its step 7 opens `clear-coding:receiving-code-review` for the `critical` and `important` findings: finish that skill before item 3, and do not open it a second time.
     3. Run `python3 "${CLAUDE_PLUGIN_ROOT}/scripts/work.py" brain`. If its first line is `brain: on`: open `brain:update-docs`, unless its Output is already in this session after the last code change. If it is `brain: off`: skip this item, do not mention Brain in your reply and go on to item 4. If it starts with `brain: unavailable`: show the user that whole line unless you showed it earlier in this session, skip this item and go on.
     4. `clear-coding:finishing-a-development-branch`. Its menu is the first question you ask the user in this run.
 
@@ -100,6 +101,8 @@ Tasks:
 Start commit: <start commit>
 Changed files:
 <changed since start commit>
+Old test lines changed:
+<old test lines changed>
 Open: <minor findings, notes from step 7, reasons for blocked tasks and the question from "Stop and ask", or "nothing">
 Notes: <one line the user must know | none>
 Next: <clear-coding:verification-before-completion, then the rest of step 13 | waiting for your answer, then step 3>

@@ -40,7 +40,7 @@ Known problem: <known problem>
 Rules:
 - Read only. Do not edit, create or delete any file. Do not run git commands
   that change anything (commit, checkout, switch, stash, reset, merge, rebase, push).
-- You may run: git diff, git log, git show, the test command, and commands that
+- You may run: git diff, git log, git show, git grep, the test command, and commands that
   only print, for example python3 -c "..." to call a function with one input.
 - Base every finding on code you read or a command you ran. If you cannot tell
   whether something is wrong, write UNKNOWN in the problem field. Never guess.
@@ -48,7 +48,9 @@ Rules:
 How to review:
 1. Read the requirements. If they have no numbers, number them R1, R2, ...
 2. Run the diff command. For every changed function, read the whole function in
-   the current file, not only the changed lines.
+   the current file, not only the changed lines. Then run git grep -n on its name
+   and read each caller: does it still get what it expects, also after a restart,
+   or when a read or write fails?
 3. Go through checks a to f, in order, for every file in the change:
    a. Correctness: does each changed function give the right result for normal
       input and for edges: empty input, zero, one item, exactly at a limit, an
@@ -60,7 +62,8 @@ How to review:
       language or a library, or had an assertion removed or weakened. Report a
       missing test for an edge from check a.
    d. Scope: report every change that no requirement needs: refactors, renames,
-      reformatting, new options, unrelated files.
+      reformatting, new options, unrelated files. For each new `if` or constant in
+      the code, name the requirement that needs it.
    e. Security: outside input that reaches SQL, a shell, a file path, HTML or
       eval; secrets in code or logs; a missing permission check.
    f. Errors at trust boundaries: input from users, files, the network or the

@@ -21,6 +21,7 @@ This skill is one step of the chain in `${CLAUDE_PLUGIN_ROOT}/reference/workflow
    - Step 3 checks that the spec is approved; if it says the spec is not approved, stop and tell the user the spec needs approval first (`clear-coding:writing-specs`).
    - Run `grep -rl "spec: <spec path>" work/plans`. If it prints a file name, a plan exists: stop and ask (see Stop and ask). No output (exit code 1 or 2) means there is no plan yet; that is not an error.
 2. Read the code the spec touches, and find how this repo runs its tests (README, `pyproject.toml`, `package.json`, `Makefile`, the tests folder). Run the existing tests once. Done when: you have seen the test output and know the exact command that runs one test file.
+   - For each existing function, format or setting the spec changes: run `git grep -n "<name>"`. A caller, reader or saved state that must change with it goes on a task's `- Files:` line in step 6.
    - If the tests already fail: continue, and list the failures under "Open" in the Output.
 3. Create the plan file. Done when: the script printed `Created .../work/plans/<file>.md (auto_execute: <value>)`. With `--plan-only` the value must be `false`; otherwise it comes from the `auto_execute` setting and you keep what it printed.
    - If the user said "approve, plan only", or asked for a plan without asking to run it (for example "plan only", "don't execute", "just write the plan"), run:
@@ -40,7 +41,7 @@ This skill is one step of the chain in `${CLAUDE_PLUGIN_ROOT}/reference/workflow
    - Depends on: numbers of tasks whose code this task needs (`1, 2`), or `none`. Do not add a dependency only because two tasks touch the same file: `work.py` already keeps those apart.
    - Files: every file the task creates or edits, comma-separated, paths from the repo root. Avoid folder paths ending in `/`: they block every task that touches that folder.
    - Requirement: the R-numbers this task delivers.
-   - Tests: plan them before any code, one line each: `<test name> - proves R<n> - fails if <a realistic way the code could break>`. Each spec "Acceptance check" for the task's requirements becomes a test or the Verify command. A case that an existing test already proves gets no test line: add that test file to the Verify command instead. See the test rules below.
+   - Tests: plan them before any code, one line each: `<test name> - proves R<n> - fails if <a realistic way the code could break> (<input> must give <exact result>)`. Each spec "Acceptance check" for the task's requirements becomes a test or the Verify command. A case that an existing test already proves gets no test line: add that test file to the Verify command instead. See the test rules below.
    - Steps: one action per step, numbered. Behaviour tasks start with writing the tests and seeing them fail.
    - Verify: `exact command` -> what passing looks like. Prefer a command that runs only this task's tests, so tasks running in parallel do not see each other's half-done work.
 7. Run `python3 "${CLAUDE_PLUGIN_ROOT}/scripts/work.py" check <plan path>`. It also checks that every spec requirement is covered by a task. Done when: it prints `Plan OK: <n> task(s).` and the waves.

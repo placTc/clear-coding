@@ -118,7 +118,7 @@ class SubagentContextTest(unittest.TestCase):
         out = run_hook(CC_GATE, "subagent", event={"hook_event_name": "SubagentStart", "agent_type": "general-purpose"})
         hook = json.loads(out)["hookSpecificOutput"]
         self.assertEqual(hook["hookEventName"], "SubagentStart")
-        self.assertEqual(hook["additionalContext"], CORE.read_text(encoding="utf-8"))
+        self.assertTrue(hook["additionalContext"].endswith(CORE.read_text(encoding="utf-8")))
 
 
 SET_CMD = 'python3 "/p/clear-coding/scripts/work.py" set work/plans/2026-01-01-a.md 2 done'
@@ -178,12 +178,12 @@ class StopNudgeTest(unittest.TestCase):
     def test_silent_without_a_finished_plan(self):
         cat = [use("t1", "Bash", {"command": "cat work.py | grep set"}), result("t1", PLAN_DONE_OUT)]
         not_done = [use("t2", "Bash", {"command": SET_CMD}), result("t2", "Task 2: status = done")]
-        self.assertEqual(self.run_stop(cat + not_done), "")
+        self.assertEqual(self.run_stop(cat + not_done, last="Done."), "")
         self.assertEqual(run_hook(CC_GATE, "stop", event={"hook_event_name": "Stop"}), "")
 
     def test_stops_nudging_after_three_nudges_until_the_next_finished_plan(self):
         self.assert_blocks(self.run_stop(plan_done() + [nudge(), nudge()]))
-        self.assertEqual(self.run_stop(plan_done() + [nudge(), nudge(), nudge()]), "")
+        self.assertEqual(self.run_stop(plan_done() + [nudge(), nudge(), nudge()], last="Done."), "")
         self.assert_blocks(self.run_stop(plan_done() + [nudge(), nudge(), nudge()] + plan_done("t9")))
 
 

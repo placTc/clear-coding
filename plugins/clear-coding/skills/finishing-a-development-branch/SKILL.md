@@ -40,6 +40,7 @@ A worktree is a second checkout of the same repo in its own folder, with its own
 5. Show the menu and end your turn. Fill in the template below. Leave out the `Not committed:` line if step 4 left nothing and the `Worktree:` line if worktree: no. Done when: your last message is the filled template and nothing else (no other block, no text before or after it); it ends with the line `Reply with 1, 2, 3 or 4.`, and you made no tool call after it.
    - Do not push, merge, delete or remove anything in this turn.
    - Only if the last `work.py brain` call of this session printed `brain: on` and worktree: yes: add the line `Unpublished KB edits keep the worktree until you publish or discard them.` right after the `Worktree:` line.
+   - If worktree: yes, `<top>/.brain/kb` exists and the last `work.py brain` call did not print `brain: on`: write the line as `Worktree: <top>. It is kept: <top>/.brain/kb may hold unpublished edits.`
 
    ```
    Branch <branch>: <n> commits ahead of <base>. Tests: `<test command>` -> <summary line>.
@@ -56,6 +57,8 @@ A worktree is a second checkout of the same repo in its own folder, with its own
    ```
 
 6. Read the user's reply and pick exactly one row. Done when: you did what that row says.
+
+   - Before step 7, 8 or 10: run the step 1 commands and `python3 "${CLAUDE_PLUGIN_ROOT}/scripts/work.py" brain` again and take every name from that output, never from memory. If `<branch>`, `<base>` or `<n>` differs from the menu the user answered: change nothing, show the menu again with the new values and end your turn.
 
    | The user's reply | Do this |
    |---|---|

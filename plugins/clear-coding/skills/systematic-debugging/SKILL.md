@@ -18,7 +18,7 @@ The symptom is where you see the failure. The root cause is the first line that 
 
 Steps 1-7 change no code, except temporary `DEBUG-TRACE` prints (step 4) and small experiments (step 7), which you undo before step 8. Number your hypotheses H1, H2, H3. A fix that fails in step 10 counts as a rejected hypothesis.
 
-Each line a "Done when" asks for (`Failing before:`, `Command:`, `Expected:`, `Observed:`, `Symptom at:`, `First wrong at:`, `Works:`, `Recent changes:`, `H<n>:`) is a required marker, not the filler that `core.md` forbids. Write it as text in your message as soon as its step is done, before the next step's tool call. A line only in your thinking, or only in the final reply, does not count.
+Each line a "Done when" asks for (`Failing before:`, `Command:`, `Expected:`, `Observed:`, `Symptom at:`, `First wrong at:`, `Works:`, `Recent changes:`, `H<n>:`) is a required marker, not the filler that `core.md` forbids. Write it as the first text of the message that makes the next step's tool call, never as a message of its own: a message with no tool call ends your turn. A line only in your thinking, or only in the final reply, does not count.
 
 ### Phase 1: reproduce
 

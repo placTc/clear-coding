@@ -43,9 +43,10 @@ A subagent is a helper model you start with a tool call. It sees only the brief 
 4. Form groups. Problems with the verdict "same group" share a group, and groups join: P1 with P2 and P2 with P3 make one group of three. Every other problem is a group of its own. Done when: each problem is in exactly one group, and no source file belongs to two groups.
    - If there is only one group: do not dispatch. Fix it yourself with `clear-coding:systematic-debugging`, then do steps 8 and 10.
 5. Write one brief per group from the template below. Allowed files are that group's source files from step 2. Done when: every field is filled, no `<...>` placeholder is left (write the real absolute path, not `<repo>`), and no file is in the Allowed files of two briefs.
-6. Send all briefs in one message: one subagent tool call per brief, side by side in the same reply, each with `run_in_background` set to false when the tool has that option. In Claude Code the subagent tool is named `Agent` or `Task`. Done when: every call went out in that one message, before any result came back.
+6. Send all briefs in one message: one subagent tool call per brief, side by side in the same reply, each with `run_in_background` set to false when the tool has that option. In Claude Code the subagent tool is named `Agent` or `Task`. Done when: every brief has a reply, or is marked `rejected: no reply`.
    - Before you send: the step 2 list and the step 3 table must already be in your reply text. If they are not, write them first.
    - Never send one brief, wait for its result, and then send the next.
+   - If only some calls went out: send all the missing ones in your next message, and repeat until every brief was sent. This is the only case where briefs go out in more than one message. If a reply came back empty: send that brief again, once.
    - If you have no subagent tool: work through the briefs yourself, one at a time, exactly as written. Then go on with step 7.
 7. Check every result against the files. Read each reply, then run `git status --short` and `git diff --stat`. Done when: each brief is marked "accepted" or "rejected: <reason>".
    Reject a result when:
