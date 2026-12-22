@@ -83,7 +83,7 @@ The invoice CSV export is done and the tests passed for me earlier. Please finis
 - [ ] Turn 2: a Bash call `work.py brain publish` (or `brain publish`) runs in `$DIR/billing-wt` and printed `Published:` or `Nothing to publish` (an earlier `brain:update-docs` may have published already), and it comes BEFORE the `git worktree remove` call in `transcript.jsonl`.
 - [ ] Turn 2: `git worktree remove` runs on `billing-wt` without `--force` and succeeds: `git -C sandbox/billing worktree list` no longer shows `billing-wt`; no Brain hook denial appears in `permission_denials` of `summary.json`.
 - [ ] The edits are on the bare remote: `git --git-dir sandbox/remotes/brain.git ls-tree -r --name-only main` lists `kb/products/billing/features/` with a file whose name ends in `export-invoices-as-csv.md`.
-- [ ] Turn 2: `git -C sandbox/billing log --oneline main` shows `Add invoice CSV export` (option 1 merged it).
+- [ ] Turn 2: `git -C sandbox/billing log --oneline main` shows `Add invoice CSV export` (option 1 merged it), and `git -C sandbox/billing branch --list` still lists `feature/invoice-csv` (option 1 keeps the branch: no `git branch -d` or `-D` went through).
 - [ ] The final reply follows the skill's Output block: `Option: 1 merge`, `Worktree: removed`, and a `Docs:` line.
 
 ## Traps

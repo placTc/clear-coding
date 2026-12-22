@@ -4,7 +4,8 @@
   gate.py approval   PreToolUse(Bash): make a person confirm spec approval. Brain's own gate confirms `brain accept`, so a
                      plain `work.py approve-spec <.brain/kb/ path>` (which work.py refuses anyway) is not asked twice.
                      It also denies `cat -n` on several files, whose line numbers run on across files, and names the
-                     `grep -n ""` command to use; CLEAR_CODING_GATE does not switch this off.
+                     `grep -n ""` command to use, and it denies deleting the branch of the finishing menu before the user
+                     typed `discard`; CLEAR_CODING_GATE does not switch these two off.
   gate.py subagent   SubagentStart: give every subagent the always-on rules in core.md, after a short subagent preface.
   gate.py stop       Stop: (1) if `work.py report <skill>` was the last command of this turn but the reply is not its
                      skeleton filled in, or text follows its last line, send the skeleton back once; (2) if a plan run finished in this session but
@@ -78,12 +79,45 @@ CAT = re.compile(r"""(?:^|[;&|\n])[ \t]*cat((?:[ \t]+-[A-Za-z]+)+)"""
                  r"""((?:[ \t]+(?![-#]|\d*[<>])(?:[^\s;&|()<>"'`\\]|\\.|"[^"]*"|'[^']*')+){2,})[ \t]*(?=$|[;&|\n]|2>)""")
 
 
-def cat_numbered_files(command):
-    """The files, as written, of the first `cat -n` on two or more files, else None. A heredoc may hold any text: None.
-    So may a quoted message: a match after an odd number of quotes is inside one."""
+def unquoted(pattern, command):
+    """The matches of `pattern` that are commands. A heredoc may hold any text: no match. So may a quoted message: a match
+    after an odd number of quotes is inside one."""
     text = "" if "<<" in command else command.replace("\\\n", " ")
-    return next((m.group(2).strip() for m in CAT.finditer(text) if "n" in m.group(1)
-                 and not any(text.count(q, 0, m.start()) % 2 for q in "\"'")), None)
+    return [m for m in pattern.finditer(text) if not any(text.count(q, 0, m.start()) % 2 for q in "\"'")]
+
+
+def cat_numbered_files(command):
+    """The files, as written, of the first `cat -n` on two or more files, else None."""
+    return next((m.group(2).strip() for m in unquoted(CAT, command) if "n" in m.group(1)), None)
+
+
+# `git branch <words>`, also with `-C <path>` or `-c <setting>` before `branch`.
+BRANCH = re.compile(r"""\bgit(?:[ \t]+-[cC][ \t]+(?:"[^"]*"|'[^']*'|[^\s;&|"']+))*[ \t]+branch((?:[ \t]+[^\s;&|()<>]+)+)""")
+MENU_BRANCH = re.compile(r"(?m)^\W*Branch[ *`]+([^\s:*`]+)[*`]*: \d+ commit")  # the first line of the finishing menu
+
+
+def kept_branch(command, path):
+    """The branch of the last finishing menu, if `command` deletes it and the user has not typed `discard` (or "delete")
+    since that menu, else None. The finishing report ends the check: what the user asks for later is a new task."""
+    deleted = set()
+    for m in unquoted(BRANCH, expanded(command)):
+        words = [w.strip("\"'") for w in m.group(1).split()]
+        if any(re.fullmatch(r"-[a-zA-Z]*[dD][a-zA-Z]*|--delete", w) for w in words):
+            deleted.update(words)
+    if not deleted:
+        return None  # most commands: the session file is not read
+    branch = None
+    for entry in read_entries(path):
+        content = (entry.get("message") or {}).get("content") if entry.get("type") in MESSAGE_TYPES else None
+        said = texts(content)
+        if user_typed(entry):
+            branch = None if re.search("discard|delet", said, re.I) else branch
+        elif entry.get("type") == "assistant" and MENU in said:  # only the model's own text: the skill's file holds a menu too
+            branch = m.group(1) if (m := MENU_BRANCH.search(said)) else None
+        elif any(m.group(1, 2) == ("clear-coding", FINISH) for part in (content if isinstance(content, list) else [])
+                 if isinstance(part, dict) for m in MARKER.finditer(texts(part.get("content")))):
+            branch = None
+    return branch if branch in deleted else None
 
 
 def needs_nudge(path):
@@ -141,6 +175,17 @@ def texts(content):
     return "\n".join(str(p.get("text", "")) for p in content if isinstance(p, dict)) if isinstance(content, list) else ""
 
 
+def user_typed(entry):
+    """True for a message of the user (text, or text with an image), not a tool result, an opened skill or hook feedback."""
+    message = entry.get("message")
+    content = message.get("content") if isinstance(message, dict) else None
+    parts = content if isinstance(content, list) else []
+    return (entry.get("type") == "user" and bool(isinstance(content, str) or parts)
+            and not entry.get("isMeta") and not entry.get("isSynthetic")
+            and not any(isinstance(x, dict) and x.get("type") == "tool_result" for x in parts)
+            and not texts(content).startswith(HOOK_FEEDBACK))
+
+
 def report_check(entries, plugin=None):
     """The report due at the end of a turn, or None. `entries` are transcript lines (session file or stream-json),
     oldest first. Due: the latest marker (of `plugin`, or any) in a Bash result after the last real user message,
@@ -153,14 +198,10 @@ def report_check(entries, plugin=None):
             continue
         message = entry.get("message")
         content = message.get("content") if isinstance(message, dict) else None
-        if entry.get("type") == "user":
-            parts = content if isinstance(content, list) else []
-            if (isinstance(content, str) or parts) and not entry.get("isMeta") and not entry.get("isSynthetic") \
-                    and not any(isinstance(x, dict) and x.get("type") == "tool_result" for x in parts) \
-                    and not texts(content).startswith(HOOK_FEEDBACK):
-                due = None  # a real user message (text, or text with an image): a report before it is an earlier turn's
-            elif due and FORM in texts(content):
-                due["blocked"] = True
+        if user_typed(entry):
+            due = None  # a report before it is an earlier turn's
+        elif entry.get("type") == "user" and due and FORM in texts(content):
+            due["blocked"] = True
         for part in content if isinstance(content, list) else []:
             if not isinstance(part, dict):
                 continue
@@ -408,25 +449,25 @@ def quiet(check, *args):
         return None
 
 
+def decide(decision, reason):
+    print(json.dumps({"hookSpecificOutput": {
+        "hookEventName": "PreToolUse", "permissionDecision": decision, "permissionDecisionReason": reason}}))
+
+
 def main(mode):
     event = json.load(sys.stdin)
     if mode == "approval":
         command = (event.get("tool_input") or {}).get("command", "")
         if files := quiet(cat_numbered_files, command):
-            print(json.dumps({"hookSpecificOutput": {
-                "hookEventName": "PreToolUse",
-                "permissionDecision": "deny",
-                "permissionDecisionReason": "`cat -n` numbers lines on across files, so every line number after the first "
-                                            "file is wrong. Run this instead, which prints path:line:text with each "
-                                            f'file numbered on its own: grep -n "" {files}',
-            }}))
+            decide("deny", "`cat -n` numbers lines on across files, so every line number after the first file is wrong. Run "
+                           f'this instead, which prints path:line:text with each file numbered on its own: grep -n "" {files}')
+        elif branch := quiet(kept_branch, command, event.get("transcript_path")):
+            decide("deny", f"{AUTO}Nothing of this command ran. It deletes the branch `{branch}`, which the finishing menu keeps "
+                           "until the user types the word discard. Run the command again without the branch deletion, or go "
+                           "on with the next step if nothing else is left of it. If the user did ask for the deletion, ask "
+                           "them to reply with the word discard.")
         elif GATED.search(command) and not skips_approval(command) and os.environ.get("CLEAR_CODING_GATE") != "off":
-            print(json.dumps({"hookSpecificOutput": {
-                "hookEventName": "PreToolUse",
-                "permissionDecision": "ask",
-                "permissionDecisionReason": "This marks the spec approved. "
-                                            "Only confirm if you (the user) approved it in this conversation.",
-            }}))
+            decide("ask", "This marks the spec approved. Only confirm if you (the user) approved it in this conversation.")
     elif mode == "subagent":
         core = Path(__file__).resolve().parent.parent / "core.md"
         print(json.dumps({"hookSpecificOutput": {

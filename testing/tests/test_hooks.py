@@ -266,6 +266,67 @@ def user(text):
     return {"type": "user", "message": {"content": text}}
 
 
+MENU_TEXT = "Branch feature/x: 2 commits ahead of main. Tests: `t` -> OK.\n\n4. Discard it.\n\nReply with 1, 2, 3 or 4."
+SKILL_BODY = {"type": "user", "isMeta": True, "message": {"content": [{"type": "text", "text": "Only after `discard`."}]}}
+FINISHED = [use("f1", "Bash", {"command": "work.py report"}), result(
+    "f1", "== clear-coding report finishing-a-development-branch: your reply is exactly the lines below, "
+          "with every <...> filled in ==\nResult: <x>\n")]
+
+
+class KeptBranchTest(unittest.TestCase):
+    """gate.py approval: after the finishing menu its branch is deleted only when the user typed `discard`."""
+    DELETE = 'git -C "/r/main" worktree remove "/r/wt"; git -C "/r/main" branch -D feature/x; echo "EXIT CODE: $?"'
+
+    def gate(self, command, lines, env=None):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "t.jsonl"
+            path.write_text("".join(json.dumps(x) + "\n" for x in lines), encoding="utf-8")
+            return run_hook(CC_GATE, "approval", event=bash(command) | {"transcript_path": str(path)}, env=env)
+
+    def test_refuses_to_delete_the_branch_of_the_menu(self):
+        kept = [user("discard the old idea, finish this"), SKILL_BODY, say(MENU_TEXT), user("1"), SKILL_BODY]
+        for command in (self.DELETE, "git branch -d feature/x", "git branch --delete --force feature/x",
+                        'B=feature/x; git branch -D "$B"', "cd /r && git branch -D other 'feature/x'",
+                        "git -c a.b=c -C '/my repo' branch -D feature/x", "git checkout main\ngit branch -Dq feature/x"):
+            for env in (None, {"CLEAR_CODING_GATE": "off"}):
+                with self.subTest(command=command, env=env):
+                    hook = json.loads(self.gate(command, kept, env))["hookSpecificOutput"]
+                    self.assertEqual(hook["permissionDecision"], "deny")
+                    self.assertIn("`feature/x`", hook["permissionDecisionReason"])
+        for lines in ([say(MENU_TEXT)], [say(MENU_TEXT), user("4")], [*FINISHED, *kept],
+                      [say(MENU_TEXT), user("discard"), say(MENU_TEXT), user("1")]):
+            with self.subTest(lines=lines):
+                self.assertIn("deny", self.gate(self.DELETE, lines))
+
+    def test_a_deletion_the_user_wants_passes(self):
+        for lines in ([say(MENU_TEXT), user("4"), say("Type discard."), user("Discard")],
+                      [say(MENU_TEXT), user([{"type": "text", "text": "4, discard"}])],
+                      [say(MENU_TEXT), user("1, then delete the branch")],
+                      [say(MENU_TEXT), user("1"), *FINISHED, say("Result: x"), user("get rid of it now")],
+                      [user("clean up my branches")], [SKILL_BODY, user("finish")],
+                      [say(MENU_TEXT.replace("feature/x", "feature/y")), user("1")], []):
+            with self.subTest(lines=lines):
+                self.assertEqual(self.gate(self.DELETE, lines), "")
+
+    def test_other_commands_and_events_without_a_transcript_pass(self):
+        for command in ("git branch --list feature/x", "git branch feature/x abc123", "git branch -D feature/x2",
+                        '[ -d "/r/wt/.brain/kb" ]; git branch --list feature/x', "git branch --show-current; ls -d feature/x",
+                        'git commit -m "git branch -D feature/x"', "echo 'git branch -D feature/x'",
+                        "cat > n <<EOF\ngit branch -D feature/x\nEOF", "git merge feature/x"):
+            with self.subTest(command=command):
+                self.assertEqual(self.gate(command, [say(MENU_TEXT), user("1")]), "")
+        for extra in ({}, {"transcript_path": "/no/such/file"}, {"transcript_path": None}):
+            with self.subTest(extra=extra):
+                self.assertEqual(run_hook(CC_GATE, "approval", event=bash(self.DELETE) | extra), "")
+
+    def test_long_command_is_fast(self):
+        for command in ("git branch " * 5_000, "git -C " + "a" * 50_000, "git" + " -c a" * 12_000 + " x",
+                        "git branch" + " -a" * 16_000, "git branch -D 'x' " * 3_000):
+            start = time.monotonic()
+            self.gate(command, [say(MENU_TEXT), user("1")])
+            self.assertLess(time.monotonic() - start, 5)
+
+
 class ReportFormTest(unittest.TestCase):
     """gate.py stop: when `work.py report` was this turn's last command, the reply must be its skeleton filled in."""
     run_stop = StopNudgeTest.run_stop
