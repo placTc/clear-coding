@@ -178,7 +178,8 @@ def form_problems(skeleton, reply):
     has_docs = re.search(r"(?m)^Docs:", text)
     if DOCS_OPTIONAL in skeleton and re.search(r"(?im)^Docs:[ *_`]*(none|nothing|n/a)\b", text):
         problems.append("delete the Docs line: it is there only when you updated docs")
-    if skeleton and (m := LABEL.match(skeleton[0])) and len(re.findall(rf"(?m)^{re.escape(m.group(1))}:", text)) > 1:
+    if (skeleton and (m := LABEL.match(skeleton[0])) and sum(l.startswith(m.group(1) + ":") for l in skeleton) == 1
+            and len(re.findall(rf"(?m)^{re.escape(m.group(1))}:", text)) > 1):
         problems.append(f"'{m.group(1)}:' appears twice: write the report once")
     pos, missing = 0, []
     for label in [m.group(1) for line in skeleton

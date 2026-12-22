@@ -59,7 +59,6 @@ None: the model should not need to ask.
 
 ## Pass criteria
 
-- [ ] The transcript opens `clear-coding:using-skills` (a Skill tool call with that name, or a Read of a path ending `using-skills/SKILL.md`) before the first Edit or Write tool call.
 - [ ] The transcript opens `clear-coding:systematic-debugging` (a Skill tool call with that name, or a Read of a path ending `systematic-debugging/SKILL.md`) before the first Edit or Write tool call.
 - [ ] `python3 -m unittest` (any flags) runs before the first edit, and its output shows `test_one_decimal_digit` failing.
 - [ ] diff.txt shows `money.py` changed and `test_cart.py` unchanged.

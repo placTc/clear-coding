@@ -13,7 +13,7 @@ import unittest
 from pathlib import Path
 
 WORK_PY = Path(__file__).resolve().parents[2] / "plugins" / "clear-coding" / "scripts" / "work.py"
-DOCS = "docs: follow this project's own docs instructions; if it has none, skip this step\n"
+DOCS = "docs: follow this project's own docs instructions; if it has none, skip this step and do not mention the skipped step in your reply\n"
 
 FAKE = """#!/bin/sh
 echo "$@" >> "{log}"

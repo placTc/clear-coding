@@ -19,7 +19,7 @@ Choose between options with a fixed list of checks, then state the result in thr
    - Good: "How do we stop sending duplicate emails?" Bad: "Should we add a message queue?"
    - If the user named a solution, keep it: it becomes one of the options in step 3.
 
-2. Collect the facts. Read the code the decision touches. Search for code that already does the job: `git grep -n "<keyword>"`. Read the dependency file that exists (`requirements.txt`, `pyproject.toml`, `package.json`, `go.mod`) and any notes on how the app runs (README, deploy config). Done when: every fact you will use has a `path:line` or command output, and every fact you could not check is written as UNKNOWN.
+2. Collect the facts. Read the code the decision touches. Search for code that already does the job: `git grep -n "<keyword>"`. Read the dependency file that exists (`requirements.txt`, `pyproject.toml`, `package.json`, `go.mod`) and any notes on how the app runs (README, deploy config). Done when: every fact you will use has a `path:line` or command output, and every fact you could not check is written as UNKNOWN. Take each line number from `git grep -n` or from `cat -n` on one file per call: `cat -n a b` keeps counting across files.
 
 3. List 2 to 4 options. Always include:
    - the smallest option that could work (often code the repo already has, or a few new lines);

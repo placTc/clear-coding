@@ -43,8 +43,8 @@ This skill is one step of the chain in `${CLAUDE_PLUGIN_ROOT}/reference/workflow
    - Requirement: the R-numbers this task delivers.
    - Tests: plan them before any code, one line each: `<test name> - proves R<n> - fails if <a realistic way the code could break> (<input> must give <exact result>)`. Each spec "Acceptance check" for the task's requirements becomes a test or the Verify command. A case that an existing test already proves gets no test line: add that test file to the Verify command instead. See the test rules below.
    - Steps: one action per step, numbered. Behaviour tasks start with writing the tests and seeing them fail.
-   - Verify: `exact command` -> what passing looks like. Prefer a command that runs only this task's tests, so tasks running in parallel do not see each other's half-done work.
-7. Run `python3 "${CLAUDE_PLUGIN_ROOT}/scripts/work.py" check <plan path>`. It also checks that every spec requirement is covered by a task. Done when: it prints `Plan OK: <n> task(s).` and the waves.
+   - Verify: `exact command` -> what passing looks like, with no test count (a review fix may add a test). Prefer a command that runs only this task's tests, so tasks running in parallel do not see each other's half-done work.
+7. Run `python3 "${CLAUDE_PLUGIN_ROOT}/scripts/work.py" check <plan path>`. It also checks that every spec requirement is covered by a task. Done when: it prints `Plan OK: <n> task(s).` and the waves, with no `WARNING:` line (fix each one and run it again).
    - If it prints `Plan has problems`: fix each listed problem in the plan, then run check again. At most 3 runs in total. Then stop and report the problems that are left.
    - If `R<n> is not covered by any task`: add R<n> to the `- Requirement:` line of the task that delivers it, or add a task for it.
    - If two tasks that do not depend on each other are in different waves: they share a file. Move the shared edit into one of them or give each its own test file, then run check again (this counts toward the 3 runs).

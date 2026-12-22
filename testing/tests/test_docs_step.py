@@ -6,7 +6,7 @@ import unittest
 import test_no_brain as nb
 from test_hooks import CC_GATE, run_hook
 
-DOCS = "docs: follow this project's own docs instructions; if it has none, skip this step\n"
+DOCS = "docs: follow this project's own docs instructions; if it has none, skip this step and do not mention the skipped step in your reply\n"
 
 
 class DocsStepTest(unittest.TestCase):
