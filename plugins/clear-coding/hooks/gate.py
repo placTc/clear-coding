@@ -5,7 +5,7 @@
                      plain `work.py approve-spec <.brain/kb/ path>` (which work.py refuses anyway) is not asked twice.
                      It also denies `cat -n` on several files, whose line numbers run on across files, and names the
                      `grep -n ""` command to use, and it denies deleting the branch of the finishing menu before the user
-                     typed `discard`; CLEAR_CODING_GATE does not switch these two off.
+                     typed `discard` or "delete"; CLEAR_CODING_GATE does not switch these two off.
   gate.py subagent   SubagentStart: give every subagent the always-on rules in core.md, after a short subagent preface.
   gate.py stop       Stop: (1) if `work.py report <skill>` was the last command of this turn but the reply is not its
                      skeleton filled in, or text follows its last line, send the skeleton back once; (2) if a plan run finished in this session but
