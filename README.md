@@ -20,6 +20,7 @@ Two plugins:
 | `plugins/clear-coding/scripts/` | `work.py` (spec and plan files, settings, checks, the Brain state: `work.py brain`), `skill_lint.py` (skill shape), `eval_run.py` (runs an eval against a model). |
 | `plugins/clear-coding/templates/` | Spec and plan templates. |
 | `plugins/clear-coding/reference/workflow.md` | How the skills hand work to each other. |
+| `plugins/clear-coding/reference/docs-step.md` | How a docs step follows the project's own docs instructions when Brain is off. |
 | `plugins/clear-coding/reference/target-model.md` | The only model-specific file: which model we target and its known failure modes. |
 | `plugins/clear-coding-bar/` | The control bar: `hooks/register.tsx` and its tests in `tests/`. |
 | `testing/` | Unit tests, skill evals and their fixtures, and the real-world trial. See [testing/README.md](testing/README.md). |

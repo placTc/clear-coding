@@ -53,7 +53,7 @@ A claim is anything you are about to say is true: "tests pass", "the bug is fixe
 5. Read what changed. Run `git status --short`, then `git diff --stat`, then `git diff`. Done when: you have the first two outputs copied and have read every changed line.
    - Every path in `git status --short` goes in the report, also the ones you did not change.
    - Lines starting `??` are untracked files. `git diff` does not show them: open them.
-   - Look for leftovers in the changed lines: debug output (`print(`, `console.log`, `debugger`, `breakpoint()`, `pdb`), commented-out code, temporary files, changes no claim needs. For each one, run `grep -nF '<a short plain piece of it>' <path>` and note `<path>:<line> <what it is>` with the line number grep printed.
+   - Look for leftovers in the changed lines: debug output (`print(`, `console.log`, `debugger`, `breakpoint()`, `pdb`), commented-out code, temporary files, changes no claim needs (a doc you updated in step 3 is not a leftover). For each one, run `grep -nF '<a short plain piece of it>' <path>` and note `<path>:<line> <what it is>` with the line number grep printed.
    - If a leftover is a line you added in this session: remove it, then go back to step 4, once. Never edit anyone else's lines here.
 6. Sort every failed check and every leftover with this table. Use the first row that matches. Done when: each one is either being fixed or written down for "Not done / open".
 

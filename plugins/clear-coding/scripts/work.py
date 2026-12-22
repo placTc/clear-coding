@@ -751,9 +751,9 @@ def cmd_brain(args):
 def main(argv=None):
     ap = argparse.ArgumentParser(prog="work.py", description=__doc__.split("\n\n")[0])
     sub = ap.add_subparsers(dest="cmd", required=True)
-    s = sub.add_parser("new-spec", help="create a spec: a Brain feature when Brain is on, else work/specs/<date>-<title>.md")
+    s = sub.add_parser("new-spec", help="create a spec file and print its path")
     s.add_argument("--title", required=True)
-    s = sub.add_parser("brain", help="print whether Brain is on, off or unavailable; 'brain publish [--check]' runs its publish")
+    s = sub.add_parser("brain", help="print how this project's docs steps run; 'brain publish [--check]' publishes them")
     s.add_argument("action", nargs="?", choices=["publish"])
     s.add_argument("--check", action="store_true")
     s = sub.add_parser("check-spec", help="run approve-spec's checks without changing the spec (after a review)")

@@ -30,7 +30,7 @@ A worktree is a second checkout of the same repo in its own folder, with its own
    - That skill says where to find the test command, and to ask if no file names one.
    - That skill hands back at its step 7 and prints no report. Its result goes on the menu's `Tests:` line; the menu message holds no other block.
    - If any test fails, or the command cannot run: show no menu. Go to step 12 with `Option: none: tests failed`, the failing test names on the `Tests:` line, and `clear-coding:systematic-debugging` offered on the `Open:` line.
-3. Make sure the docs are updated. Done when: the docs step of a `docs:` line is done, or `brain:update-docs` showed its Output block in this session after the last code change, or the line was `brain: unavailable`.
+3. Make sure the docs are updated. Done when: the docs step of a `docs:` line is done or skipped, or `brain:update-docs` showed its Output block in this session after the last code change, or the line was `brain: unavailable`.
    - Run `python3 "${CLAUDE_PLUGIN_ROOT}/scripts/work.py" brain`. If it starts with `docs:`: read `${CLAUDE_PLUGIN_ROOT}/reference/docs-step.md` and follow it to update the docs, then go on to step 4. If it starts with `brain: unavailable`: show the user that whole line unless you showed it earlier in this session, skip this step and go on. If it is `brain: on`: do the next two bullets.
    - `clear-coding:verification-before-completion` usually ran `brain:update-docs` in step 2. If it did not, or code changed after it: open `brain:update-docs` now and follow it. It updates each doc it lists under "Docs to check".
    - If its Output ends with the ADR question: ask it, wait for the answer, finish `brain:update-docs`, then come back to step 4.
