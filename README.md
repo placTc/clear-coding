@@ -29,7 +29,7 @@ Two plugins:
 
 You need git and Python 3.11 or newer, available as `python3`.
 
-In the repo where you want the workflow, commit this as `.claude/settings.json`, so everyone gets the plugins. The URL is your team's GitLab mirror of this repo:
+In the repo where you want the workflow, commit this as `.claude/settings.json`. The URL is your team's GitLab mirror of this repo:
 
 ```json
 {
@@ -40,6 +40,8 @@ In the repo where you want the workflow, commit this as `.claude/settings.json`,
 }
 ```
 
+The committed file registers the marketplace and enables the plugins, but it does not install them (seen on Claude Code 2.1.354). After you open and trust the repo, run the two `claude plugin install` commands below once, each person, and check with `claude plugin list`. Then start a new session and ask for a feature; the skills open on their own.
+
 Or from the command line, inside that repo:
 
 ```sh
@@ -47,8 +49,6 @@ claude plugin marketplace add https://gitlab.example.com/your-group/clear-coding
 claude plugin install clear-coding@clear-coding --scope project
 claude plugin install clear-coding-bar@clear-coding --scope project
 ```
-
-The committed file registers the marketplace and enables the plugins, but it does not install them (seen on Claude Code 2.1.354). After you open and trust the repo, run the two `claude plugin install` commands above once, each person, and check with `claude plugin list`. Then start a new session and ask for a feature; the skills open on their own.
 
 To try it without a mirror, use `https://github.com/placTc/clear-coding.git` (private) instead. `clear-coding-bar` is optional.
 
