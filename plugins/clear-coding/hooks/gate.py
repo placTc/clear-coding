@@ -337,13 +337,13 @@ def simple_commands(command):
 
 # `W=/x/work.py` and its uses `$W`, `"$W"`, `${W}`. A value with `$` in it is left alone; the length cap bounds growth.
 ASSIGNED = re.compile(r"""(?<![^\s;&|(])(\w+)=(["'])?((?(2)[^"'$`]{0,300}|[^\s;&|()<>"'$`]{0,300}))(?(2)\2)(?![^\s;&|)])""")
-USED = re.compile(r'("?)\$(\{)?(\w+)(?(2)\})\1')
+USED = re.compile(r"\$(\{)?(\w+)(?(1)\})")
 
 
 def expanded(command):
     """The command with the variables it sets itself put in."""
     values = {name: value for name, _, value in ASSIGNED.findall(command)}
-    return USED.sub(lambda m: values.get(m[3], m[0]), command)
+    return USED.sub(lambda m: values.get(m[2], m[0]), command)
 
 
 def was_run(claim, ran):

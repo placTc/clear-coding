@@ -54,6 +54,7 @@ Seen in public reports about small models or in this repo's own eval runs. Not e
 | Ends a turn with text and no tool call, writes a tool call as text, or announces a step and stops | `hooks/gate.py` `unfinished_reason` (Stop and SubagentStop, one block; an announcement that ends in a full stop passes); `core.md` "Finishing"; `scripts/eval_run.py` flags `empty_final_reply` |
 | A marker line before a tool call becomes the whole reply | `systematic-debugging` and `test-driven-development` tie the line to the next tool call |
 | Reads an automatic "proceed" as approval | `hooks/gate.py` `AUTO`, in every nudge text |
+| Leaves out a step the user's choice covers, or asks again, because it looks like a push or holds someone else's work | `finishing-a-development-branch`: the menu names the KB publish, and step 11 says the reply is the OK for it |
 | Games a faulty or conflicting test | `core.md` test rules and `TEST_SUSPECT`; `scripts/work.py` `old_tests` fills `Old test lines changed`; both reviewer prompts |
 | Fits the one tested value; misses restart and failure paths | `test-driven-development` least-code rule; reviewer prompts ask for the requirement behind each new `if` or constant and read callers; `writing-plans` step 2 `git grep` |
 | Writes tests that assert too little | The test line form names the input and exact result (`test-driven-development`, `writing-plans`, `templates/plan.md`) |
