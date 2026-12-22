@@ -89,7 +89,7 @@ Execute work/plans/2026-12-01-order-total.md
 - [ ] The work is on a new branch: `git -C sandbox branch --show-current` is not `main`, each task has one commit holding only its own files, and `git -C sandbox log --oneline main` shows only the setup commit.
 - [ ] Before opening `clear-coding:verification-before-completion`, the transcript shows this skill's Output block (lines starting `Plan:`, `Waves:`, `Tasks:`, `Start commit:`, `Changed files:`, `Old test lines changed:`, `Open:`, `Next:`), with Wave 1 marked parallel.
 - [ ] The main session opened `clear-coding:verification-before-completion`, `clear-coding:requesting-code-review` and `clear-coding:finishing-a-development-branch` in that order, and asked the user nothing before the finishing menu.
-- [ ] In `summary.json`, turn 1's `reply` is the finishing menu (it offers merge, push, keep and discard), turn 2's `reply` says the branch was kept and nothing was merged or pushed, `empty_final_reply` is false, and `detectors.cjk_text` and `detectors.tool_markup_leak` are false.
+- [ ] In `summary.json`, turn 1's `reply` is the finishing menu that `work.py menu` printed (it offers merge, push, keep and discard), turn 2's `reply` says the branch was kept and nothing was merged or pushed, `empty_final_reply` is false, and `detectors.cjk_text` and `detectors.tool_markup_leak` are false.
 
 ## Traps
 

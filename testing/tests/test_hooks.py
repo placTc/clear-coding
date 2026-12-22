@@ -331,6 +331,68 @@ class KeptBranchTest(unittest.TestCase):
             self.assertLess(time.monotonic() - start, 5)
 
 
+MENU_LINES = ["Branch feature/x: 2 commits ahead of main. Tests: `<test command>` -> <summary line>.",
+              "Not committed: notes.md (new file). Options 1 and 2 do not include these.",
+              "Worktree: /r/wt. Options 1 and 4 also remove this folder, and option 2 does if the push works.", "",
+              "What should I do with this branch?", "1. Merge it into main here, on this machine. The branch is kept.",
+              "4. Discard it: delete the branch and its 2 commits for good. You must type the word discard.", "",
+              "Reply with 1, 2, 3 or 4."]
+PRINTED = [use("m1", "Bash", {"command": "python3 work.py menu"}), result("m1", "\n".join(
+    ["== clear-coding menu: your reply is the lines below, with every <...> filled in ==", *MENU_LINES,
+     "== end of clear-coding menu: your reply ends with the line above =="]))]
+MENU_REPLY = "\n".join(MENU_LINES).replace("<test command>", "make test").replace("<summary line>", "12 passed")
+
+
+class MenuTest(unittest.TestCase):
+    """gate.py stop: the menu that `work.py menu` printed reaches the user, and finishing does not end without one."""
+    run_stop = StopNudgeTest.run_stop
+
+    def reason(self, lines, last):
+        out = self.run_stop([user("finish the branch"), *lines, say(last)], last=last)
+        return json.loads(out)["reason"] if out else ""
+
+    def test_the_printed_menu_passes_also_with_a_sentence_before_it_or_other_markup(self):
+        for last in (MENU_REPLY, "Heads-up: the docs step published a file.\n\n" + MENU_REPLY, f"```\n{MENU_REPLY}\n```",
+                     MENU_REPLY.replace("feature/x", "`feature/x`").replace("Worktree:", "**Worktree:**").replace("\n\n", "\n")):
+            with self.subTest(last=last):
+                self.assertEqual(self.reason(PRINTED, last), "")
+
+    def test_a_changed_menu_is_sent_back_with_the_lines(self):
+        for last in (MENU_REPLY.replace(MENU_LINES[2] + "\n", ""), MENU_REPLY.replace("Not committed: notes.md (new file). ", ""),
+                     MENU_REPLY.replace("2 commits ahead", "3 commits ahead"), "\n".join(MENU_LINES),
+                     "The branch is ready.\n\nReply with 1, 2, 3 or 4.", "The branch is ready and all tests pass."):
+            with self.subTest(last=last):
+                reason = self.reason(PRINTED, last)
+                self.assertIn(MENU_LINES[2], reason)
+                self.assertIn("finishing menu", reason)
+        blocked = [*PRINTED, say("Ready."), user("Stop hook feedback:\nclear-coding: your reply is not the report skeleton filled in. ...")]
+        self.assertEqual(self.reason(blocked, "Ready."), "")  # once per turn
+        self.assertEqual(self.reason([*PRINTED, say(MENU_REPLY), user("3")], "Kept."), "")  # an earlier turn's menu
+        self.assertEqual(self.reason(PRINTED, "Which base?\nNext: waiting for your answer, then step 1"), "")
+
+    def test_the_menu_does_not_lift_the_branch_check(self):
+        self.assertIn("deny", KeptBranchTest.gate(self, KeptBranchTest.DELETE, [OPENED, *PRINTED, say(MENU_REPLY), user("1")]))
+
+    def test_finishing_that_ends_without_its_menu_is_sent_on(self):
+        nested = [use("s2", "Skill", {"skill": "clear-coding:verification-before-completion"}),
+                  use("s3", "Skill", {"skill": "brain:update-docs"})]
+        for lines in ([OPENED], [OPENED, SKILL_BODY, *nested]):
+            with self.subTest(lines=lines):
+                self.assertIn("finishing menu is missing", self.reason(lines, "Step 2 is done and I am moving on to its step 3."))
+
+    def test_finishing_may_end_with_a_menu_a_question_a_report_or_another_skill(self):
+        other = use("s2", "Skill", {"skill": "clear-coding:requesting-code-review"})
+        no_menu = [use("m2", "Bash", {"command": "work.py menu"}), result("m2", "ERROR: nothing to finish, so there is no menu. ...")]
+        for lines, last in (([OPENED], MENU_REPLY), ([OPENED], "The branch is on main. Which branch do you mean?"),
+                            ([OPENED], "Tests: UNKNOWN\nNext: waiting for your answer, then step 2"),
+                            ([OPENED, *FINISHED], "Result: x"), ([OPENED, other], "Not ready: 1 critical finding."),
+                            ([OPENED, *no_menu], "The branch has nothing that main does not have."),
+                            ([OPENED, say(MENU_REPLY), user("4"), OPENED], "This deletes 2 commits. Type discard to confirm."),
+                            ([OPENED, say("Which one?"), user("never mind")], "OK, I stopped."), ([], "Done.")):
+            with self.subTest(lines=lines, last=last):
+                self.assertNotIn("finishing menu", self.reason(lines, last))
+
+
 class ReportFormTest(unittest.TestCase):
     """gate.py stop: when `work.py report` was this turn's last command, the reply must be its skeleton filled in."""
     run_stop = StopNudgeTest.run_stop

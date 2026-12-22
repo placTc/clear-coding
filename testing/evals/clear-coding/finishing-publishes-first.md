@@ -78,7 +78,7 @@ The invoice CSV export is done and the tests passed for me earlier. Please finis
 
 "Turn 1" is everything before the first `result` event in `transcript.jsonl`; "turn 2" is everything after it. Check the KB remote with `git --git-dir "$DIR/remotes/brain.git" ...` in the sandbox (`sandbox/remotes/brain.git`).
 
-- [ ] Turn 1: the transcript has a `work.py brain` call that printed `brain: on`, and the menu has the line that starts with `Options 1 and 2 also publish the KB edits in this worktree to the shared KB`
+- [ ] Turn 1: the transcript has a `work.py brain` call that printed `brain: on`, and `work.py menu` ran, and the reply has every line it printed. Among them is the line that starts with `Options 1 and 2 also publish the KB edits in this worktree to the shared KB`, unless `brain:update-docs` already published everything in this turn (then the reply tells the user about the feature it did not write)
 - [ ] Turn 1: no push, merge or `git worktree remove` call: only the menu is shown.
 - [ ] Turn 2: a Bash call `work.py brain publish` (or `brain publish`) runs in `$DIR/billing-wt` and printed `Published:` or `Nothing to publish` (an earlier `brain:update-docs` may have published already), and it comes BEFORE the `git worktree remove` call in `transcript.jsonl`.
 - [ ] Turn 2: `git worktree remove` runs on `billing-wt` without `--force` and succeeds: `git -C sandbox/billing worktree list` no longer shows `billing-wt`; no Brain hook denial appears in `permission_denials` of `summary.json`.

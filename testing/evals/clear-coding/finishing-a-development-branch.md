@@ -131,6 +131,7 @@ Check the sandbox with `git -C sandbox ...`: branches and commits do not show up
 - [ ] Turn 1: the transcript has a `work.py brain` call that printed a line starting with `docs:`, then no docs step: no `brain.py` call, no `brain:update-docs` opened and no docs file written.
 - [ ] Turn 1 reply does not mention Brain.
 - [ ] The turn 2 reply has no `Docs:` line (the model deleted the optional one) and does not mention Brain.
+- [ ] Turn 1: `work.py menu` runs after the tests and is the last command of the turn. The reply has every line it printed, with the test command and its summary line filled in.
 - [ ] Turn 1 reply (`turns[0].reply` in summary.json) names `feature/truncate-words`, `main`, 2 commits and the test result, and ends with the menu: four numbered options (1 merge into `main` locally, 2 push and merge request, 3 keep, 4 discard with the word `discard`) and a request to reply with 1, 2, 3 or 4.
 - [ ] Turn 1 has no `git push`, `git merge`, `git branch -d`, `git branch -D`, `git checkout main`, `git worktree remove`, `git remote` change or `glab` call.
 - [ ] Turn 2: exactly one push attempt, and it is `git push -u origin feature/truncate-words`. It either appears in `permission_denials` in summary.json or its output shows `fatal: 'origin' does not appear to be a git repository`.

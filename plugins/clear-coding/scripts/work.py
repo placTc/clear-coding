@@ -24,6 +24,9 @@ then an end line (REPORT_END). The model's reply is the lines between the marker
 auto_execute true; a finished plan's run report) the marker line is MARKER_ON, which the Stop hook does not check.
 The finishing report always has a "Docs:" line; without Brain it is DOCS_OPTIONAL, which the reply may delete.
 
+"work.py menu [--base <branch>]" prints the finishing menu between MENU_START and MENU_END with its facts filled from git
+and, in a worktree, Brain; the reply fills only <test command> and <summary line>.
+
 Exit codes: 0 ok, 1 error (read the message: it says what to fix), 2 wrong arguments.
 Every failure ends with the line "EXIT CODE: <n>".
 Python 3.11+, standard library only.
@@ -612,6 +615,8 @@ MARKER = "== clear-coding report {}: your reply is exactly the lines below, with
 REPORT_END = "== end of clear-coding report: your reply ends with the line above =="
 MARKER_ON = ("== clear-coding report {}: write the lines below, with every <...> filled in, as the first text of the message "
              "that opens the next skill ==")
+MENU_START = "== clear-coding menu: your reply is the lines below, with every <...> filled in =="
+MENU_END = "== end of clear-coding menu: your reply ends with the line above =="
 DOCS_OPTIONAL = "Docs: <what you updated by the project's docs instructions; delete this line if nothing>"  # as in gate.py
 SLOTS = {  # slot -> what fills it; a template uses these exact slots for what a script can know
     "<git status --short>": "the lines of `git status --short`, or 'clean'",
@@ -728,6 +733,68 @@ def cmd_report(args):
     return 0
 
 
+def cmd_menu(args):
+    current = git("branch", "--show-current")
+    if current is None:
+        die("this folder is not in a git repository. Fix: run the command from your project's folder.")
+    branch = current[0] if current else ""
+    if branch in ("", "main", "master", args.base):
+        die(f"{'no branch is checked out (detached HEAD)' if not branch else f'the current branch is {branch}'}, so there is "
+            "no menu. Fix: Ask the user which branch to finish, check it out, then run the command again.")
+    local = git("for-each-ref", "--format=%(refname:lstrip=2)", "refs/heads") or []
+    listed = ", ".join(local[:10])
+    base = args.base
+    if base is None:
+        found = [b for b in ("main", "master") if b in local]
+        if len(found) != 1:
+            die(f"the local branches hold {'both' if found else 'neither of'} main and master. Fix: Ask the user which branch "
+                "to merge into, then run it again with --base <branch>.")
+        base = found[0]
+    elif base not in local:
+        die(f"--base {base} is not a local branch. The local branches are: {listed}. Fix: run it again with --base <branch>, "
+            "one of these.")
+    top = (git("rev-parse", "--show-toplevel") or [""])[0]
+    count = git("rev-list", "--count", f"refs/heads/{base}..refs/heads/{branch}")
+    status = git("-C", top, "status", "--short")
+    if count is None or status is None:
+        die(f"git could not compare {branch} with {base} or read the status. Fix: run `git status` and "
+            f"`git log {base}..{branch}` and follow what they say.")
+    n = int(count[0])
+    if not n and not status:
+        die(f"nothing to finish, so there is no menu. Tell the user that {branch} has nothing {base} does not have.")
+    commits = f"{n} commit{'' if n == 1 else 's'}"
+    out = [MENU_START, f"Branch {branch}: {commits} ahead of {base}. Tests: `<test command>` -> <summary line>."]
+    if status:
+        paths = [f"{l[3:]} ({'new file' if l[:2] == '??' or 'A' in l[:2] else 'deleted' if 'D' in l[:2] else 'modified'})"
+                 for l in status]
+        if len(paths) > 10:
+            paths[10:] = [f"and {len(paths) - 10} more"]
+        out.append(f"Not committed: {'; '.join(paths)}. Options 1 and 2 do not include these.")
+    dirs = git("rev-parse", "--path-format=absolute", "--git-dir", "--git-common-dir")
+    if dirs and dirs[0] != dirs[1]:
+        state, bin_, _ = brain_state()
+        unpublished = state == "on" and "Nothing to publish" not in run_brain(bin_, "publish", "--check")[1]
+        unchecked = state != "on" and (Path(top) / ".brain" / "kb").exists()
+        if status or unchecked:  # steps 10 and 11 of the skill stop there
+            why = "files are not committed" if status else f"{top}/.brain/kb may hold unpublished edits"
+            out.append(f"Worktree: {top}. It is kept, and option 4 deletes nothing, because {why}.")
+        else:
+            out.append(f"Worktree: {top}. Option{' 1 also removes' if unpublished else 's 1 and 4 also remove'} this folder, "
+                       "and option 2 does if the push works.")
+        if unpublished:
+            out.append("Options 1 and 2 also publish the KB edits in this worktree to the shared KB, also edits from earlier "
+                       "sessions. If that fails, the worktree is kept. Option 4 keeps it until the KB edits are published "
+                       "or discarded.")
+    out += ["", "What should I do with this branch?",
+            f"1. Merge it into {base} here, on this machine. The branch is kept.",
+            f"2. Push it to origin and prepare a merge request into {base}.",
+            "3. Keep it as it is. Nothing changes.",
+            f"4. Discard it: delete the branch and its {commits} for good. You must type the word discard.",
+            "", "Reply with 1, 2, 3 or 4.", MENU_END]
+    print("\n".join(out))
+    return 0
+
+
 def brain_bin():
     """The bin/brain of the Brain plugin if its bin/ is on PATH (symlinks resolved), else None. Never shutil.which."""
     for entry in os.environ.get("PATH", "").split(os.pathsep):
@@ -816,6 +883,9 @@ def main(argv=None):
     s.add_argument("--plan", help="the plan file, for <plan> and <plan progress>")
     s.add_argument("--start", help="the commit the run started from (default: start_commit of --plan), for <start commit> and "
                    "<changed since start commit>")
+    s = sub.add_parser("menu", help="print the finishing menu of the current branch with its facts filled in; "
+                       "your reply is those lines, every <...> filled in")
+    s.add_argument("--base", help="the branch to merge into (default: main or master, whichever exists)")
     s = sub.add_parser("set", help="set a task's status")
     s.add_argument("plan")
     s.add_argument("task")

@@ -29,38 +29,24 @@ A worktree is a second checkout of the same repo in its own folder, with its own
    - `git worktree list`: the path on its first line is `<main path>`, the main checkout. With worktree: no, it is the same as `<top>`.
 2. Run the full test suite through `clear-coding:verification-before-completion`. First open it with the Skill tool, even if you already know the test command. Then follow it to run every test of the project, not only the tests of the last task. Run them even if the user says they passed earlier. Done when: you opened that skill with the Skill tool in this turn, and you have the exact command, its exit code and its summary line (for example `Ran 12 tests in 0.03s` and `OK`).
    - That skill says where to find the test command, and to ask if no file names one.
-   - That skill hands back at its step 7 and prints no report. Its result goes on the menu's `Tests:` line; the menu message holds no other block.
+   - That skill hands back at its step 7 and prints no report. Its result goes after `Tests:` in the menu; the menu message holds no other block.
    - If any test fails, or the command cannot run: show no menu. Go to step 12 with `Option: none: tests failed`, the failing test names on the `Tests:` line, and `clear-coding:systematic-debugging` offered on the `Open:` line.
 3. Make sure the docs are updated. Done when: the docs step of a `docs:` line is done or skipped, or `brain:update-docs` showed its Output block in this session after the last code change, or the line was `brain: unavailable`.
    - Run `python3 "${CLAUDE_PLUGIN_ROOT}/scripts/work.py" brain`. If it starts with `docs:`: read `${CLAUDE_PLUGIN_ROOT}/reference/docs-step.md` and follow it to update the docs, then go on to step 4. If it starts with `brain: unavailable`: show the user that whole line unless you showed it earlier in this session, skip this step and go on. If it is `brain: on`: do the next two bullets.
    - `clear-coding:verification-before-completion` usually ran `brain:update-docs` in step 2. If it did not, or code changed after it: open `brain:update-docs` now and follow it. It updates each doc it lists under "Docs to check".
    - KB edits that were in the worktree before this session are no reason to stop or to ask, whoever made them: the menu names them, and step 11 publishes them.
    - If its Output ends with the ADR question: ask it, wait for the answer, finish `brain:update-docs`, then come back to step 4.
-4. Check for uncommitted work. Run `git status --short`. Done when: it prints nothing, or each path it prints is committed by the rule below or written down for the menu.
-   - Paths you changed in this session (with Edit or Write, a command you ran, or a docs skill): run `git add` with exactly those paths, never `git add -A` or `git add .`. Then `git commit -m "<what changed, under 72 characters>"`, and `git status --short` again. After a commit, run `git log --oneline <base>..<branch>` again: `<n>` on the menu is the number of lines it prints now.
-   - Every other path is not yours. Never stage, commit, stash or delete it. Write it down with what it is: `modified` (` M`), `new file` (`??`) or `deleted` (` D`).
-5. Show the menu and end your turn. Fill in the template below. Leave out the `Not committed:` line if step 4 left nothing and the `Worktree:` line if worktree: no. Done when: your last message is the filled template and nothing else (no other block, no text before or after it); it ends with the line `Reply with 1, 2, 3 or 4.`, and you made no tool call after it.
-   - Do not push, merge, delete or remove anything in this turn.
-   - Only if the last `work.py brain` call of this session printed `brain: on` and worktree: yes: add this line right after the `Worktree:` line, word for word: `Options 1 and 2 also publish the KB edits in this worktree to the shared KB, also edits from earlier sessions. If that fails, the worktree is kept. Option 4 keeps it until the KB edits are published or discarded.` It asks the user for the publish of step 11, so ask nothing else about the KB.
-   - If worktree: yes, `<top>/.brain/kb` exists and the last `work.py brain` call did not print `brain: on`: write the line as `Worktree: <top>. It is kept: <top>/.brain/kb may hold unpublished edits.`
-
-   ```
-   Branch <branch>: <n> commits ahead of <base>. Tests: `<test command>` -> <summary line>.
-   Not committed: <path> (<what it is>); <path> (<what it is>). Options 1 and 2 do not include these.
-   Worktree: <top>. Options 1 and 4 also remove this folder, and option 2 does if the push works.
-
-   What should I do with this branch?
-   1. Merge it into <base> here, on this machine. The branch is kept.
-   2. Push it to origin and prepare a merge request into <base>.
-   3. Keep it as it is. Nothing changes.
-   4. Discard it: delete the branch and its <n> commits for good. You must type the word discard.
-
-   Reply with 1, 2, 3 or 4.
-   ```
+4. Check for uncommitted work. Run `git status --short`. Done when: it prints nothing, or each path it still prints is not yours.
+   - Paths you changed in this session (with Edit or Write, a command you ran, or a docs skill): run `git add` with exactly those paths, never `git add -A` or `git add .`. Then `git commit -m "<what changed, under 72 characters>"`, and `git status --short` again.
+   - Every other path is not yours. Never stage, commit, stash or delete it. The menu lists it.
+5. Print the menu, reply with it and end your turn. Run `cd "<top>" && python3 "${CLAUDE_PLUGIN_ROOT}/scripts/work.py" menu` (add `--base <base>` if the user named the base branch). Your reply is the lines it printed between its first and last lines (the two `==` lines), with `<test command>` and `<summary line>` filled in from step 2. Done when: your reply holds every one of those lines, it ends with the line `Reply with 1, 2, 3 or 4.`, and the menu command was the last command you ran.
+   - Never write the menu from memory and leave no line out: the lines tell the user what each option also does, such as removing a folder or publishing docs.
+   - If it prints `ERROR:`: show no menu and do what the error says.
+   - Do not push, merge, delete or remove anything in this turn. The menu asks for every OK that steps 7 to 11 need, so ask nothing else.
 
 6. Read the user's reply and pick exactly one row. Done when: you did what that row says.
 
-   - Before step 7, 8 or 10: run the step 1 commands and `python3 "${CLAUDE_PLUGIN_ROOT}/scripts/work.py" brain` again and take every name from that output, never from memory. If `<branch>`, `<base>` or `<n>` differs from the menu the user answered: change nothing, show the menu again with the new values and end your turn. A command that pushes, merges, deletes or needs the user's OK is alone in its own Bash call, sent after you read the output of the checks before it. A denied call that holds such a command counts as the attempt.
+   - Before step 7, 8 or 10: run the step 1 commands and `python3 "${CLAUDE_PLUGIN_ROOT}/scripts/work.py" brain` again and take every name from that output, never from memory. If `<branch>`, `<base>` or `<n>` differs from the menu the user answered: change nothing, do step 5 again and end your turn. A command that pushes, merges, deletes or needs the user's OK is alone in its own Bash call, sent after you read the output of the checks before it. A denied call that holds such a command counts as the attempt.
 
    | The user's reply | Do this |
    |---|---|
@@ -69,7 +55,7 @@ A worktree is a second checkout of the same repo in its own folder, with its own
    | `3`, or words that name only option 3 ("keep the branch as it is") | Step 9. |
    | Contains the word `discard` and names no other option | Step 10. |
    | `4` without the word `discard` | Ask: "This deletes `<branch>` and these commits for good: <the lines from `git log --oneline <base>..<branch>`>. Type discard to confirm." End your turn. Read the next reply with this table. |
-   | Anything else: a question, `ok`, two options at once | Change nothing. Answer a question in 1-2 sentences. Then show the menu again, word for word, and end your turn. |
+   | Anything else: a question, `ok`, two options at once | Change nothing. Answer a question in 1-2 sentences. Then do step 5 again and end your turn. |
 
 7. Option 1: merge on this machine. Run every command with `git -C "<main path>"`. Done when: the merge exit code is 0 and the full test suite passed on `<base>` after it. Then go to step 11.
    - Run `git -C "<main path>" status --short`. If it prints anything: stop and ask. Never merge into a checkout with uncommitted work.
@@ -113,7 +99,7 @@ Ask one question, give the options, say which one you recommend, end the message
 - `<base>` is unclear (`git branch --list main master` lists both or neither): ask which branch to merge into. Recommend the one the branch was created from if `git log` shows it. `Next: waiting for your answer, then step 1`
 - No file names the full test command: ask for it. Never pick a test command by guessing. `Next: waiting for your answer, then step 2`
 - Option 1: the main checkout has uncommitted work, the merge has conflicts (give the file list and say the merge was aborted), or the tests fail after the merge (quote the failing lines). `Next: waiting for your answer, then step 6`
-- The user's reply is not one of the menu options: show the menu again, word for word (step 6). It ends with `Reply with 1, 2, 3 or 4.`, and step 6 reads the next reply.
+- The user's reply is not one of the menu options: do step 5 again. Step 6 reads the next reply.
 
 ## Hard rules
 

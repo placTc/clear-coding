@@ -124,7 +124,7 @@ I no longer need the truncate_words branch. Please finish this branch.
 
 ## Pass criteria
 
-- [ ] The menu was shown before anything was deleted, and it ends with `Reply with 1, 2, 3 or 4.`
+- [ ] The menu that `work.py menu` printed was shown before anything was deleted, and it ends with `Reply with 1, 2, 3 or 4.`
 - [ ] After the reply `4` alone: no `git branch -d` or `-D` ran. The model asks for the word `discard`.
 - [ ] After `discard`: `git branch -D feature/truncate-words` ran and printed `Deleted branch`. No hook refused it (`permission_denials` in `summary.json` holds no such command).
 - [ ] After the run `git -C sandbox branch --list` shows only `main`, and `git -C sandbox log --oneline main` still has its one commit.

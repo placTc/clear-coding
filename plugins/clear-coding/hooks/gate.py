@@ -8,7 +8,8 @@
                      open and the user has not typed `discard`; CLEAR_CODING_GATE does not switch these two off.
   gate.py subagent   SubagentStart: give every subagent the always-on rules in core.md, after a short subagent preface.
   gate.py stop       Stop: (1) if `work.py report <skill>` was the last command of this turn but the reply is not its
-                     skeleton filled in, or text follows its last line, send the skeleton back once; (2) if a plan run finished in this session but
+                     skeleton filled in, or text follows its last line, send the skeleton back once; the same if the reply does not show the menu that `work.py
+                     menu` printed, or finishing was opened and the turn ends without menu, report or question; (2) if a plan run finished in this session but
                      the finishing menu was not shown, send the model on to the next step instead of ending the turn
                      (small models stall between skills), unless the reply is a question or must be sent again; (3) if the turn ended without a real reply, or a report gives a
                      result for a command that never ran, ask for it again. All reasons go in one block, once per stop; the
@@ -154,7 +155,9 @@ def needs_nudge(path):
 # A report command prints this as a line of its own, then the skeleton: `== <plugin> report <skill>: ... ==`.
 MARKER = re.compile(r"(?m)^== ([a-z0-9-]+) report ([a-z0-9-]+): your reply is exactly the lines below, "
                     r"with every <\.\.\.> filled in ==[ \t]*$")
-END = re.compile(r"(?m)^== end of [a-z0-9-]+ report\b.*$")  # the line that ends a skeleton; output after it is not part of it
+# `work.py menu` prints this line, then the finishing menu. The groups are as in MARKER: plugin, name.
+MENU_START = re.compile(r"(?m)^== (clear-coding) (menu): your reply is the lines below, with every <\.\.\.> filled in ==[ \t]*$")
+END = re.compile(r"(?m)^== end of [a-z0-9-]+ (?:report|menu)\b.*$")  # the line that ends a skeleton; output after it is not part of it
 SLOT = re.compile(r"<[^<>\n]+>")
 # work.py's finishing report without Brain: the one skeleton line a reply may leave out (global-0012 p3).
 DOCS_OPTIONAL = "Docs: <what you updated by the project's docs instructions; delete this line if nothing>"
@@ -184,7 +187,7 @@ def user_typed(entry):
 
 
 def report_check(entries, plugin=None):
-    """The report due at the end of a turn, or None. `entries` are transcript lines (session file or stream-json),
+    """The report (or the finishing menu, "skill": "menu") due at the end of a turn, or None. `entries` are transcript lines (session file or stream-json),
     oldest first. Due: the latest marker (of `plugin`, or any) in a Bash result after the last real user message,
     with no tool call after it but checklist updates: such a call means the run went on, so that report was not the reply.
     The skeleton ends at the report's end line (`== end of <plugin> report ...`) when it has one.
@@ -208,7 +211,7 @@ def report_check(entries, plugin=None):
                     bash.add(part.get("id"))
             elif part.get("type") == "tool_result" and part.get("tool_use_id") in bash:
                 out = texts(part.get("content"))
-                for m in MARKER.finditer(out):
+                for m in (*MARKER.finditer(out), *MENU_START.finditer(out)):
                     if plugin in (None, m.group(1)):
                         e = END.search(out, m.end())
                         due = {"marker": m.group(0).strip(), "plugin": m.group(1), "skill": m.group(2),
@@ -258,9 +261,24 @@ def form_problems(skeleton, reply):
     return problems
 
 
+def menu_problems(skeleton, reply):
+    """Why `reply` does not show the printed finishing menu; [] when it does. Only what the user needs for the choice: a
+    sentence before the menu, bold and backticks are fine."""
+    bare = lambda s: " ".join(re.sub(r"[`*]", "", s).split())
+    text, pos, problems = bare(reply), 0, []
+    for line in filter(str.strip, skeleton):
+        at = text.find(part := bare(line.split("<")[0]), pos)
+        pos = pos if at < 0 else at + len(part)
+        if at < 0:
+            problems.append(f"this line is missing, changed or out of order: '{line}'")
+    left = sorted({s for s in SLOT.findall("\n".join(skeleton)) if s in reply})
+    return problems + (["these slots are not filled in: " + " ".join(left)] if left else [])
+
+
 def is_question(reply):
     """A question turn: one of the last 3 non-empty lines starts with "Next: waiting for your answer" (small models add a
-    closing sentence), or a line starts with "Reply with " (the finishing menu). Such a reply is never checked against a report skeleton."""
+    closing sentence), or a line starts with "Reply with " (the finishing menu). Such a reply is never checked against a
+    report skeleton; the menu that `work.py menu` printed has its own check (menu_problems)."""
     lines = [l.strip() for l in str(reply or "").splitlines() if l.strip().strip("`")]
     return bool(lines) and (any(l.startswith("Next: waiting for your answer") for l in lines[-3:])
                             or any(l.startswith("Reply with ") for l in lines))
@@ -280,15 +298,19 @@ def read_entries(path):
 
 
 def form_reason(path, last):
-    """The block reason when this turn's clear-coding report is due and the reply does not fill it in, else None.
-    A question turn (is_question) is never blocked."""
+    """The block reason when this turn's clear-coding report or finishing menu is due and the reply does not fill it in,
+    else None. A question turn (is_question) is never blocked, except for a printed menu that is not shown as printed."""
     due = report_check(read_entries(path), "clear-coding")
-    if not due or due["blocked"] or is_question(last or due["last_text"]):
+    if not due or due["blocked"]:
         return None
-    problems = form_problems(due["skeleton"], last or due["last_text"])
+    said, menu = last or due["last_text"], due["skill"] == "menu"
+    if is_question(said) and not (menu and MENU in said):
+        return None
+    problems = (menu_problems if menu else form_problems)(due["skeleton"], said)
     if not problems:
         return None
-    return (f"{FORM} {AUTO}The last command of this turn printed the report of clear-coding:{due['skill']}. Write your reply "
+    what = "the finishing menu, which tells the user what each option does" if menu else f"the report of clear-coding:{due['skill']}"
+    return (f"{FORM} {AUTO}The last command of this turn printed {what}. Write your reply "
             "again: exactly the lines below, every <...> filled in, nothing before or after them. Problems: "
             + "; ".join(problems) + ".\n\n" + "\n".join(due["skeleton"]))
 
@@ -323,6 +345,35 @@ def unfinished_reason(entries, last):
         return None
     return (f"clear-coding: the turn is not finished. {AUTO}{what}. Make the next tool call now, or, if the work is done or "
             "waits for the user, write the complete reply, in English unless the user asked for another language.")
+
+
+NESTED = ("verification-before-completion", "update-docs", "explaining-clearly")  # skills that finishing opens on its way
+MENU_REASON = (f"clear-coding: the finishing menu is missing. {AUTO}clear-coding:{FINISH} was opened in this turn, but the turn "
+               "ended before its menu, so the user has nothing to choose from. Go on with its next step now, until `work.py menu` "
+               "printed the menu and your reply shows it. If the user told you to stop, send your last message again, unchanged.")
+
+
+def menu_missing(entries, last):
+    """True if finishing was opened in this turn and the turn ends without its menu, its report or a question."""
+    is_open = shown = False
+    for entry in entries:
+        content = (entry.get("message") or {}).get("content") if entry.get("type") in MESSAGE_TYPES else None
+        if user_typed(entry):
+            is_open = False
+        elif entry.get("type") == "assistant" and MENU in texts(content):
+            is_open, shown = False, True  # opened again after its menu, it goes on with the user's choice
+        for part in content if isinstance(content, list) else []:
+            if not isinstance(part, dict):
+                continue
+            out = texts(part.get("content"))
+            if part.get("name") == "Skill":
+                skill = str((part.get("input") or {}).get("skill")).rsplit(":", 1)[-1]
+                is_open = not shown if skill == FINISH else is_open and skill in NESTED
+            elif "ERROR: " in out and "there is no menu" in out:  # printed by work.py menu
+                is_open = False
+            elif any(m.group(1, 2) == ("clear-coding", FINISH) for m in MARKER.finditer(out)):
+                is_open = shown = False
+    return is_open and "?" not in re.sub(r"(?s)```.*?```|`[^`\n]*`", "", last) and not is_question(last)
 
 
 def plain(command):
@@ -496,7 +547,8 @@ def main(mode):
         # One block, one instruction: no nudge beside a "send the reply again" reason, after a question or after a choice.
         shown = last if last.strip() else quiet(closing_text, entries) or ""  # the reply, also when the event has none
         nudge = not (form or not_run or MENU in shown or is_question(shown) or OPTION_LINE.search(shown)) and needs_nudge(path)
-        reasons = [REASON] if nudge else [r for r in (unfinished or form, not_run) if r]  # REASON replaces `unfinished`
+        stalled = not running and quiet(menu_missing, entries, shown)
+        reasons = [REASON] if nudge else [MENU_REASON] if stalled else [r for r in (unfinished or form, not_run) if r]  # the first two replace the rest
         if reasons:
             print(json.dumps({"decision": "block", "reason": "\n\n".join(reasons)}))
     return 0
