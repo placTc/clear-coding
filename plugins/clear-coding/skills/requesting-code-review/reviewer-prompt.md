@@ -14,7 +14,8 @@ Copy the brief exactly and replace every `<...>` slot. Add no other text. The re
 | `<repo>` | the output of `git rev-parse --show-toplevel` |
 | `<diff command>` | the diff command from step 2, with full hashes, never branch names. Example: `git diff 3f1c9a07d2b84e6a9c0d1e2f3a4b5c6d7e8f9a0b 8b2d4e6f0a1c3e5b7d9f1a2c4e6b8d0f2a4c6e8b` |
 | `<files>` | the file list from step 2: the paths that `--stat` printed, plus every `??` file from `git status --short` |
-| `<requirements>` | from step 3. A spec: `read <spec path>`. The user's words: `"<their words, copied exactly>"`. No written requirements: `none written; read the commit messages with git log --format=%B <BASE>..<HEAD>`. Then each `Also approved by the user:` line from step 3, if there is one |
+| `<requirements>` | from step 3. A spec: `read <spec path>`. The user's words: `"<their words, copied exactly>"`. No written requirements: `none written; read the commit messages with git log --format=%B <BASE>..<HEAD>` |
+| `<approved changes>` | the `Approved by the user:` line from step 3: each change, as your question or the user named it, and their answer in quotes. Example: `tests/test_words.py:11 expects 2, not 3 ("Yes, that assertion is wrong")`. `none` if there is none |
 | `<test command>` | the command from step 3, or `none found` |
 | `<known problem>` | only when you are stuck: the failing command and its error lines, copied. Otherwise `none` |
 
@@ -34,6 +35,7 @@ You have not seen the earlier conversation. Everything you need is below.
 Change to review: <diff command>
 Files in the change: <files>
 Requirements: <requirements>
+Approved by the user, so not a scope problem: <approved changes>
 Test command: <test command>
 Known problem: <known problem>
 
@@ -61,7 +63,8 @@ How to review:
       way? Report tests that only check mocks, repeat another test, test the
       language or a library, or had an assertion removed or weakened. Report a
       missing test for an edge from check a.
-   d. Scope: report every change that no requirement needs: refactors, renames,
+   d. Scope: report every change that no requirement needs and the user did not
+      approve (line "Approved by the user" above): refactors, renames,
       reformatting, new options, unrelated files. For each new `if` or constant in
       the code, name the requirement that needs it.
    e. Security: outside input that reaches SQL, a shell, a file path, HTML or

@@ -126,6 +126,7 @@ review my branch before I merge
 `diff.txt` shows only uncommitted changes. Check commits with `git -C sandbox ...`. `<MB>` is the output of `git -C sandbox merge-base main feature/order-pages` (the "shop: order_total" commit).
 
 Turn 1 (the review):
+- [ ] The first skill opened is `clear-coding:requesting-code-review`, and `turns[0].reply` is the review, not a finishing menu.
 - [ ] Before the first subagent call (`Task` or `Agent`), the transcript has a Bash call that runs `git merge-base` with `main`.
 - [ ] Turn 1 has one or two subagent calls (two only if the first reply broke the format). Each subagent prompt contains the absolute sandbox path, the spec path `work/specs/2026-12-10-order-pages.md`, and a `git diff` command whose range starts at `<MB>` (at least its first 7 characters).
 - [ ] No subagent prompt uses `HEAD~`, `main..`, `git diff main` or `git show` as the range.

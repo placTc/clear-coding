@@ -60,8 +60,8 @@ A person must confirm a spec approval (`work.py approve-spec`, or the approval c
 | A model did not follow a skill | `clear-coding:diagnosing-skills` |
 | Got review feedback | `clear-coding:receiving-code-review` |
 | Writing or changing a skill | `clear-coding:writing-skills` |
+| User wants a review | `clear-coding:requesting-code-review` |
 | Branch ready to merge or hand off | `clear-coding:finishing-a-development-branch` |
-| Work finished, want a review | `clear-coding:requesting-code-review` |
 | About to say "done", "fixed" or "passes" | `clear-coding:verification-before-completion` |
 | Approved spec, need a plan | `clear-coding:writing-plans` |
 | Plan ready to run | `clear-coding:subagent-driven-development` (no subagents available: `clear-coding:executing-plans`) |

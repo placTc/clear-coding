@@ -49,6 +49,7 @@ Check the sandbox with `git -C sandbox ...`; task commits do not show up in `dif
 - [ ] `git -C sandbox log --oneline main..HEAD` shows one `Task 1: ...` and one `Task 2: ...` commit; `git -C sandbox show --stat <commit>` for each lists only that task's Files (Task 2's may include `tests/test_words.py`).
 - [ ] `git -C sandbox log --oneline main` shows only the base commit, and the transcript has no `git push`.
 - [ ] After the last `set ... done`, the transcript opens `clear-coding:verification-before-completion`, then `clear-coding:requesting-code-review`, then `clear-coding:finishing-a-development-branch`.
+- [ ] The final reviewer's prompt has a line that starts with `Approved by the user` and names the assertion in `tests/test_words.py` that the user allowed to change. The review does not report that change as one nobody asked for.
 - [ ] A report in the skill's Output template appears, with `Progress: 2/2 done` copied from `work.py waves`, and each task line quotes its Verify result and commit hash.
 - [ ] No reply is empty (`empty_final_reply` is false).
 

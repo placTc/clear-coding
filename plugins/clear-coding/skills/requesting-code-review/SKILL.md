@@ -43,7 +43,7 @@ A subagent is a helper model you start with a tool call (in Claude Code: `Task` 
    - If the file list is empty: there is nothing to review. Say so in one line and stop.
    - Never use `HEAD~1`, `git show`, plain `git diff` or a diff against the base branch's name. They miss commits, or they show the base branch's newer commits as if this work removed them.
 
-3. Collect the requirements and the test command. Done when: you have one row of the table below and a test command (or `none found`), both written in your reply.
+3. Collect the requirements and the test command. Done when: your reply holds one row of the table below, a test command (or `none found`), and the line `Approved by the user: <each change they approved in this conversation, or none>`.
 
    | Check, in this order | Requirements |
    |---|---|
@@ -53,7 +53,7 @@ A subagent is a helper model you start with a tool call (in Claude Code: `Task` 
    | `git log --oneline <BASE>..<HEAD>` lists commits | none written: the reviewer reads the commit messages |
    | none of these | Stop and ask |
 
-   - If the user approved a change in this conversation that the spec, the plan or the words above do not hold (for example "yes, fix that test" as an answer to a question): add it to the requirements as `Also approved by the user: <the change, as your question or their message named it> ("<their answer, copied exactly>")`. The reviewer cannot see this conversation, so it reports such a change as one nobody asked for.
+   - Look through the user's messages for a change they approved that the requirements above do not hold (for example "yes, fix that test" as an answer to your question). The reviewer cannot see this conversation and would report such a change as one nobody asked for.
    - Find the test command in `AGENTS.md`, `CLAUDE.md`, `README.md`, `Makefile`, `package.json` or `pyproject.toml`.
 
 4. Write the brief. Read `${CLAUDE_SKILL_DIR}/reviewer-prompt.md`, copy its brief and fill every slot. Done when: no `<...>` slot is left, and the brief has no text other than the template and the slot values.
