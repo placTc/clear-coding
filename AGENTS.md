@@ -12,7 +12,7 @@ This repo holds the clear-coding Claude Code plugins in `plugins/`, published th
 ## Standing rules
 
 - Design: "The smallest design and implementation that does the job while not breaking the rest of the code and keeping the code flexible."
-- The plugins must work without internet access. Add none at run time: no downloads, package installs or web calls from skills, hooks or scripts. The real-world trial in `testing/realworld/` clones and installs from the internet: it is a dev-only tool and never part of the plugins.
+- The plugins may use the network, but only for something that is missing on the machine: look there first. When the network is away, keep working, or say what is missing and how to fix it. Today nothing in the hooks and scripts needs it. The real-world trial in `testing/realworld/` clones and installs from the internet: it is a dev-only tool and never part of the plugins.
 
 - This repo is public. Name no specific AI model, team, company, server or private repo in files, commit messages or examples: write `<model>`. Put no session links in commits; an AI credit line is `Co-Authored-By: Claude <noreply@anthropic.com>`. Private notes go in `CLAUDE.local.md`, which is never committed.
 - A new behaviour or a changed contract: write a short proposal, let the owner accept it, then build. A bug fix needs no proposal.
