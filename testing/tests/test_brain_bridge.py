@@ -59,6 +59,11 @@ class RealBrainTest(unittest.TestCase):
         self.assertIn("Published:", out)
         self.assertTrue(out.rstrip().endswith(f"Spec OK: {feature}"), out)
         self.assertIn("Export refuses an empty report.", self.remote(rel))
+        kb = feature.parents[4]  # a model that did `cd` into the KB folder still publishes
+        feature.write_text(feature.read_text().replace("Export refuses an empty report.", "Export refuses an empty list."))
+        inside = subprocess.run([sys.executable, str(WORK_PY), "check-spec", rel], cwd=kb, env=self.env, text=True, capture_output=True)
+        self.assertIn("Published:", inside.stdout, inside.stderr)
+        self.assertIn("Export refuses an empty list.", self.remote(rel))
 
         out = self.work("approve-spec", str(feature), code=1)
         accept = shlex.split(re.search(r"Fix: run (.+) \(a person confirms it\)", out).group(1))
@@ -77,9 +82,10 @@ class RealBrainTest(unittest.TestCase):
         toml.write_text(re.sub(r'(?m)^kb = .*$', f'kb = "{self.tmp}/gone.git"', toml.read_text()))
         self.assertTrue(self.work("brain").startswith("brain: unavailable. "))
         out = self.work("new-spec", "--title", "Invoice export")
-        self.assertIn("brain: unavailable. ", out)
-        self.assertEqual(self.created(out).parent, self.product / "work" / "specs")
-        self.assertTrue(self.created(out).is_file())
+        spec = self.created(out)
+        self.assertEqual(spec.parent, self.product / "work" / "specs")
+        spec.write_text(SPEC)
+        self.assertRegex(self.work("check-spec", str(spec)), r"\nReview: .+\nbrain: unavailable\. .+\nWhen Brain works again: brain new-feature ")
 
 
 if __name__ == "__main__":

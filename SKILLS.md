@@ -51,7 +51,7 @@ Change them in the control bar above the prompt (CLI and desktop app, plugin `cl
 | **Plan the work** | | |
 | `clear-coding:brainstorming` | you want a new feature or a behaviour change, or an idea is still vague | clear goal, numbered requirements and recorded decisions; then a spec is written |
 | `clear-coding:making-decisions` | there is a choice to make (design, library, whether to build it at all) | a three-line decision, or an options table with one recommendation when the choice is hard to undo |
-| `clear-coding:writing-specs` | requirements are agreed | a short, testable spec file, checked by reviewer agents, and one approval question |
+| `clear-coding:writing-specs` | requirements are agreed | a short, testable spec file, checked by reviewer agents, and one approval question; it says so when the spec is not in Brain or was not published |
 | `clear-coding:explaining-clearly` | something needs explaining, or text is written for people | the answer first, plain words, one example |
 | `clear-coding:writing-plans` | a spec is approved | a plan of small tasks with test lists, grouped into parallel waves and checked by `work.py` |
 | **Build** | | |
@@ -65,7 +65,7 @@ Change them in the control bar above the prompt (CLI and desktop app, plugin `cl
 | `clear-coding:verification-before-completion` | the agent is about to say "done", "fixed" or "passes" | a report built from fresh command output and `git status`, failures first, with one line on what the change does |
 | `clear-coding:requesting-code-review` | a branch or task is finished | an independent review against the spec and what you approved since: `severity \| path:line \| problem \| fix` |
 | `clear-coding:receiving-code-review` | review comments come in | a verdict with evidence per comment; no agreeing just to be polite |
-| `clear-coding:finishing-a-development-branch` | the branch is ready | proof that the tests pass, then four choices: merge, push and open a merge request, keep, discard |
+| `clear-coding:finishing-a-development-branch` | the branch is ready, or its work is no longer wanted | proof that the tests pass, then four choices: merge, push and open a merge request, keep, discard |
 | **Skills themselves** | | |
 | `clear-coding:using-skills` | starting any task | which skill to open, in what order, and which rule wins on a conflict |
 | `clear-coding:writing-skills` | writing or changing a skill or any text a model follows | the style rules, plus an eval written first |

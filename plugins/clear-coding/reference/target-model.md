@@ -65,6 +65,9 @@ Seen in public reports about small models or in this repo's own eval runs. Not e
 | Guesses instead of "I don't know" | `core.md` "Facts" (cite `path:line`, write `UNKNOWN`) |
 | Drops a correct answer under pushback | `core.md` "Facts" doubt line; `receiving-code-review`, `making-decisions` |
 | Cites a `path:line` that does not exist, after `cat -n` on several files (it numbers them as one file) | `hooks/gate.py` refuses that command and gives the `grep -n "" <files>` that numbers each file on its own |
+| Undoes work the user no longer wants before the user chose what happens to it | `core.md` skill table and `finishing-a-development-branch` step 1: no revert or reset, the menu has option 4 |
+| Leaves out a line that a skill says to show, when the line was printed many steps before the reply | `scripts/work.py` `check-spec` puts what the user must know about Brain into the approval message |
+| Runs a command from inside `.brain/kb`, where git and Brain answer for another repo | `scripts/work.py` `main` goes to the product's folder first |
 | Counts its own steps wrong in a message to the user | `scripts/work.py` `check-spec` prints the approval message, which holds no counts |
 | Repeats a call, or deletes a file to get past an error | `core.md` "Commands" retry cap; skill retry limits |
 | Forgets or loops in long sessions | Start a new session; `scripts/work.py` `cmd_set` writes `start_commit` to the plan header, `cmd_next` resumes |

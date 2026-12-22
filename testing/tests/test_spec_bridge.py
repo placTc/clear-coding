@@ -60,16 +60,60 @@ class BrainSpecTest(WorkTest):
         self.assertNotIn("---", body.splitlines()[0])
         self.assertNotIn("{{title}}", body)
 
-    def test_new_spec_unavailable_writes_work_specs_and_import_line(self):
+    def message(self, spec):
+        """The lines of check-spec's approval message: what the user sees."""
+        out = self.ok("check-spec", spec)
+        return out.split("filled in ==\n", 1)[1].split("\n== end of approval message ==", 1)[0].splitlines()
+
+    def test_unavailable_brain_is_told_in_the_approval_message(self):
         self.brain(7, "this repo is linked to no KB. Fix: brain link.")
         path = self.repo / "work" / "specs" / f"{TODAY}-t.md"
         out = self.ok("new-spec", "--title", "T")
         self.assertTrue(path.is_file())
-        self.assertIn("brain: unavailable.", out)
-        self.assertIn(f'brain new-feature --title "T" --body-file {path}, then rm {path}', out)
+        self.assertNotIn("rain", out.replace(str(self.repo), ""))  # told once, in the message the user approves
+        path.write_text(SPEC.replace("# Spec: Demo", "# Spec: T"))
+        lines = self.message(str(path))
+        at = next(i for i, l in enumerate(lines) if l.startswith("Review: "))
+        self.assertTrue(lines[at + 1].startswith("brain: unavailable. "), lines)
+        self.assertEqual(lines[at + 2], f'When Brain works again: brain new-feature --title "T" --body-file {path}, then rm {path}')
         subprocess.run(["git", "add", str(path)], cwd=self.repo, check=True, env=ENV)
-        path.unlink()
-        self.assertIn(f"then git rm {path}", self.ok("new-spec", "--title", "T"))
+        self.assertIn(f"then git rm {path}", "\n".join(self.message(str(path))))
+
+    def test_approval_message_names_no_brain_when_it_is_on_or_off(self):
+        for setup in (lambda: None, self.brain):
+            setup()
+            self.assertNotIn("rain", "\n".join(self.message(SPEC_REL)).replace(str(self.repo), ""))
+
+    def test_a_feature_that_is_not_published_is_told_in_the_approval_message(self):
+        self.feature()
+        cases = ((lambda: None, "the Brain plugin is not loaded here"),
+                 (lambda: self.brain(7, "the KB is gone. Fix: brain clone."), "the KB is gone. Fix: brain clone"),
+                 (lambda: self.brain(replies={"publish": (1, "one\nERROR: fetch failed. Fix: try later.\n")}),
+                  "fetch failed. Fix: try later"))
+        for setup, why in cases:
+            setup()
+            told = [l for l in self.message(FEATURE_REL) if l.startswith("Not published: ")]
+            self.assertEqual(len(told), 1, why)
+            self.assertIn(why, told[0])
+        self.brain(replies={"publish": (0, "")})
+        self.assertNotIn("Not published", "\n".join(self.message(FEATURE_REL)))
+
+    def test_from_inside_the_kb_folder_commands_run_in_the_product(self):
+        self.brain()
+        kb = self.repo / ".brain" / "kb"
+        feature = self.feature()
+        subprocess.run(["git", "init", "-q", str(kb)], check=True, env=ENV)  # the KB worktree is a git repo of its own
+        where = self.tmp / "where"
+        (self.bin / "brain").write_text(f'#!/bin/sh\necho "$1 $PWD" >> "{where}"\n')
+        for spec in (feature.relative_to(kb), feature, FEATURE_REL):
+            p = self.work("check-spec", str(spec), cwd=kb)
+            self.assertEqual(p.returncode, 0, p.stdout)
+            self.assertTrue(p.stdout.rstrip().endswith(f"Spec OK: {feature}"), p.stdout)
+        self.work("brain", "publish", cwd=kb / "kb")
+        self.assertEqual(set(where.read_text().splitlines()), {f"enabled {self.repo}", f"publish {self.repo}"})
+        self.work("settings", "set", "spec_review", "off", cwd=kb)
+        self.assertFalse((kb / "work").exists())
+        self.assertTrue((self.repo / "work" / "settings.json").is_file())
 
     def test_new_spec_off_unchanged(self):
         out = self.ok("new-spec", "--title", "T")
@@ -270,7 +314,9 @@ class BrainSpecTest(WorkTest):
 
     def test_import_line_is_shell_safe(self):
         self.brain(7, "no KB")
-        out = self.ok("new-spec", "--title", 'Say "hi" $HOME')
+        spec = self.repo / SPEC_REL
+        spec.write_text(spec.read_text().replace("# Spec: Demo", '# Spec: Say "hi" $HOME'))
+        out = self.ok("check-spec", SPEC_REL)
         line = next(l for l in out.splitlines() if l.startswith("When Brain works again"))
         arg = line.split("--title ", 1)[1].split(" --body-file", 1)[0]
         got = subprocess.run(["sh", "-c", f"printf %s {arg}"], stdout=subprocess.PIPE, text=True, env={"HOME": "/x"}).stdout

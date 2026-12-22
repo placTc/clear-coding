@@ -138,6 +138,12 @@ def run_brain(bin_, *argv):
     return r.returncode, strip(r.stdout), strip(r.stderr)
 
 
+def first_error(out, err=""):
+    """The one line of a failed command's output to quote: its first ERROR line, else its first line."""
+    lines = (out + err).strip().splitlines()
+    return next((l.removeprefix("ERROR: ") for l in lines if l.startswith("ERROR:")), lines[0] if lines else "no output").rstrip(".")
+
+
 def spec_in_kb(arg):
     """die-free check for a spec outside work/specs/: a Brain call makes .brain/kb first, since a fresh worktree has none. Returns the problem text or None."""
     p = Path(arg).resolve()
@@ -172,9 +178,7 @@ def spec_approved(arg):
     code, out, err = run_brain(bin_, "status", str(path))  # stdout only: a stderr warning must not hide the word
     word = out.strip()
     if code != 0:
-        lines = (err or out).strip().splitlines()
-        first = next((l.removeprefix("ERROR: ") for l in lines if l.startswith("ERROR:")), lines[0] if lines else "no output")
-        return False, f'brain status failed: {first.rstrip(".")}. Fix: run "{bin_}" status "{path}" and follow its fix'
+        return False, f'brain status failed: {first_error(err or out)}. Fix: run "{bin_}" status "{path}" and follow its fix'
     if word in ("waiting", "accepted"):
         return True, None
     if word in ("dropped", "replaced"):
@@ -186,7 +190,7 @@ def spec_approved(arg):
 
 def cmd_new_spec(args):
     title = args.title.strip() or die("--title is empty.")
-    state, bin_, reason = brain_state()
+    state, bin_, _ = brain_state()
     if state == "on":
         body = split_header((TEMPLATES / "spec.md").read_text(encoding="utf-8"))[1].replace("{{title}}", title)
         with tempfile.NamedTemporaryFile("w", suffix=".md", encoding="utf-8") as f:
@@ -197,13 +201,7 @@ def cmd_new_spec(args):
         if code == 0:
             print(FILL)
         return code
-    path = new_file("spec", title, {})
-    print(f"Created {path}\n{FILL}")
-    if state == "unavailable":
-        print("\n".join(brain_state_lines(state, bin_, reason)))
-        tracked = subprocess.run(["git", "ls-files", "--error-unmatch", str(path)], capture_output=True, cwd=root()).returncode == 0
-        t, q = re.sub(r'(["$`\\])', r'\\\1', title), shlex.quote(str(path))
-        print(f'When Brain works again: brain new-feature --title "{t}" --body-file {q}, then {"git rm" if tracked else "rm"} {q}')
+    print(f"Created {new_file('spec', title, {})}\n{FILL}")
 
 
 def spec_problems(path):
@@ -241,30 +239,48 @@ APPROVE_RUN = ('Reply "approve" (I will write the plan and run it), "approve, pl
 APPROVE_NO_RUN = 'Reply "approve" (I will write the plan and stop, because auto-run is off), or tell me what to change.'
 
 
-def approval_message(spec):
-    """writing-specs' "## Output" block with the script's slots filled. Its `==` lines must not match MARKER or END
-    in hooks/gate.py: the Stop hook does not check this message."""
+def approval_message(spec, notes=()):
+    """writing-specs' "## Output" block with the script's slots filled and `notes`, what the user must know about Brain,
+    under its Review line. Its `==` lines must not match MARKER or END in hooks/gate.py: the Stop hook does not check
+    this message."""
     settings, _ = load_settings()
     text = "\n".join(output_block("writing-specs"))
     for slot, value in (("<the approval question>", APPROVE_RUN if settings["auto_execute"] else APPROVE_NO_RUN),
-                        ("<spec_review value>", settings["spec_review"]), ("<spec>", spec)):
+                        ("<spec_review value>", "\n".join([settings["spec_review"], *notes])), ("<spec>", spec)):
         text = text.replace(slot, value)
     return ("== clear-coding approval message: your reply is the lines below with every <...> filled in ==\n"
             f"{text}\n== end of approval message ==")
+
+
+def import_line(path):
+    """How a spec that was written without Brain gets into the KB later."""
+    m = re.search(r"(?m)^# Spec: (.+)$", path.read_text(encoding="utf-8"))
+    title = re.sub(r'(["$`\\])', r'\\\1', m[1].strip() if m else path.stem)
+    tracked = subprocess.run(["git", "ls-files", "--error-unmatch", str(path)], capture_output=True, cwd=root()).returncode == 0
+    q = shlex.quote(str(path))
+    return f'When Brain works again: brain new-feature --title "{title}" --body-file {q}, then {"git rm" if tracked else "rm"} {q}'
 
 
 def cmd_check_spec(args):
     if missing := spec_in_kb(args.spec):
         die(missing)
     path = approvable_spec(args.spec)
-    message = approval_message(args.spec)  # before the publish: broken settings must publish nothing
-    state, bin_, _ = brain_state()
+    load_settings()  # before the publish: broken settings must publish nothing
+    state, bin_, reason = brain_state()
+    problem, notes = "", []
     if state == "on":  # a failed publish must not fail the check; "Spec OK" stays the last line
         code, out, err = run_brain(bin_, "publish")
         print(out + err, end="")
         if code:
             print(f"WARNING: brain publish failed (exit {code}). Fix: read the lines above, then run: work.py brain publish")
-    print(message)
+            problem = f"`brain publish` failed: {first_error(out, err)}"
+    else:
+        problem = f"Brain is unavailable: {reason.rstrip('.')}" if state == "unavailable" else "the Brain plugin is not loaded here"
+    if feature_arg(path.as_posix()):
+        notes = [f"Not published: the shared KB may not have this version of the spec, because {problem}."] if problem else []
+    elif state == "unavailable":
+        notes = [*brain_state_lines(state, bin_, reason), import_line(path)]
+    print(approval_message(args.spec, notes))
     print(f"Spec OK: {path}")
 
 
@@ -893,7 +909,13 @@ def main(argv=None):
     if args.cmd == "settings" and (args.action is None) != (args.value is None):
         settings.error("'settings set' needs a key and a value, e.g.: work.py settings set spec_review parallel")
     try:
-        inside = Path.cwd().resolve().is_relative_to(PLUGIN_ROOT)
+        cwd = Path.cwd().resolve()
+        inside = cwd.is_relative_to(PLUGIN_ROOT)
+        if m := re.match(r"(.+?)/\.brain/kb(?=/|$)", cwd.as_posix()):  # a git repo of its own, where Brain says "unavailable"
+            for key in ("spec", "plan"):
+                if (value := getattr(args, key, None)) and (cwd / value).exists():
+                    setattr(args, key, os.path.relpath(cwd / value, m[1]))
+            os.chdir(m[1])
     except FileNotFoundError:
         inside = False  # the current folder was deleted, for example a removed worktree
     if inside:  # project files would be read and written in the plugin

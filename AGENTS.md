@@ -51,6 +51,8 @@ This repo holds the clear-coding Claude Code plugins in `plugins/`, published th
 
 ### The contract with Brain
 
+- `work.py check-spec` puts what the user must know about Brain under the `Review:` line of the approval message: the `brain: unavailable` line with the command that moves the spec into the KB later, or a `Not published:` line. `new-spec` does not print it.
+- `work.py` run from inside `.brain/kb` goes to the product's folder first: the KB is a git repo of its own.
 - `work.py brain` prints one of three first lines: `brain: on`, a line that starts with `docs:` (Brain is off), or a line that starts with `brain: unavailable` and gives the reason and the fix. `testing/tests/test_brain_bridge.py` checks it against a real Brain.
 - With Brain on, a spec is a Brain feature in `.brain/kb`: `work.py` creates it, Brain's `accept` approves it, and `approve-spec` refuses it. Finishing publishes KB edits before it removes a worktree, and keeps the worktree when that fails.
 - Both plugins use the same report marker lines (`== <plugin> report <skill>: ... ==`), and each has its own Stop hook. Changing the marker or the three lines breaks Brain: agree on it in both repos first.

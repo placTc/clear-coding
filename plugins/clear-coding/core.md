@@ -1,6 +1,6 @@
 # Working rules (always on)
 
-These rules apply to every task. Who wins: the user, then the repo's `AGENTS.md` or `CLAUDE.md`, then these rules, then a skill.
+Who wins: the user, then the repo's `AGENTS.md` or `CLAUDE.md`, then these rules, then a skill.
 
 ## Language and length
 
@@ -61,7 +61,7 @@ A person must confirm a spec approval (`work.py approve-spec`, or the approval c
 | Got review feedback | `clear-coding:receiving-code-review` |
 | Writing or changing a skill | `clear-coding:writing-skills` |
 | User wants a review | `clear-coding:requesting-code-review` |
-| Branch ready to merge or hand off | `clear-coding:finishing-a-development-branch` |
+| Branch to merge, hand off or drop; its work is not wanted | `clear-coding:finishing-a-development-branch` |
 | About to say "done", "fixed" or "passes" | `clear-coding:verification-before-completion` |
 | Approved spec, need a plan | `clear-coding:writing-plans` |
 | Plan ready to run | `clear-coding:subagent-driven-development` (no subagents available: `clear-coding:executing-plans`) |

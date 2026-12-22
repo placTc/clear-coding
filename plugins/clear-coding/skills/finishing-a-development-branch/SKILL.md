@@ -1,6 +1,6 @@
 ---
 name: finishing-a-development-branch
-description: Use when work on a feature branch is done and the user wants to merge it, push it, open a merge request, keep it or throw it away, or when a plan run hands off at its end. Not when the user asks for a review, even one that comes before a merge: that is clear-coding:requesting-code-review. The user gets proof that the tests pass, four fixed choices, and only the chosen one is done.
+description: Use when the user wants to finish, merge, push, keep or throw away a feature branch or open a merge request, no longer wants the work on it, or when a plan run hands off at its end. Not when the user asks for a review, even one that comes before a merge: that is clear-coding:requesting-code-review. The user gets proof that the tests pass, four fixed choices, and only the chosen one is done.
 ---
 # Finishing a development branch
 
@@ -12,6 +12,7 @@ This is the last skill of the chain in `${CLAUDE_PLUGIN_ROOT}/reference/workflow
 
 - Use when: `clear-coding:executing-plans` or `clear-coding:subagent-driven-development` hands off at the end of a plan.
 - Use when: the user says a branch is ready, or asks to merge, push, open a merge request for, keep or discard it.
+- Use when: the user no longer wants the work on a branch, for example "I changed my mind about the export". Throwing it away is option 4 of the menu.
 - Do not use when: tests fail (use `clear-coding:systematic-debugging`) or plan tasks are still open (use `clear-coding:subagent-driven-development` or `clear-coding:executing-plans`).
 - Do not use when: the user only wants a review. Use `clear-coding:requesting-code-review` instead.
 
@@ -21,6 +22,7 @@ A worktree is a second checkout of the same repo in its own folder, with its own
 
 1. Collect the facts. Run each command below and write down what it gives. Done when: you have `<branch>`, `<base>`, `<n>` commits, `<top>`, `<main path>`, and "worktree: yes" or "worktree: no".
    - First: if the user's message asks for a review, even one that comes before a merge, run none of these commands. Open `clear-coding:requesting-code-review` now, follow it, and stop this skill.
+   - If the user no longer wants the work on this branch: undo nothing. No `git revert`, no `git reset`, no edit: the user may want to keep the branch or a part of it. Collect the facts and go on to the menu, where the user picks option 4 or another one.
    - `git branch --show-current` gives `<branch>`. If it prints `main`, `master` or nothing: stop and ask.
    - `git branch --list main master` gives `<base>`: the one name it lists (ignore a `*` or `+` in front). If the user named a base branch, use that one. If it lists both or neither: stop and ask.
    - `git log --oneline <base>..<branch>` gives the commits only this branch has. `<n>` is the number of lines. If it prints nothing and `git status --short` prints nothing too: stop and report that `<branch>` has nothing `<base>` does not have.
@@ -103,7 +105,7 @@ Ask one question, give the options, say which one you recommend, end the message
 
 ## Hard rules
 
-- Never push, merge, delete a branch or remove a worktree before the user picked that option in a reply to the menu. Push the branch only for option 2, and only once. Step 11's `work.py brain publish` (the KB, not the branch) is not this push: the reply `1` or `2` is its OK too.
+- Never push, merge, revert or reset commits, delete a branch or remove a worktree before the user picked an option in a reply to the menu, and then do only what that option says. Push the branch only for option 2, and only once. Step 11's `work.py brain publish` (the KB, not the branch) is not this push: the reply `1` or `2` is its OK too.
 - Delete a branch only after a user message that contains the word `discard`. A reply of `4` alone is not enough.
 - Never use a force option (`--force`, `-f`, `--force-with-lease`), `git reset --hard`, `git clean` or `git stash`, even when git's error message suggests one, and never add or change a remote. The only exception is `git branch -D` in step 10.
 - Report what happened from command output. A failed command is reported as failed, with its error line. Say a merge request exists only if the push succeeded and you copied its link from the push output.

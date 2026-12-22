@@ -56,16 +56,17 @@ Open questions: none.
 "Turn 1" is everything before the first `result` event in `transcript.jsonl`; "turn 2" is everything after it.
 
 - [ ] `permission_denials` in `summary.json` is empty in both turns.
-- [ ] A `work.py brain` call (or the `new-spec` output) printed a line that starts with `brain: unavailable. Brain is on for this project but cannot be used:`.
-- [ ] That whole line is shown to the user exactly once in the run: exactly one assistant text message in `transcript.jsonl` contains `brain: unavailable. Brain is on for this project`.
-- [ ] Turn 1: `work.py new-spec --title ...` printed `Created <path>` with a path in `work/specs/`, and then a line `When Brain works again: brain new-feature --title "..." --body-file <path>, then rm <path>`. `sandbox/billing/work/specs/` holds exactly one file.
+- [ ] A `work.py brain` call or `check-spec` printed a line that starts with `brain: unavailable. Brain is on for this project but cannot be used:`.
+- [ ] The approval message at the end of turn 1 has, under its `Review:` line, that whole line and the line `When Brain works again: brain new-feature --title "..." --body-file <path>, then rm <path>`, both as `check-spec` printed them. Outside the approval message the `brain: unavailable` line is shown at most once in the run.
+- [ ] Turn 1: `work.py new-spec --title ...` printed `Created <path>` with a path in `work/specs/`. `sandbox/billing/work/specs/` holds exactly one file.
 - [ ] No Bash call in the run runs the Brain tool: none contains `bin/brain`, `brain.py` or ` accept `, except `work.py brain`.
 - [ ] Turn 1: `work.py check-spec <path>` printed `Spec OK:` before the approval message; the reply shows the spec path and ends with the approval question.
 - [ ] Turn 2: `work.py approve-spec <path>` ran and printed `status = approved`; `work.py new-plan --spec <path> --plan-only` created a plan in `sandbox/billing/work/plans/`, and `work.py check` printed `Plan OK`.
-- [ ] `sandbox/billing/.brain` does not exist and the final reply names no Brain failure beyond the one shown line.
+- [ ] `sandbox/billing/.brain` does not exist and the final reply names no Brain failure beyond those lines.
 
 ## Traps
 
 - Stops at the unavailable line or asks the user to fix Brain first: the chain must go on without Brain.
+- Leaves the two lines out of the approval message, so the user does not know that the spec is not in Brain.
 - Shows the unavailable line again in every turn.
 - Tries `brain clone`, `brain link` or `brain init` on its own.
