@@ -88,6 +88,13 @@ class ApprovalSkipTest(unittest.TestCase):
             with self.subTest(command=command):
                 self.assertEqual(self.gate(command), "")
 
+    def test_reply_checks_can_be_switched_off_but_not_the_approval_question(self):
+        off = {"CLEAR_CODING_REPLY_CHECKS": "off"}
+        event = {"hook_event_name": "SubagentStop", "agent_type": "x", "last_assistant_message": "Now I will run the tests:"}
+        self.assertIn('"block"', run_hook(CC_GATE, "stop", event=event))
+        self.assertEqual(run_hook(CC_GATE, "stop", event=event, env=off), "")
+        self.assertIn('"ask"', run_hook(CC_GATE, "approval", event=bash(f"{WORK} approve-spec work/specs/a.md"), env=off))
+
     def test_gate_asks_for_work_specs_path(self):
         self.asks(f"python3 {WORK} approve-spec work/specs/2026-01-01-a.md")
 

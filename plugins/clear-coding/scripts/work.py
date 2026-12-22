@@ -53,7 +53,7 @@ SETTINGS = {  # key: (default, allowed values, allowed values as the user writes
     "spec_review": ("parallel", ("parallel", "sequential", "off"), "parallel, sequential or off"),
     "spec_review_rounds": (2, (1, 2, 3), "1, 2 or 3"),
 }
-PINNED_COUNT = re.compile(r"(?i)\bran \d+ tests?\b|\b\d+ (\w+ )?tests?\b|\b\d+ (passed|passing)\b")
+PINNED_COUNT = re.compile(r"(?i)\bran \d+ tests?\b|\b\d+ (?!and )(\w+ )?tests?\b|\b\d+ (passed|passing)\b")
 ALLOWED = "Allowed keys and values: " + "; ".join(f"{key}: {spec[2]}" for key, spec in SETTINGS.items())
 
 

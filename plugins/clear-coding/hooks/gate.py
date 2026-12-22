@@ -397,6 +397,8 @@ def main(mode):
             "additionalContext": SUBAGENT + core.read_text(encoding="utf-8"),
         }}))
     elif mode == "stop":
+        if os.environ.get("CLEAR_CODING_REPLY_CHECKS") == "off":  # an env value, so the model cannot switch it off
+            return 0
         running = event.get("background_tasks") or []
         if event.get("hook_event_name") == "SubagentStop":
             # The list holds the whole session's agents and workflows, this one too: only other kinds are its own work.

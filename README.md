@@ -71,6 +71,8 @@ Each repo keeps them in `work/settings.json` at its git root. A missing file or 
 
 What each one does: [SKILLS.md](SKILLS.md#settings). Change them with the control bar, with `/clear-coding-settings`, or with `python3 <plugin>/scripts/work.py settings set <key> <value>`.
 
+**Reply checks.** Hooks send a reply back when it is empty, breaks its report form, or names a command that never ran, and they remind the model to finish a plan. If they send back good replies with your model, switch them off: add `"env": { "CLEAR_CODING_REPLY_CHECKS": "off" }` to `.claude/settings.json` (the team) or `.claude/settings.local.json` (only you) and restart Claude Code. The spec approval question stays on.
+
 ## The control bar
 
 `clear-coding-bar` shows the three settings as buttons in a band above the prompt (CLI and desktop app). `/clear-coding-settings` with no argument shows the same buttons in its output on every surface, VS Code included; with an argument it sets one value (`spec-review parallel|sequential|off`, `rounds 1|2|3`, `auto-run on|off`). It reads and writes the same `work/settings.json` as `work.py`, and never rewrites a file it cannot fully read.

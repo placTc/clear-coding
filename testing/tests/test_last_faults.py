@@ -88,7 +88,8 @@ class PinnedCount(unittest.TestCase):
 
     def test_no_count_no_warning(self):
         for verify in ("`python3 -m unittest tests.test_slug -v` -> last line is `OK`",
-                       "`pytest tests/test_2.py` -> exit code 0, 0 failed"):
+                       "`pytest tests/test_2.py` -> exit code 0, 0 failed",
+                       "`python3 -m unittest -v` -> exit code 0 and tests pass"):
             self.assertNotIn("WARNING", self.check(verify))
 
 
