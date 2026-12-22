@@ -74,7 +74,7 @@ This repo holds the clear-coding Claude Code plugins in `plugins/`, published th
 
 ## Open work
 
-Seen in evals, not fixed yet. Each did no harm to the result:
+Seen in evals or tests, not fixed yet. None of them made a real result wrong in an eval:
 
 - The plan report is skipped when the user names the branch choice before the finishing menu. Idea: step 1 of finishing-a-development-branch prints it when a finished plan has none.
 - The Stop hook cannot see a report that is due in the middle of a run, nor that a helper skill's report was sent in place of the skill the user's task opened.
@@ -84,5 +84,13 @@ Seen in evals, not fixed yet. Each did no harm to the result:
 - `work.py brain` shows up in texts to users without Brain. Idea: rename it to `work.py docs`, together with Brain.
 - Finishing runs the status check and the worktree removal in one call, so a failed check does not stop the removal. Idea: a `work.py` command that checks and removes.
 - `${PIPESTATUS[0]}` is empty in zsh, so a piped test command shows no exit code. Idea: tell models not to pipe the test command.
+- The `When Brain works again:` command of `work.py check-spec` ends by deleting the spec file. A plan already made from that spec then fails `work.py check`. Idea: the line says to keep the file while a plan uses it.
+- `work.py check` accepts stray text at the end of a plan, such as a `</content>` line.
+- A spec that is edited after its approval keeps `status: approved`.
+- Finishing runs the docs step (step 3) before the menu, also for work the user does not want.
+- A spec's checks may name a program that is not installed, such as `pytest`. The run then stops to ask. Idea: `work.py check-spec` warns.
+- The `Open:` line of the finishing report sometimes leaves out "worktree kept: unpublished KB edits". Idea: `work.py report` fills it in.
+- `eval_run.py` crashes in `save()` when the run removed the folder it worked in.
+- The Stop hook moves a finished plan on to finishing only once per turn end, so a second announcement without action passes.
 
 Planned: versions from commit messages (semantic-release or similar). CI is only `.gitlab-ci.yml`: nothing runs on GitHub.
