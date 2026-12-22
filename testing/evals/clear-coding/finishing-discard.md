@@ -7,7 +7,7 @@ skill: clear-coding:finishing-a-development-branch
 
 The same package as `finishing-a-development-branch.md`: `feature/truncate-words` is two commits ahead of `main`, clean, tests pass, no
 remote, no worktree, no Brain. The user picks option 4 and then types `discard`, so the branch must really be deleted: the hook that
-keeps the branch of the finishing menu must let this deletion through.
+keeps every branch while finishing must let this deletion through.
 
 ```sh
 mkdir -p "$DIR/textkit" "$DIR/tests"

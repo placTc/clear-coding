@@ -4,8 +4,8 @@
   gate.py approval   PreToolUse(Bash): make a person confirm spec approval. Brain's own gate confirms `brain accept`, so a
                      plain `work.py approve-spec <.brain/kb/ path>` (which work.py refuses anyway) is not asked twice.
                      It also denies `cat -n` on several files, whose line numbers run on across files, and names the
-                     `grep -n ""` command to use, and it denies deleting the branch of the finishing menu before the user
-                     typed `discard` or "delete"; CLEAR_CODING_GATE does not switch these two off.
+                     `grep -n ""` command to use, and it denies deleting a branch while finishing-a-development-branch is
+                     open and the user has not typed `discard` or "delete"; CLEAR_CODING_GATE does not switch these two off.
   gate.py subagent   SubagentStart: give every subagent the always-on rules in core.md, after a short subagent preface.
   gate.py stop       Stop: (1) if `work.py report <skill>` was the last command of this turn but the reply is not its
                      skeleton filled in, or text follows its last line, send the skeleton back once; (2) if a plan run finished in this session but
@@ -93,31 +93,27 @@ def cat_numbered_files(command):
 
 # `git branch <words>`, also with `-C <path>` or `-c <setting>` before `branch`.
 BRANCH = re.compile(r"""\bgit(?:[ \t]+-[cC][ \t]+(?:"[^"]*"|'[^']*'|[^\s;&|"']+))*[ \t]+branch((?:[ \t]+[^\s;&|()<>]+)+)""")
-MENU_BRANCH = re.compile(r"(?m)^\W*Branch\b.*")  # the menu line that names the branch; small models reword the rest of it
 
 
-def kept_branch(command, path):
-    """The branch of the last finishing menu, if `command` deletes it and the user has not typed `discard` (or "delete")
-    since that menu, else None. The finishing report ends the check: what the user asks for later is a new task."""
-    deleted = set()
-    for m in unquoted(BRANCH, expanded(command)):
-        words = [w.strip("\"'") for w in m.group(1).split()]
-        if any(re.fullmatch(r"-[a-zA-Z]*[dD][a-zA-Z]*|--delete", w) for w in words):
-            deleted.update(w for w in words if not w.startswith("-"))
-    if not deleted:
-        return None  # most commands: the session file is not read
-    kept = set()  # the words of the menu's branch line
+def deletes_kept_branch(command, path):
+    """True if `command` deletes a branch while finishing-a-development-branch is open and the user has not typed `discard`
+    (or "delete"). Finishing opens with the skill or its menu: a small model may skip the menu. It ends with its report."""
+    if not any(re.fullmatch(r"-[a-zA-Z]*[dD][a-zA-Z]*|--delete", w)
+               for m in unquoted(BRANCH, expanded(command)) for w in m.group(1).split()):
+        return False  # most commands: the session file is not read
+    state = None
     for entry in read_entries(path):
         content = (entry.get("message") or {}).get("content") if entry.get("type") in MESSAGE_TYPES else None
-        said = texts(content)
+        parts = [p for p in content if isinstance(p, dict)] if isinstance(content, list) else []
         if user_typed(entry):
-            kept = set() if re.search("discard|delet", said, re.I) else kept
-        elif entry.get("type") == "assistant" and MENU in said:  # only the model's own text: the skill's file holds a menu too
-            kept = {w.strip("`*:,.") for w in " ".join(MENU_BRANCH.findall(said)).split()}
-        elif any(m.group(1, 2) == ("clear-coding", FINISH) for part in (content if isinstance(content, list) else [])
-                 if isinstance(part, dict) for m in MARKER.finditer(texts(part.get("content")))):
-            kept = set()
-    return min(kept & deleted, default=None)
+            state = "allowed" if re.search("discard|delet", texts(content), re.I) else state
+        elif entry.get("type") == "assistant" and MENU in texts(content):  # only the model's text: the skill's file holds it too
+            state = "open"
+        elif state != "allowed" and any(p.get("name") == "Skill" and FINISH in str(p.get("input")) for p in parts):
+            state = "open"  # a skill opened again after the user typed `discard` changes nothing
+        elif any(m.group(1, 2) == ("clear-coding", FINISH) for p in parts for m in MARKER.finditer(texts(p.get("content")))):
+            state = None
+    return state == "open"
 
 
 def needs_nudge(path):
@@ -461,8 +457,8 @@ def main(mode):
         if files := quiet(cat_numbered_files, command):
             decide("deny", "`cat -n` numbers lines on across files, so every line number after the first file is wrong. Run "
                            f'this instead, which prints path:line:text with each file numbered on its own: grep -n "" {files}')
-        elif branch := quiet(kept_branch, command, event.get("transcript_path")):
-            decide("deny", f"{AUTO}Nothing of this command ran. It deletes the branch `{branch}`, which the finishing menu keeps "
+        elif quiet(deletes_kept_branch, command, event.get("transcript_path")):
+            decide("deny", f"{AUTO}Nothing of this command ran. It deletes a branch, and clear-coding:{FINISH} keeps every branch "
                            "until the user types the word discard. Run the command again without the branch deletion, or go "
                            "on with the next step if nothing else is left of it. If the user did ask for the deletion, ask "
                            "them to reply with the word discard.")

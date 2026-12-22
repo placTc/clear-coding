@@ -41,7 +41,7 @@ This repo holds the clear-coding Claude Code plugins in `plugins/`, published th
 
 ### Hooks (`hooks/gate.py`)
 
-- `approval` (PreToolUse on Bash): a person confirms `approve-spec`. `CLEAR_CODING_GATE=off` switches this off, for eval runs only. It also refuses `cat -n` on several files and gives the `grep -n ""` command to run instead. And it refuses to delete the branch of the last finishing menu until the user types `discard` (or "delete") or the finishing report is printed. The variable switches neither of these off.
+- `approval` (PreToolUse on Bash): a person confirms `approve-spec`. `CLEAR_CODING_GATE=off` switches this off, for eval runs only. It also refuses `cat -n` on several files and gives the `grep -n ""` command to run instead. And it refuses to delete a branch from the moment finishing-a-development-branch is opened until the user types `discard` (or "delete") or the finishing report is printed. The variable switches neither of these off.
 - `work.py check-spec` prints the approval message between two lines that the Stop hook does not know, on purpose: that message is never sent back.
 - `subagent` (SubagentStart): gives a subagent `core.md` with a preface that its prompt is its whole task.
 - `stop` (Stop, SubagentStop) sends a reply back when it is empty, only announces a step, leaks tool markup, is in another language, breaks the report skeleton that `work.py report` printed, or gives a result for a command that never ran. It also moves a finished plan on to the finishing menu, at most 3 times per plan. `CLEAR_CODING_REPLY_CHECKS=off` turns `stop` off; it is an environment value so the model cannot switch it off itself.
