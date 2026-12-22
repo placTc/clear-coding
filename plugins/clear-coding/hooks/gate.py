@@ -227,16 +227,16 @@ def form_reason(path, last):
 
 LEAK = re.compile(r"[|\uff5c]DSML[|\uff5c]|<[|\uff5c]tool[_\u2581]calls?|<(?:antml:)?invoke name=|<tool_call\b|</think>")
 CJK = re.compile(r"[\u3040-\u30ff\u3400-\u9fff\uac00-\ud7af]")
-RAN = re.compile(r"`([^`\n]+)`[ \t]*(?:\([^)\n]*\)[ \t]*)?->(?![ \t]*not (?:run|proven))")  # "`<command>` -> <result>" in a report
+RAN = re.compile(r"`([^`\n]+)`[ \t]*(?:\([^)\n]*\)[ \t]*)?->(?![ \t]*[*_`\"]*not (?:run|proven))", re.I)  # "`<command>` -> <result>" in a report
 
 
 def unfinished_reason(entries, last):
     """The block reason when the turn ended without a real reply, else None. `entries` are read only when `last` is empty."""
-    if is_question(last):
-        return None
     if not last.strip():
         said = [e for e in entries if e.get("type") in MESSAGE_TYPES and not e.get("isMeta")][-1:]
         last = texts((said[0].get("message") or {}).get("content")) if said and said[0]["type"] == "assistant" else ""
+    if is_question(last):
+        return None
     prose = re.sub(r"(?s)```.*?```|`[^`\n]*`", "", last)  # quoted code may hold any markup or language
     if not last.strip():
         what = "The turn ended with no visible reply"
@@ -255,7 +255,7 @@ def unfinished_reason(entries, last):
 def plain(command):
     """A command with quotes dropped, paths cut to their file name and spaces joined, so `python3 "/a/work.py" x`
     matches `python3 work.py x`."""
-    text = command.replace("\\|", "|").replace('"', "").replace("'", "")  # `\|` is a pipe inside a table cell
+    text = command.replace("\\\n", " ").replace("\\|", "|").replace('"', "").replace("'", "")  # `\|` is a pipe inside a table cell
     return " ".join(word.rstrip("/").rsplit("/", 1)[-1] for word in text.split())
 
 

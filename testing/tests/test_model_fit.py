@@ -49,6 +49,8 @@ class UnfinishedTest(StopCase):
 
     def test_an_empty_last_message_reads_the_transcript(self):
         self.assertEqual(self.stop([said("All done.")], last=""), "")
+        asked = said("Pick one:\n\nNext: waiting for your answer, then step 2:")
+        self.assertEqual(self.stop([asked], last=""), "")
         self.assertIn("no visible reply", self.stop([said("x"), use("t", "Bash", {}), result("t", "ok")], last=""))
 
     def test_silent_cases(self):
@@ -103,6 +105,7 @@ class NotRunTest(StopCase):
         for name, ran, claimed in (
             ("same", "npm test", "npm test"),
             ("env prefix", "CI=1 npm test", "npm test"),
+            ("line continuation", "npm \\\n test", "npm test"),
             ("in a pipe", "npm test 2>&1 | tail -5", "npm test"),
             ("pipe in a table cell", "a | b", "a \\| b"),
             ("other path form", f'python3 "{WORK}" check p.md', "python3 work.py check p.md"),
@@ -118,7 +121,10 @@ class NotRunTest(StopCase):
         lines = [use("c1", "Bash", {"command": "ls"})] + report()
         claimed = FILLED.format("npm test")
         for name, last in (("not run", claimed.replace("-> OK", "-> not run: needs network")),
-                           ("question", claimed + "\nNext: waiting for your answer, then step 1")):
+                           ("question", claimed + "\nNext: waiting for your answer, then step 1"),
+                           ("capitals", claimed.replace("-> OK", "-> Not run: no net")),
+                           ("bold", claimed.replace("-> OK", "-> **not run**")),
+                           ("in backticks", claimed.replace("-> OK", "-> `not run`"))):
             with self.subTest(name):
                 self.assertNotIn("Not run:", self.stop(lines, last=last))
         self.assertEqual(self.stop(lines, last=claimed, background_tasks=[{"type": "shell"}]), "")
