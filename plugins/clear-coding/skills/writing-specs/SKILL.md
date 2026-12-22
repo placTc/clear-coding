@@ -14,7 +14,7 @@ This skill sits between `clear-coding:brainstorming` and `clear-coding:writing-p
 - Use when: the user pastes agreed requirements and asks for a spec.
 - Use when: the user replies about a draft spec: a file in `work/specs/`, or a Brain feature (a path with `.brain/kb/` in it). Use that file as `<spec>` and start at step 13.
 - Do not use when: the goal or the requirements are still unclear. Use `clear-coding:brainstorming` instead.
-- Do not use when: the spec is already approved (a file in `work/specs/` says `status: approved`; for a Brain feature, `brain status` printed `waiting` or `accepted`). Use `clear-coding:writing-plans` instead.
+- Do not use when: the spec is already approved (a file in `work/specs/` says `status: approved`; for a Brain feature, `"<brain bin>" status "<spec>"` printed `waiting` or `accepted`, where `<brain bin>` is line 2 of `work.py brain`). Use `clear-coding:writing-plans` instead.
 
 ## Steps
 
@@ -102,7 +102,7 @@ This skill sits between `clear-coding:brainstorming` and `clear-coding:writing-p
     - Then do step 7, step 8, one review round (step 9, ending with the line `Round 1: <a> applied, <d> dropped`; none if `spec_review` is `off`), step 11 and step 12. Fill the `Changed:` line of the approval message.
 15. Approve the spec. A person confirms a prompt before it runs. Done when: it printed `status = approved` (a spec in `work/specs/`), or `status = waiting` or `status = accepted` (a Brain feature).
     - `<spec>` is in `work/specs/`: run `python3 "${CLAUDE_PLUGIN_ROOT}/scripts/work.py" approve-spec <spec>`.
-    - Otherwise (a Brain feature): run `python3 "${CLAUDE_PLUGIN_ROOT}/scripts/work.py" brain`. Line 2 is `brain bin: <brain bin>`. If its first line is not `brain: on`: show it and stop: a Brain feature cannot be approved without Brain (see "Stop and ask"). Otherwise run `"<brain bin>" accept "<spec>"` as its own Bash call: no `cd`, no `&&`, no pipe.
+    - Otherwise (a Brain feature): run `python3 "${CLAUDE_PLUGIN_ROOT}/scripts/work.py" brain`. Line 2 is `brain bin: <brain bin>`. If its first line is not `brain: on`: stop (show that line only if you did not show it earlier in this session): a Brain feature cannot be approved without Brain (see "Stop and ask"). Otherwise run `"<brain bin>" accept "<spec>"` as its own Bash call: no `cd`, no `&&`, no pipe.
     - If it prints `ERROR:`: fix each problem it lists. If a fix edits `<spec>`, run step 11 after it. If the fix changes what a requirement, the scope or the design says, then do step 12 (the user sees the spec again). Otherwise run the same approval command again. After 2 failures, stop and report the errors.
     - If the person declined the confirmation prompt: do not run it again. Say the spec is still a draft, then do step 12 again.
     - After approval, do not edit the spec.
@@ -118,7 +118,7 @@ Ask one question, give 2-4 options, say which one you recommend, end the message
 - A review finding in step 10 shows two lines of Requirements, Out of scope or Decisions that cannot both be true, or an untestable requirement: quote the spec lines and ask which one is right, or for the exact value. `Next: waiting for your answer, then step 10`
 - `work.py settings` printed `ERROR:`: show its `ERROR:` lines and ask the user to run the `Fix:` command in them, or to correct or delete `work/settings.json`. `Next: waiting for your answer, then step 8`
 - The user wants to change a spec that is already approved: ask whether to reopen it (the plan is then redone) or to leave it and start new work. `Next: waiting for your answer, then step 14`
-- `<spec>` is a Brain feature and `work.py brain` does not print `brain: on` in step 15: show its line and ask the user to fix Brain (or to start the spec again with Brain off). `Next: waiting for your answer, then step 15`
+- `<spec>` is a Brain feature and `work.py brain` does not print `brain: on` in step 15: ask the user to fix Brain (or to start the spec again with Brain off). `Next: waiting for your answer, then step 15`
 - `check-spec` failed after 2 fixes, or `approve-spec` or `accept` failed twice: show its `ERROR:` lines and ask how to go on. `Next: waiting for your answer, then step 11`
 
 ## Hard rules
