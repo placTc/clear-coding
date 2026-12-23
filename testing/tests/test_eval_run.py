@@ -18,6 +18,7 @@ printf '%s\\n' "$@" > "$STUB_ARGS"
 printf '%s\\n' "${KB:-unset}" > "$STUB_ARGS.kb"
 [ -n "$STUB_EVENTS" ] && cat "$STUB_EVENTS"
 python3 -c 'import json, os; print(json.dumps({"type": "result", "session_id": "s1", "result": os.environ.get("STUB_REPLY", "ok")}))'
+[ -z "$STUB_RM" ] || rm -r "$PWD"
 """
 MARKER = "== brain report update-docs: your reply is exactly the lines below, with every <...> filled in =="
 EVENTS = [{"type": "assistant", "message": {"content": [{"type": "tool_use", "id": "b1", "name": "Bash",
@@ -83,6 +84,15 @@ class EnvAndFormTest(StubTest):
 
     def summary(self):
         return json.loads((self.out / "summary.json").read_text())
+
+    def test_a_run_that_removed_its_folder_is_saved(self):
+        self.eval.write_text(EVAL.replace('touch "$DIR/file"', 'mkdir "$DIR/wt"').replace("## Prompt", "Run in: $DIR/wt\n\n## Prompt"))
+        self.env["STUB_RM"] = "1"
+        r = self.run_eval(str(self.eval), "--model", "m", "--repo", str(self.repo), "--out", str(self.out))
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertFalse((self.out / "sandbox" / "wt").exists())
+        self.assertEqual(json.loads((self.out / "summary.json").read_text())["turns"][0]["reply"], "ok")
+        self.assertIn("The run removed the folder", (self.out / "diff.txt").read_text())
 
     def test_eval_env_is_exported_to_every_turn(self):
         self.eval.write_text(EVAL.replace('touch "$DIR/file"', 'printf "# kb\\nKB=$DIR/kb\\n" > "$DIR/eval.env"'))

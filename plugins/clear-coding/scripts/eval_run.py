@@ -176,8 +176,11 @@ def turn_record(message, result):
 
 
 def save(out, summary):
-    diff = subprocess.run("git status --short; git diff", shell=True, cwd=summary["cwd"], capture_output=True, text=True)
-    (out / "diff.txt").write_text(diff.stdout or diff.stderr, encoding="utf-8")
+    text = f"The run removed the folder it worked in: {summary['cwd']}\n"  # finishing removes its worktree
+    if Path(summary["cwd"]).is_dir():
+        diff = subprocess.run("git status --short; git diff", shell=True, cwd=summary["cwd"], capture_output=True, text=True)
+        text = diff.stdout or diff.stderr
+    (out / "diff.txt").write_text(text, encoding="utf-8")
     transcript = out / "transcript.jsonl"
     summary["detectors"] = detectors(transcript) if transcript.exists() else {}
     summary["empty_final_reply"] = not (summary["turns"] and summary["turns"][-1]["reply"].strip())

@@ -91,7 +91,6 @@ Seen in evals or tests, not fixed yet. None of them made a real result wrong in 
 - Finishing runs the docs step (step 3) before the menu, also for work the user does not want.
 - A spec's checks may name a program that is not installed, such as `pytest`. The run then stops to ask. Idea: `work.py check-spec` warns.
 - The `Open:` line of the finishing report sometimes leaves out "worktree kept: unpublished KB edits". Idea: `work.py report` fills it in.
-- `eval_run.py` crashes in `save()` when the run removed the folder it worked in.
 - The Stop hook moves a finished plan on to finishing only once per turn end, so a second announcement without action passes.
 
 Planned: versions from commit messages (semantic-release or similar). CI is only `.gitlab-ci.yml`: nothing runs on GitHub.
