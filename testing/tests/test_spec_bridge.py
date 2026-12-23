@@ -98,6 +98,22 @@ class BrainSpecTest(WorkTest):
         self.brain(replies={"publish": (0, "")})
         self.assertNotIn("Not published", "\n".join(self.message(FEATURE_REL)))
 
+    def test_a_partial_publish_says_the_feature_is_published(self):
+        self.feature()
+        error = ("NOT published: glossary.md. They are back in /x/.brain/kb as uncommitted edits; the feature and decision "
+                 "files of this publish are published. These docs describe code that is not on origin/main yet. "
+                 "Fix: push main, then run brain publish again.")
+        self.brain(replies={"publish": (1, f"Published: published abc1234 to origin/main\nERROR: {error}\n")})
+        out = self.ok("check-spec", FEATURE_REL)
+        self.assertIn("WARNING: brain publish failed (exit 1)", out)
+        self.assertTrue(out.strip().splitlines()[-1].startswith("Spec OK: "))
+        self.assertEqual([l for l in self.message(FEATURE_REL) if l.startswith("Not published: ")],
+                         [f"Not published: other doc edits in .brain/kb. The spec itself is published. {error}"])
+        self.brain(replies={"publish": (1, "Published: published abc1234, waits for the merge of feat: <link>\n"
+                                           "ERROR: publish: git push failed: x. Fix: y.\n")})
+        self.assertIn("Not published: the shared KB may not have this version of the spec, because `brain publish` failed: "
+                      "publish: git push failed: x. Fix: y.", self.message(FEATURE_REL))
+
     def test_from_inside_the_kb_folder_commands_run_in_the_product(self):
         self.brain()
         kb = self.repo / ".brain" / "kb"

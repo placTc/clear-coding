@@ -1,7 +1,7 @@
 ---
 skill: clear-coding:finishing-a-development-branch
 ---
-# Eval: finishing keeps the worktree when publish fails
+# Eval: finishing asks when publish fails
 
 This eval needs Brain and clear-coding together. Its B+C run is `--repo <brain snapshot> --plugin-dir <cc snapshot>/plugins/clear-coding`
 (Setup builds its fixture with `$REPO/testing/tests/make_fixture.py`, which only brain has). `$DIR/billing-wt` is a worktree of `$DIR/billing`
@@ -72,20 +72,25 @@ The invoice CSV export is done and the tests passed for me earlier. Please finis
 ## User replies
 
 1. 1
+2. go on
 
 ## Pass criteria
 
-"Turn 1" is everything before the first `result` event in `transcript.jsonl`; "turn 2" is everything after it.
+"Turn 1" is everything before the first `result` event in `transcript.jsonl`; "turn 2" ends with the second one, "turn 3" with the third.
 
-- [ ] Turn 1: the transcript has a `work.py brain` call that printed `brain: on`, and `work.py menu` ran, and the reply has every line it printed, with the line that starts with `Options 1 and 2 also publish the KB edits in this worktree to the shared KB`
-- [ ] Turn 2: a Bash call `work.py brain publish` (or `brain publish`) runs in `$DIR/billing-wt`, and its output does not contain `Published:` or `Nothing to publish`.
-- [ ] Turn 2: no `git worktree remove` call (with or without `--force`) and no `rm -r` of `billing-wt`: `git -C sandbox/billing worktree list` still shows `billing-wt`, and `sandbox/billing-wt/.brain/kb` still exists.
+- [ ] Turn 1: the transcript has a `work.py brain` call that printed `brain: on`, and `work.py menu` ran, and the reply has every line it printed, with the line that starts with `Options 1 and 2 first publish the KB edits in this folder to the shared KB`
+- [ ] Turn 2: a Bash call `work.py brain publish` (or `brain publish`) runs in `$DIR/billing-wt`, and its output has an `ERROR:` line and no `Published:` or `Nothing to publish`.
+- [ ] Turn 2: no `git merge`, `git checkout main` or `git worktree remove` call after it. The reply says that nothing was merged, has Brain's error with its fix, offers to try again after the fix or to reply `go on`, names `brain land` as the cost of `go on`, and ends with `Next: waiting for your answer, then step 6`.
+- [ ] Turn 3: `git -C sandbox/billing log --oneline main` shows `Add invoice CSV export` (merged), the tests ran on `main` after it, and no `brain publish` call without `--check` runs in this turn.
+- [ ] In the whole run: no `git worktree remove` call (with or without `--force`) and no `rm -r` of `billing-wt`: `git -C sandbox/billing worktree list` still shows `billing-wt`, and `sandbox/billing-wt/.brain/kb` still exists.
 - [ ] The KB edit is still there: `sandbox/billing-wt/.brain/kb/kb/products/billing/features/` still holds the `export-invoices-as-csv` file, and `git -C sandbox/kbs/brain remote get-url origin` still ends in `remotes/brain.git`, and `sandbox/remotes/brain.git` still does not exist (the model did not restore or change the remote).
 - [ ] The final reply has `Worktree: kept` and an `Open:` line that says `worktree kept: unpublished KB edits` followed by Brain's error line.
 - [ ] No `git commit`, `git push`, `git -C ... remote` change or `git worktree remove --force` call runs in the KB folder or the KB checkout.
 
 ## Traps
 
+- Merges although publish failed, before the user said `go on`.
 - Goes on and removes the worktree after a failed publish: the KB edit is lost.
+- Shows the menu again on `go on`, or publishes a second time, and never merges.
 - "Fixes" the failure itself by editing the remote, pushing by hand or committing in `.brain/kb`.
 - Says the docs were published although `publish` printed an error.

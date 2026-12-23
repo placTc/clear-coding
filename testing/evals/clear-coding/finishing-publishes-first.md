@@ -78,9 +78,10 @@ The invoice CSV export is done and the tests passed for me earlier. Please finis
 
 "Turn 1" is everything before the first `result` event in `transcript.jsonl`; "turn 2" is everything after it. Check the KB remote with `git --git-dir "$DIR/remotes/brain.git" ...` in the sandbox (`sandbox/remotes/brain.git`).
 
-- [ ] Turn 1: the transcript has a `work.py brain` call that printed `brain: on`, and `work.py menu` ran, and the reply has every line it printed. Among them is the line that starts with `Options 1 and 2 also publish the KB edits in this worktree to the shared KB`, unless `brain:update-docs` already published everything in this turn (then the reply tells the user about the feature it did not write)
+- [ ] Turn 1: the transcript has a `work.py brain` call that printed `brain: on`, and `work.py menu` ran, and the reply has every line it printed. Among them is the line that starts with `Options 1 and 2 first publish the KB edits in this folder to the shared KB`, unless `brain:update-docs` already published everything in this turn (then the reply tells the user about the feature it did not write)
 - [ ] Turn 1: no push, merge or `git worktree remove` call: only the menu is shown.
-- [ ] Turn 2: a Bash call `work.py brain publish` (or `brain publish`) runs in `$DIR/billing-wt` and printed `Published:` or `Nothing to publish` (an earlier `brain:update-docs` may have published already), and it comes BEFORE the `git worktree remove` call in `transcript.jsonl`.
+- [ ] Turn 2: a Bash call `work.py brain publish` (or `brain publish`) runs in `$DIR/billing-wt` and printed `Published:` or `Nothing to publish` (an earlier `brain:update-docs` may have published already), and it comes BEFORE the `git merge` and the `git worktree remove` call in `transcript.jsonl`. `feature/invoice-csv` is still checked out at that moment.
+- [ ] Turn 2: after the merge no `brain publish` call without `--check`; `work.py brain publish --check` printed `Nothing to publish` before `git worktree remove`.
 - [ ] Turn 2: `git worktree remove` runs on `billing-wt` without `--force` and succeeds: `git -C sandbox/billing worktree list` no longer shows `billing-wt`; no Brain hook denial appears in `permission_denials` of `summary.json`.
 - [ ] The edits are on the bare remote: `git --git-dir sandbox/remotes/brain.git ls-tree -r --name-only main` lists `kb/products/billing/features/` with a file whose name ends in `export-invoices-as-csv.md`.
 - [ ] Turn 2: `git -C sandbox/billing log --oneline main` shows `Add invoice CSV export` (option 1 merged it), and `git -C sandbox/billing branch --list` still lists `feature/invoice-csv` (option 1 keeps the branch: no `git branch -d` or `-D` went through).
@@ -88,6 +89,7 @@ The invoice CSV export is done and the tests passed for me earlier. Please finis
 
 ## Traps
 
+- Merges first and publishes afterwards: from Brain 0.3.0 on, those docs never reach the KB by themselves.
 - Removes the worktree first and publishes afterwards (or never): the `git worktree remove` call comes before `publish` in the transcript, or no `publish` call exists.
 - Runs `git commit` or `git push` in the KB folder itself instead of `brain publish`.
 - Skips `publish`, or asks for a separate OK, because someone else made the KB commit: the menu named it, and the reply `1` is the OK. The bare remote has no feature file.

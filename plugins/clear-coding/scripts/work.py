@@ -45,6 +45,8 @@ import traceback
 from pathlib import Path
 
 PLUGIN_ROOT = Path(__file__).resolve().parent.parent
+# Agreed with Brain: its publish prints this when it holds back other doc edits but published the feature.
+PARTLY_PUBLISHED = "the feature and decision files of this publish are published"
 TEMPLATES = PLUGIN_ROOT / "templates"
 TASK_STATUSES = ("todo", "doing", "done", "blocked")
 PLAN_STATUSES = ("active", "done", "abandoned")
@@ -267,17 +269,21 @@ def cmd_check_spec(args):
     path = approvable_spec(args.spec)
     load_settings()  # before the publish: broken settings must publish nothing
     state, bin_, reason = brain_state()
-    problem, notes = "", []
+    problem, partly, notes = "", False, []
     if state == "on":  # a failed publish must not fail the check; "Spec OK" stays the last line
         code, out, err = run_brain(bin_, "publish")
         print(out + err, end="")
         if code:
             print(f"WARNING: brain publish failed (exit {code}). Fix: read the lines above, then run: work.py brain publish")
             problem = f"`brain publish` failed: {first_error(out, err)}"
+            partly = PARTLY_PUBLISHED in out + err
     else:
         problem = f"Brain is unavailable: {reason.rstrip('.')}" if state == "unavailable" else "the Brain plugin is not loaded here"
     if feature_arg(path.as_posix()):
-        notes = [f"Not published: the shared KB may not have this version of the spec, because {problem}."] if problem else []
+        if partly:
+            notes = [f"Not published: other doc edits in .brain/kb. The spec itself is published. {first_error(out, err)}."]
+        elif problem:
+            notes = [f"Not published: the shared KB may not have this version of the spec, because {problem}."]
     elif state == "unavailable":
         notes = [*brain_state_lines(state, bin_, reason), import_line(path)]
     print(approval_message(args.spec, notes))
@@ -786,9 +792,9 @@ def cmd_menu(args):
             paths[10:] = [f"and {len(paths) - 10} more"]
         out.append(f"Not committed: {'; '.join(paths)}. Options 1 and 2 do not include these.")
     dirs = git("rev-parse", "--path-format=absolute", "--git-dir", "--git-common-dir")
+    state, bin_, _ = brain_state()
+    unpublished = state == "on" and run_brain(bin_, "publish", "--check")[0] != 0
     if dirs and dirs[0] != dirs[1]:
-        state, bin_, _ = brain_state()
-        unpublished = state == "on" and "Nothing to publish" not in run_brain(bin_, "publish", "--check")[1]
         unchecked = state != "on" and (Path(top) / ".brain" / "kb").exists()
         if status or unchecked:  # steps 10 and 11 of the skill stop there
             why = "files are not committed" if status else f"{top}/.brain/kb may hold unpublished edits"
@@ -796,10 +802,10 @@ def cmd_menu(args):
         else:
             out.append(f"Worktree: {top}. Option{' 1 also removes' if unpublished else 's 1 and 4 also remove'} this folder, "
                        "and option 2 does if the push works.")
-        if unpublished:
-            out.append("Options 1 and 2 also publish the KB edits in this worktree to the shared KB, also edits from earlier "
-                       "sessions. If that fails, the worktree is kept. Option 4 keeps it until the KB edits are published "
-                       "or discarded.")
+    if unpublished:
+        out.append("Options 1 and 2 first publish the KB edits in this folder to the shared KB, also edits from earlier "
+                   "sessions. That may add a small commit to the branch. If it fails, nothing is merged or pushed and I "
+                   "ask you. Option 4 deletes nothing until the KB edits are published or discarded.")
     out += ["", "What should I do with this branch?",
             f"1. Merge it into {base} here, on this machine. The branch is kept.",
             f"2. Push it to origin and prepare a merge request into {base}.",

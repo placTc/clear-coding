@@ -8,8 +8,9 @@ from pathlib import Path
 import test_hooks as th
 from test_brain_gate import make_fake_plugin, work
 
-PUBLISH = ("Options 1 and 2 also publish the KB edits in this worktree to the shared KB, also edits from earlier "
-           "sessions. If that fails, the worktree is kept. Option 4 keeps it until the KB edits are published or discarded.")
+PUBLISH = ("Options 1 and 2 first publish the KB edits in this folder to the shared KB, also edits from earlier sessions. "
+           "That may add a small commit to the branch. If it fails, nothing is merged or pushed and I ask you. "
+           "Option 4 deletes nothing until the KB edits are published or discarded.")
 BRAIN_WORDS = re.compile(r"(?i)brain|\bKB\b")
 
 
@@ -132,7 +133,8 @@ class MenuTest(unittest.TestCase):
         by_1 = f"Worktree: {wt}. Option 1 also removes this folder, and option 2 does if the push works."
         for reply, facts in (((1, "Not published:\n  f.md\n"), [by_1, PUBLISH]),
                              ((0, "Nothing to publish.\n"), [removed]),
-                             ((6, "ERROR: rebase conflicted\n"), [by_1, PUBLISH])):
+                             ((6, "ERROR: rebase conflicted\n"), [by_1, PUBLISH]),
+                             ((0, ""), [removed])):  # the exit code decides, not the words
             with self.subTest(reply=reply):
                 bin_, log = make_fake_plugin(self.tmp, replies={"publish": reply})
                 log.unlink(missing_ok=True)
@@ -157,11 +159,19 @@ class MenuTest(unittest.TestCase):
         self.git("checkout", "-q", "-b", "empty")
         self.assertEqual(run_stop(self.run_menu()[1], "The branch empty has nothing that main does not have."), "")
 
-    def test_brain_on_without_worktree_is_not_called(self):
+    def test_brain_on_in_a_plain_checkout(self):
         self.feature()
-        bin_, log = make_fake_plugin(self.tmp)
-        self.assert_menu(menu(), path=[bin_])
-        self.assertFalse(log.exists())
+        for code, facts in ((1, [PUBLISH]), (0, [])):
+            with self.subTest(code=code):
+                bin_, log = make_fake_plugin(self.tmp, replies={"publish": (code, "")})
+                log.unlink(missing_ok=True)
+                self.assert_menu(menu(*facts), path=[bin_])
+                self.assertEqual(log.read_text().splitlines(), ["enabled", "publish --check"])
+
+    def test_brain_unavailable_in_a_plain_checkout(self):
+        self.feature()
+        bin_, _ = make_fake_plugin(self.tmp, 7, "no KB. Fix: brain link.")
+        self.assert_no_brain_words(self.assert_menu(menu(), path=[bin_]))
 
     def test_base_option(self):
         self.git("branch", "develop")

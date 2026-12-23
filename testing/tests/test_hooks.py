@@ -379,6 +379,16 @@ class MenuTest(unittest.TestCase):
             with self.subTest(lines=lines):
                 self.assertIn("finishing menu is missing", self.reason(lines, "Step 2 is done and I am moving on to its step 3."))
 
+    def test_a_question_after_a_failed_kb_publish_passes(self):
+        error = "ERROR: publish: git fetch failed: no route. Fix: check the network, then run brain publish again."
+        lines = [OPENED, *PRINTED, say(MENU_REPLY), user("1"),
+                 use("p1", "Bash", {"command": 'work.py brain publish; echo "EXIT CODE: $?"'}),
+                 result("p1", f"{error}\nEXIT CODE: 1\n")]
+        reply = (f"The KB publish failed, so nothing was merged.\n\n{error}\n\nWhat should I do?\n"
+                 "- Fix the error, then reply `1` and I try again (recommended).\n"
+                 "- Reply `go on` and I merge without these docs.\n\nNext: waiting for your answer, then step 6")
+        self.assertEqual(self.reason(lines, reply), "")
+
     def test_finishing_may_end_with_a_menu_a_question_a_report_or_another_skill(self):
         other = use("s2", "Skill", {"skill": "clear-coding:requesting-code-review"})
         no_menu = [use("m2", "Bash", {"command": "work.py menu"}), result("m2", "ERROR: nothing to finish, so there is no menu. ...")]

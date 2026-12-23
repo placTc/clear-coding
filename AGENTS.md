@@ -54,7 +54,8 @@ This repo holds the clear-coding Claude Code plugins in `plugins/`, published th
 - `work.py check-spec` puts what the user must know about Brain under the `Review:` line of the approval message: the `brain: unavailable` line with the command that moves the spec into the KB later, or a `Not published:` line. `new-spec` does not print it.
 - `work.py` run from inside `.brain/kb` goes to the product's folder first: the KB is a git repo of its own.
 - `work.py brain` prints one of three first lines: `brain: on`, a line that starts with `docs:` (Brain is off), or a line that starts with `brain: unavailable` and gives the reason and the fix. `testing/tests/test_brain_bridge.py` checks it against a real Brain.
-- With Brain on, a spec is a Brain feature in `.brain/kb`: `work.py` creates it, Brain's `accept` approves it, and `approve-spec` refuses it. Finishing publishes KB edits before it removes a worktree, and keeps the worktree when that fails.
+- With Brain on, a spec is a Brain feature in `.brain/kb`: `work.py` creates it, Brain's `accept` approves it, and `approve-spec` refuses it. Finishing publishes KB edits before it merges or pushes: Brain keeps docs back until the small file that `brain publish` commits to the branch is merged, so a later publish may never reach the KB. When it fails, finishing asks before it goes on. It keeps a worktree while its KB edits are not published.
+- The skills and `work.py` read these texts of `brain publish`, so they change in both repos together: `Nothing to publish`, the `ERROR:` and `EXIT CODE:` lines, `the feature and decision files of this publish are published` (the spec went out, other docs did not) and the commit name `Docs for this change (Brain)`.
 - Both plugins use the same report marker lines (`== <plugin> report <skill>: ... ==`), and each has its own Stop hook. Changing the marker or the three lines breaks Brain: agree on it in both repos first.
 
 ## Testing
