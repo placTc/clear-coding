@@ -248,8 +248,8 @@ def form_problems(skeleton, reply):
 
 def menu_problems(skeleton, reply):
     """Why `reply` does not show the printed finishing menu; [] when it does. Only what the user needs for the choice: a
-    sentence before the menu, bold and backticks are fine."""
-    bare = lambda s: " ".join(re.sub(r"[`*]", "", s).split())
+    sentence before the menu, bold, backticks and another `:` or `,` are fine."""
+    bare = lambda s: " ".join(re.sub(r"[`*:,]", "", s).split())
     text, pos, problems = bare(reply), 0, []
     for line in filter(str.strip, skeleton):
         at = text.find(part := bare(line.split("<")[0]), pos)

@@ -352,6 +352,7 @@ class MenuTest(unittest.TestCase):
 
     def test_the_printed_menu_passes_also_with_a_sentence_before_it_or_other_markup(self):
         for last in (MENU_REPLY, "Heads-up: the docs step published a file.\n\n" + MENU_REPLY, f"```\n{MENU_REPLY}\n```",
+                     MENU_REPLY.replace("Branch feature/x: 2 commits", "Branch: feature/x, 2 commits"),
                      MENU_REPLY.replace("feature/x", "`feature/x`").replace("Worktree:", "**Worktree:**").replace("\n\n", "\n")):
             with self.subTest(last=last):
                 self.assertEqual(self.reason(PRINTED, last), "")
